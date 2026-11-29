@@ -2215,3 +2215,13 @@
 {"attempt": 1, "conclusion": "success", "duration_s": 108.0, "job": "伺服器分發包 / 分發包（x64）", "os": "linux", "queue_s": 3.0, "run_id": 46130029173, "workflow": "發布"}
 {"attempt": 1, "conclusion": "success", "duration_s": 115.0, "job": "伺服器分發包 / 分發包（arm64）", "os": "linux", "queue_s": 5.0, "run_id": 46130029173, "workflow": "發布"}
 {"attempt": 1, "conclusion": "success", "duration_s": 44.0, "job": "草稿 Release", "os": "linux", "queue_s": 2.0, "run_id": 46130029173, "workflow": "發布"}
+{"attempt": 1, "conclusion": "success", "duration_s": 5.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 46212318127, "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "success", "duration_s": 503.0, "job": "從零開始（ubuntu-latest）", "os": "linux", "queue_s": 3.0, "run_id": 46212318127, "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "success", "duration_s": 2150.0, "job": "專案內執行（windows-latest）", "os": "windows", "queue_s": 4.0, "run_id": 46212318127, "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "success", "duration_s": 69.0, "job": "Linux 伺服器（Rocky 8，from-scratch）", "os": "linux", "queue_s": 3.0, "run_id": 46212318127, "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "success", "duration_s": 612.0, "job": "從零開始（windows-latest）", "os": "windows", "queue_s": 2.0, "run_id": 46212318127, "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "success", "duration_s": 1955.0, "job": "專案內執行（macos-latest）", "os": "macos", "queue_s": 3.0, "run_id": 46212318127, "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "success", "duration_s": 1288.0, "job": "專案內執行（ubuntu-latest）", "os": "linux", "queue_s": 2.0, "run_id": 46212318127, "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "success", "duration_s": 519.0, "job": "從零開始（macos-latest）", "os": "macos", "queue_s": 5.0, "run_id": 46212318127, "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "success", "duration_s": 72.0, "job": "Linux 伺服器（Rocky 8，in-repo）", "os": "linux", "queue_s": 3.0, "run_id": 46212318127, "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "失敗時開 issue", "os": "linux", "queue_s": 0.0, "run_id": 46212318127, "workflow": "一鍵安裝腳本"}
