@@ -1,6 +1,6 @@
 # CI 運行耗時紀錄
 
-更新：2026-11-28 20:38 America/Los_Angeles（PST，UTC−08:00）。共 508 次運行。
+更新：2026-11-28 20:40 America/Los_Angeles（PST，UTC−08:00）。共 509 次運行。
 
 每次 CI、桌面端建置、一鍵安裝腳本、每晚完整測試、發布結束後，由 `.github/workflows/ci-metrics.yml` 追加到 `data/`；本頁由 `tools/ci_metrics.py report` 產生，不要手改。耗時＝第一個工作建立到最後一個工作結束（含排隊）；機器時間＝各工作實際執行的時間總和。
 規則與背景見 main 的 `docs/develop/ci.html`。
@@ -9,7 +9,7 @@
 
 | 流程 | 次數 | 通過 | 耗時中位數 | 耗時 P90 | 最長排隊中位數 | 機器時間（Linux／Windows／macOS） |
 |---|---|---|---|---|---|---|
-| CI | 45（18） | 31（14） | 5.3 分（4.7 分） | 9.1 分（8.8 分） | 0.1 分（0.1 分） | 370／62／0 分（155／0／0 分） |
+| CI | 46（18） | 32（14） | 5.2 分（4.7 分） | 8.2 分（8.8 分） | 0.1 分（0.1 分） | 375／62／0 分（155／0／0 分） |
 | 桌面端建置 | 34（13） | 32（13） | 0.2 分（0.2 分） | 6.7 分（0.3 分） | 0.1 分（0.1 分） | 5／41／39 分（2／5／12 分） |
 | 伺服器分發包 | 40（14） | 39（13） | 0.2 分（0.2 分） | 2.8 分（3.7 分） | 0.1 分（0.1 分） | 81／0／0 分（27／0／0 分） |
 | 一鍵安裝腳本 | 40（20） | 38（20） | 0.2 分（0.3 分） | 33.0 分（33.5 分） | 0.1 分（0.1 分） | 257／342／347 分（229／305／292 分） |
@@ -20,7 +20,7 @@
 
 | 日期 | 運行次數 | Linux | Windows | macOS | 合計 |
 |---|---|---|---|---|---|
-| 2026-11-28 | 30 | 174 | 142 | 131 | 447 |
+| 2026-11-28 | 31 | 180 | 142 | 131 | 453 |
 | 2026-11-27 | 96 | 428 | 186 | 251 | 865 |
 | 2026-11-26 | 23 | 192 | 159 | 139 | 490 |
 | 2026-11-25 | 15 | 295 | 256 | 127 | 678 |
@@ -40,37 +40,37 @@
 
 ### CI · pytest-report-3.12/pytest-report.xml
 
-最近一次：2026-11-28 18:52 America/Los_Angeles（PST，UTC−08:00），合計 423 秒。
+最近一次：2026-11-28 20:37 America/Los_Angeles（PST，UTC−08:00），合計 408 秒。
 
 | 秒 | 測試數 | 檔案 |
 |---|---|---|
-| 26.3（26.3） | 30 | `apps/server/tests/test_production_api.py` |
-| 22.3（22.3） | 29 | `apps/server/tests/test_api.py` |
-| 20.8（20.8） | 22 | `apps/server/tests/test_remote_worker_api.py` |
-| 20.0（21.8） | 21 | `apps/server/tests/test_workflow_api.py` |
-| 19.5（20.0） | 18 | `apps/cli/tests/test_serve.py` |
-| 16.3（16.3） | 12 | `apps/server/tests/test_gitsync.py` |
-| 16.2（16.6） | 20 | `apps/server/tests/test_recorder_api.py` |
-| 15.1（15.1） | 15 | `apps/worker/tests/test_gateway.py` |
+| 25.0（25.0） | 30 | `apps/server/tests/test_production_api.py` |
+| 21.1（21.6） | 21 | `apps/server/tests/test_workflow_api.py` |
+| 20.5（20.5） | 29 | `apps/server/tests/test_api.py` |
+| 20.2（20.0） | 18 | `apps/cli/tests/test_serve.py` |
+| 19.7（20.7） | 22 | `apps/server/tests/test_remote_worker_api.py` |
+| 16.3（16.3） | 20 | `apps/server/tests/test_recorder_api.py` |
+| 15.1（16.2） | 12 | `apps/server/tests/test_gitsync.py` |
+| 14.6（15.1） | 15 | `apps/worker/tests/test_gateway.py` |
 | 13.8（13.8） | 17 | `apps/worker/tests/test_recorder.py` |
-| 13.1（13.1） | 13 | `apps/server/tests/test_replay.py` |
+| 12.2（12.7） | 13 | `apps/server/tests/test_replay.py` |
 
 ### CI · pytest-report-3.13/pytest-report.xml
 
-最近一次：2026-11-28 18:52 America/Los_Angeles（PST，UTC−08:00），合計 884 秒。
+最近一次：2026-11-28 20:37 America/Los_Angeles（PST，UTC−08:00），合計 528 秒。
 
 | 秒 | 測試數 | 檔案 |
 |---|---|---|
-| 105.0（96.1） | 13 | `apps/server/tests/test_portal.py` |
-| 43.1（42.5） | 4 | `apps/server/tests/test_replay_flow.py` |
-| 42.5（42.9） | 3 | `apps/server/tests/test_workflow_flow.py` |
-| 34.0（33.5） | 30 | `apps/server/tests/test_production_api.py` |
-| 33.0（30.7） | 12 | `packages/rpa_runner/tests/test_debug.py` |
-| 28.9（28.9） | 29 | `apps/server/tests/test_api.py` |
-| 27.7（26.1） | 5 | `apps/server/tests/test_production_flow.py` |
-| 25.4（25.4） | 21 | `apps/server/tests/test_workflow_api.py` |
-| 24.6（24.6） | 22 | `apps/server/tests/test_remote_worker_api.py` |
-| 24.5（22.8） | 12 | `apps/server/tests/test_gitsync.py` |
+| 33.9（33.9） | 30 | `apps/server/tests/test_production_api.py` |
+| 28.8（28.8） | 29 | `apps/server/tests/test_api.py` |
+| 27.9（25.4） | 21 | `apps/server/tests/test_workflow_api.py` |
+| 25.9（24.6） | 22 | `apps/server/tests/test_remote_worker_api.py` |
+| 22.9（22.8） | 12 | `apps/server/tests/test_gitsync.py` |
+| 19.9（20.2） | 18 | `apps/cli/tests/test_serve.py` |
+| 19.4（19.4） | 20 | `apps/server/tests/test_recorder_api.py` |
+| 17.6（20.9） | 13 | `apps/server/tests/test_replay.py` |
+| 15.8（15.8） | 8 | `apps/server/tests/test_batches_api.py` |
+| 15.7（16.7） | 8 | `apps/server/tests/test_composite_replay.py` |
 
 ### CI · pytest-report-windows/pytest-report.xml
 
@@ -265,6 +265,7 @@
 |---|---|---|---|---|---|---|---|
 | 11-28 20:37 | 桌面端建置 | PR | claude/project-thread-opq37t | success | 0.2 分 | 0.1 分 | [#46225634489](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46225634489/attempts/1) |
 | 11-28 20:37 | 一鍵安裝腳本 | PR | claude/project-thread-opq37t | success | 0.3 分 | 0.1 分 | [#46225634441](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46225634441/attempts/1) |
+| 11-28 20:37 | CI | PR | claude/project-thread-opq37t | success | 2.9 分 | 0.1 分 | [#46225634435](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46225634435/attempts/1) |
 | 11-28 18:52 | 伺服器分發包 | PR | claude/project-thread-opq37t | success | 0.2 分 | 0.1 分 | [#46217765340](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46217765340/attempts/1) |
 | 11-28 18:52 | 桌面端建置 | PR | claude/project-thread-opq37t | success | 0.3 分 | 0.1 分 | [#46217765387](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46217765387/attempts/1) |
 | 11-28 18:52 | CI | PR | claude/project-thread-opq37t | success | 5.1 分 | 0.1 分 | [#46217765351](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46217765351/attempts/1) |
@@ -302,5 +303,4 @@
 | 11-27 20:29 | 伺服器分發包 | 推送 | main | success | 0.1 分 | 0.0 分 | [#46107755429](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46107755429/attempts/1) |
 | 11-27 20:29 | 一鍵安裝腳本 | 推送 | main | success | 0.1 分 | 0.0 分 | [#46107755454](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46107755454/attempts/1) |
 | 11-27 20:29 | CI | 推送 | main | failure | 8.2 分 | 0.0 分 | [#46107755451](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46107755451/attempts/1) |
-| 11-27 20:09 | 桌面端建置 | PR | claude/project-thread-70yx5u | success | 0.1 分 | 0.0 分 | [#46106194815](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46106194815/attempts/1) |
 
