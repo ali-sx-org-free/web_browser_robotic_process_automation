@@ -685,7 +685,8 @@ details.creport-node.anchor-hit{animation:anchor-hit 1.6s ease-out}
 .scene-search:focus-within{outline:2px solid #87c1fa;outline-offset:1px}
 .view-switch button{display:inline-flex;align-items:center;gap:5px;color:var(--muted)}
 .view-switch svg{width:14px;height:14px;flex:none}
-.crumb-folder{display:inline-flex;align-items:center;gap:4px}
+.crumb-folder{display:inline-flex;align-items:center;gap:4px;vertical-align:middle}
+.crumb-folder .folder-icon{width:13px;height:13px}
 #crumb a[data-drop-root]{border:1px dashed transparent;border-radius:4px;padding:1px 4px;margin:-2px -4px}
 #crumb a.drop-target{border-color:var(--blue);background:var(--active)}
 .folder-icon{width:16px;height:16px;flex:none}

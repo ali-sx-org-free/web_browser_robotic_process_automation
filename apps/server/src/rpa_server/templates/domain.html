@@ -57,7 +57,8 @@
 {%- endmacro %}
 
 {% block crumb %}{% if folder %}<a href="{{ base_url }}" data-drop-root title="{{ t('folders.drop_root') if can_edit else domain.name }}">{{ domain.name }}</a> › <span class="crumb-folder">{{ folder_icon() }}{{ folder.name }}</span>{% elif can_edit %}<a href="{{ base_url }}" data-drop-root title="{{ t('folders.drop_root') }}">{{ domain.name }}</a>{% else %}{{ domain.name }}{% endif %}{% endblock %}
-{% block description %}{% if folder %}{{ t("folders.scene_count", count=here_cards | length) }}{% else %}{{ domain.description or "" }}{% endif %}{% endblock %}
+{# 文件夾頁的場景數在工具列，不重複放在標題下 #}
+{% block description %}{% if not folder %}{{ domain.description or "" }}{% endif %}{% endblock %}
 {% block actions %}
 <span class="muted count" id="scene-count">{% if folder %}{{ t("domain.count", count=here_cards | length) }}{% else %}{{ t("domain.count", count=cards | length) }}{% if folders %} · {{ t("folders.count", count=folders | length) }}{% endif %}{% endif %}</span>
 <label class="scene-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="scene-search" placeholder="{{ t('folders.search') }}" aria-label="{{ t('folders.search') }}" autocomplete="off"></label>
