@@ -43,6 +43,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from rpa_core.pack import (
     COMPOSITE_FILE,
     COMPOSITES_DIR,
+    FOLDERS_FILE,
     PACK_FILE,
     REVISIONS_DIR,
     ROLES_DIR,
@@ -95,7 +96,7 @@ SyncState = Literal[
 ]
 """同步狀態（第 10.2 節）：本機領域、還沒檢查過、已同步、本機有變更、遠端有新提交、兩邊都有、
 空倉庫、遠端還沒有這個目錄、衝突、錯誤。"""
-ChangeKind = Literal["revision", "verification", "publication", "role", "pack", "other"]
+ChangeKind = Literal["revision", "verification", "publication", "role", "pack", "folders", "other"]
 ChangeAction = Literal["added", "modified", "deleted"]
 ProbeState = Literal["ready", "empty", "no_branch", "no_directory"]
 
@@ -244,6 +245,7 @@ class SyncStatus:
             "revisions": self.count("revision"),
             "verifications": self.count("verification"),
             "publications": self.count("publication"),
+            "folders": self.count("folders"),
             "others": self.count("role", "pack", "other"),
             "total": len(self.changes),
         }
@@ -414,7 +416,8 @@ def normalize_source(source: GitSource) -> GitSource:
 
 
 def classify(path: str, action: ChangeAction) -> Change:
-    """依路徑判斷變更的種類：版本、驗證紀錄、發布（scene.yaml、composite.yaml）、角色。"""
+    """依路徑判斷變更的種類：版本、驗證紀錄、發布（scene.yaml、composite.yaml）、角色、
+    場景管理的文件夾（folders.yaml，2026-11-30）。"""
     parts = path.split("/")
     if parts[0] in (SCENES_DIR, COMPOSITES_DIR) and len(parts) >= 3:
         item = parts[1]
@@ -433,6 +436,8 @@ def classify(path: str, action: ChangeAction) -> Change:
         return Change(path, action, "role", parts[1].removesuffix(".yaml"))
     if path == PACK_FILE:
         return Change(path, action, "pack")
+    if path == FOLDERS_FILE:
+        return Change(path, action, "folders")
     return Change(path, action, "other")
 
 

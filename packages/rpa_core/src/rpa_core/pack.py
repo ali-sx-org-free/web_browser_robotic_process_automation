@@ -4,6 +4,7 @@
 
     <領域資料夾>/
       pack.yaml                                    領域說明檔（必須有）
+      folders.yaml                                 場景的文件夾（選填；只影響場景管理的顯示）
       scenes/<場景>/scene.yaml                      場景說明檔：封存、目前發布的版本
       scenes/<場景>/revisions/<n>/                  版本內容：scenario.yaml（腳本場景另有兩支腳本）
       scenes/<場景>/revisions/<n>.yaml              版本說明：雜湊、建立時間、建立者、伺服器、說明
@@ -22,6 +23,8 @@
   依賴（requires 指到的場景版本在不在、雜湊對不對）要看得到其他領域才能檢查：
   :func:`requirement_problems`。
 - 資料夾裡沒有登入狀態、Secrets 的值、執行的入參與出參、截圖與錄製稿。
+- 文件夾（folders.yaml，2026-11-30）把場景分組，只影響場景管理的顯示，不影響代號、版本、驗證、
+  發布與執行；一個場景最多在一個文件夾，沒列在任何文件夾的場景在領域的根目錄。
 
 讀取時單一項目有問題只略過那一項，問題列在 :attr:`Pack.issues`；``pack.yaml`` 不見或不能讀時
 整個資料夾不能用（:attr:`Pack.manifest` 是 None）。此模組不依賴資料庫或瀏覽器，管理 Portal 載入
@@ -33,8 +36,8 @@ import json
 import os
 import re
 import tempfile
-from collections.abc import Iterator, Mapping, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Collection, Iterator, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Final, Literal, cast
@@ -65,6 +68,8 @@ from rpa_core.workflow import Workflow, parse_workflow
 __all__ = [
     "COMPOSITES_DIR",
     "COMPOSITE_FILE",
+    "FOLDERS_FILE",
+    "FOLDER_NAME_MAX",
     "PACK_FILE",
     "REVISIONS_DIR",
     "ROLES_DIR",
@@ -78,6 +83,9 @@ __all__ = [
     "CompositeManifest",
     "CompositeRevisionInfo",
     "CompositeVerification",
+    "FolderDefinition",
+    "FolderLayout",
+    "FoldersManifest",
     "NodeStatus",
     "NodeVerification",
     "Pack",
@@ -107,14 +115,17 @@ __all__ = [
     "is_sensitive",
     "parse_timestamp",
     "read_composite",
+    "read_folders",
     "read_model",
     "read_pack",
     "read_scene",
     "requirement_problems",
+    "resolve_folders",
     "role_problems",
     "timestamp",
     "workflow_digest",
     "workflow_text",
+    "write_folders",
     "write_model",
 ]
 
@@ -131,6 +142,9 @@ VERIFICATIONS_DIR: Final = "verifications"
 COMPOSITES_DIR: Final = "composites"
 COMPOSITE_FILE: Final = "composite.yaml"
 WORKFLOW_FILE: Final = "workflow.json"
+FOLDERS_FILE: Final = "folders.yaml"
+FOLDER_NAME_MAX: Final = 100
+"""文件夾名稱最長的字數。"""
 
 _NAME: Final = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 """場景、角色、領域代號的規則（與 DSL 的 id 相同）。"""
@@ -357,6 +371,20 @@ class RoleDefinition(_PackModel):
     """自動登入步驟（DSL 步驟清單的 YAML）；沒有代表只能人工登入。"""
 
 
+class FolderDefinition(_PackModel):
+    """folders.yaml 的一個文件夾：代號（網址用，改名不變）、名稱、放在裡面的場景代號。"""
+
+    id: Slug
+    name: Annotated[str, Field(min_length=1, max_length=FOLDER_NAME_MAX)]
+    scenes: list[Slug] = Field(default_factory=list[str])
+
+
+class FoldersManifest(_PackModel):
+    """folders.yaml：領域裡場景的文件夾（2026-11-30，一層）。沒有這個檔案就是沒有文件夾。"""
+
+    folders: list[FolderDefinition] = Field(default_factory=list[FolderDefinition])
+
+
 # ---------------------------------------------------------------- 讀取的結果
 
 
@@ -507,6 +535,18 @@ class RoleEntry:
     definition: RoleDefinition
 
 
+@dataclass(frozen=True, slots=True)
+class FolderLayout:
+    """folders.yaml 整理後的結果：去掉重複的文件夾，每個場景只算在第一個列出它的文件夾。"""
+
+    folders: tuple[FolderDefinition, ...] = ()
+    """要顯示的文件夾（照檔案裡的順序，代號不重複）；scenes 只留這個領域有、第一次出現的場景。"""
+    folder_of: Mapping[str, str] = field(default_factory=dict[str, str])
+    """場景代號 → 文件夾代號；不在任何文件夾的場景不在這裡。"""
+    problems: tuple[tuple[str, Mapping[str, object]], ...] = ()
+    """整理時發現的問題：(問題代碼, 參數)，都是提醒。"""
+
+
 @dataclass(slots=True)
 class Pack:
     """讀取一個領域資料夾的結果。"""
@@ -516,6 +556,8 @@ class Pack:
     scenes: dict[str, SceneEntry] = field(default_factory=dict[str, SceneEntry])
     roles: dict[str, RoleEntry] = field(default_factory=dict[str, RoleEntry])
     composites: dict[str, CompositeEntry] = field(default_factory=dict[str, CompositeEntry])
+    folders: FolderLayout = field(default_factory=FolderLayout)
+    """場景的文件夾（folders.yaml）；沒有這個檔案或讀不到時是空的。"""
     issues: list[PackIssue] = field(default_factory=list[PackIssue])
 
     @property
@@ -670,6 +712,7 @@ def read_pack(folder: Path, *, expected_id: str | None = None) -> Pack:
         composite = _read_composite(reader, composite_folder)
         if composite is not None:
             pack.composites[composite.id] = composite
+    pack.folders = _read_folders(reader, folder, pack.scenes)
     if pack.manifest is not None:
         _check_declared(reader, pack)
     for path in _all_files(folder):
@@ -1113,6 +1156,95 @@ def _read_role(reader: _Reader, path: Path) -> RoleEntry | None:
     if problems:
         return None
     return RoleEntry(definition.id, path, definition)
+
+
+# ---------------------------------------------------------------- 文件夾
+
+
+def read_folders(folder: Path) -> tuple[FoldersManifest | None, list[PackIssue]]:
+    """讀取領域資料夾的 folders.yaml，不整理（寫入時用：保留還沒拉取到的場景代號）。
+
+    沒有這個檔案時回傳空的說明檔；檔案讀不到或格式不對時回傳 (None, 問題)。
+    """
+    path = folder / FOLDERS_FILE
+    if not path.is_file():
+        return FoldersManifest(), []
+    reader = _Reader(folder)
+    return reader.model(path, FoldersManifest), reader.issues
+
+
+def resolve_folders(manifest: FoldersManifest, scenes: Collection[str]) -> FolderLayout:
+    """整理文件夾：代號重複的文件夾只留第一個；名稱重複（不分大小寫）、列了這個領域沒有的
+    場景、同一個場景在兩個文件夾都只提醒。這個領域沒有的場景（例如還沒拉取）不顯示但不刪除。
+    """
+    problems: list[tuple[str, Mapping[str, object]]] = []
+    kept: list[FolderDefinition] = []
+    ids: set[str] = set()
+    names: dict[str, str] = {}
+    folder_of: dict[str, str] = {}
+    for item in manifest.folders:
+        if item.id in ids:
+            problems.append(("folder_duplicate_id", {"id": item.id}))
+            continue
+        ids.add(item.id)
+        key = item.name.casefold()
+        if key in names:
+            problems.append(("folder_duplicate_name", {"name": item.name, "id": item.id}))
+        names.setdefault(key, item.id)
+        members: list[str] = []
+        for scene in item.scenes:
+            if scene not in scenes:
+                problems.append(("folder_unknown_scene", {"folder": item.name, "scene": scene}))
+                continue
+            first = folder_of.get(scene)
+            if first is not None:
+                if first != item.id:
+                    problems.append(
+                        (
+                            "folder_scene_twice",
+                            {"scene": scene, "folder": item.name, "first": first},
+                        )
+                    )
+                continue
+            folder_of[scene] = item.id
+            members.append(scene)
+        kept.append(item.model_copy(update={"scenes": members}))
+    return FolderLayout(tuple(kept), folder_of, tuple(problems))
+
+
+def _read_folders(reader: _Reader, folder: Path, scenes: Collection[str]) -> FolderLayout:
+    """folders.yaml 的問題都是提醒：文件夾只影響顯示，不擋領域的載入與拉取。"""
+    path = folder / FOLDERS_FILE
+    if not path.is_file():
+        return FolderLayout()
+    own = _Reader(folder)
+    manifest = own.model(path, FoldersManifest)
+    if manifest is None:
+        reader.issues.extend(replace(issue, severity="warning") for issue in own.issues)
+        reader.add(path, "folders_ignored", severity="warning")
+        return FolderLayout()
+    layout = resolve_folders(manifest, scenes)
+    for code, params in layout.problems:
+        reader.record(path, code, params, severity="warning")
+    return layout
+
+
+def write_folders(folder: Path, manifest: FoldersManifest) -> None:
+    """寫 folders.yaml：文件夾依名稱排序、場景代號依代號排序（diff 穩定）；沒有文件夾時刪除檔案。"""
+    path = folder / FOLDERS_FILE
+    if not manifest.folders:
+        path.unlink(missing_ok=True)
+        return
+    ordered = sorted(manifest.folders, key=lambda item: (item.name.casefold(), item.id))
+    write_model(
+        path,
+        FoldersManifest(
+            folders=[
+                item.model_copy(update={"scenes": sorted(dict.fromkeys(item.scenes))})
+                for item in ordered
+            ]
+        ),
+    )
 
 
 # ---------------------------------------------------------------- 角色

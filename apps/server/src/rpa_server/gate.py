@@ -127,6 +127,8 @@ RULES: Final[tuple[Rule, ...]] = (
     _rule("*", "/api/domains/{id}/sync…", "manage", "domain"),
     _rule("*", "/api/domains/{id}/source…", "manage", "domain"),
     _rule("POST", "/api/domains/{id}/reload", "edit", "domain"),
+    _rule("*", "/api/domains/{id}/folders…", "edit", "domain"),
+    _rule("POST", "/api/domains/{id}/scenes/move", "edit", "domain"),
     _rule("DELETE", "/api/domains/{id}", "system"),
     _rule("PATCH", "/api/domains/{id}", "manage", "domain"),
     _rule("read", "/api/domains/{id}", "view", "domain"),

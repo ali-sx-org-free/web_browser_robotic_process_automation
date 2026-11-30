@@ -49,6 +49,7 @@ def test_migrations_match_models(tmp_path: Path) -> None:
             "revisions",
             "roles",
             "runs",
+            "scene_folders",
             "scenes",
             "settings",
             "uploaded_files",
