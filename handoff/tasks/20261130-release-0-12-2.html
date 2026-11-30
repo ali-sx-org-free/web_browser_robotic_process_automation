@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>20261130-release-0-12-2 · 瀏覽器 RPA</title>
+<link rel="stylesheet" href="../../docs/design-system/assets/portal.css">
+<link rel="stylesheet" href="../handoff.css">
+</head>
+<body>
+<main id="main">
+  <nav class="handoff-nav" aria-label="任務紀錄"><a href="../index.html">交接總入口</a><a href="../collaboration.html">共用協作流程</a><a href="index.html">任務索引</a></nav>
+  <div class="heading"><div><h1>20261130-release-0-12-2：發布 v0.12.2</h1><p>把場景管理的文件夾發布為小版本 v0.12.2。Python、第三方套件與附帶的運行環境都沒變，從 v0.12.1 只要更新檔；有一個資料庫遷移（0023），伺服器啟動時自動套用。打標籤與更新正式伺服器派給 agent-pm 的 worker，使用者審閱合併 PR 後才開始。</p></div></div>
+  <div class="stack">
+    <section class="panel" id="identity">
+      <div class="panel-header"><h2>任務與責任</h2></div>
+      <div class="panel-body"><dl class="spec-list">
+        <dt>任務 ID／更新時間</dt><dd>20261130-release-0-12-2；2026-11-30 00:30 America/Los_Angeles（PST，UTC−08:00）</dd>
+        <dt>需求來源／驗收條件</dt><dd>使用者 2026-11-29 23:56 America/Los_Angeles（PST，UTC−08:00）在 Claude 專案對話（原文）：「這次升級是大版本還是小版本升級。你作爲PM分解任務，在我PR review完成之後，請進行部署生產環境。」Claude 建議小版本 v0.12.2（理由：只加功能、沒換 Python 與第三方套件、從 v0.12.1 只要更新檔；遷移在啟動時自動套用，舊資料不必轉換），版本的決定卡片使用者還沒選，先照 v0.12.2 做；使用者選大版本就改成 v0.14.0（照 2026-11-28 00:45 使用者說的大版本號）。驗收：版本一致、PR 的 CI 通過、使用者審閱合併；標籤 v0.12.2 位於 main、發布流程通過、Release 的「從 v0.12.1 升級」顯示只要更新檔；正式伺服器用更新檔升到 0.12.2，遷移到 0023，資料保留。</dd>
+        <dt>範圍／不包含</dt><dd>範圍：版本號（<code>tools/release_version.py bump 0.12.2</code>）、本紀錄、任務索引；agent-pm 的派工。功能本身見 <a href="20261130-scene-folders.html">scene-folders</a>，和本次版本號在同一個 PR。不包含：文檔站對齊 v0.12.2。</dd>
+        <dt>主責／審閱／接收方</dt><dd>Claude（專案討論串，agent-pm 的 PM 身分 <code>rpa_new_pm</code>）準備版本差異與本紀錄、開 PR、在 hub 派工與 review，核對草稿 Release 後發布（照 2026-11-28 18:49 使用者「後續自動審批通過。」的決定；使用者想自己按發布就跟 Claude 說）。使用者審閱並合併 PR。worker <code>devpos-chatgpt-rpa--worker</code> 推標籤、更新正式伺服器。PR 合併不代表線上環境已升級。</dd>
+        <dt>修改檔案／整合者</dt><dd>九個套件的 <code>pyproject.toml</code>、<code>uv.lock</code>（只有工作區套件的版本）；本紀錄、任務索引、<code>handoff/decisions.html</code>。Claude 整合。</dd>
+        <dt>狀態</dt><dd>PR 等 CI 與使用者審閱合併；合併後打開 agent-pm 項目的派工。</dd>
+        <dt>分支／PR／base SHA</dt><dd><code>claude/project-thread-qw5dcs</code>（雲端 session 指定的分支名稱），從 origin/main <span class="mono">d450d88</span>（#47，v0.12.1）開。</dd>
+        <dt>交接版本／同步狀態</dt><dd>以分支最新 head 為準。</dd>
+        <dt>工作區／環境</dt><dd>Linux 雲端容器，Python 3.13、uv 0.11。跨平台安裝包由 GitHub Actions 建置。</dd>
+      </dl></div>
+    </section>
+    <section class="panel" id="changes">
+      <div class="panel-header"><h2>發布內容與升級</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>和 v0.12.1（標籤指向 <span class="mono">d450d88</span>）的差異：</strong>只有本 PR。</li>
+        <li>場景管理的文件夾：一個領域裡的場景可以收進文件夾（一層），領域頁有圖標與列表兩種視圖，可以拖放、多選、右鍵選單、搜尋整個領域；文件夾存在領域資料夾的 <code>folders.yaml</code>，跟著領域的 Git 同步（<a href="20261130-scene-folders.html">任務紀錄</a>、<a href="../../docs/design/portal.html#folders">Portal 設計</a>、<a href="../../docs/adr/0015-domain-folders-and-git.html">ADR 0015</a>）。</li>
+        <li><strong>資料庫遷移 0023：</strong>新表 <code>scene_folders</code>，場景加上 <code>folder_id</code>。伺服器啟動時自動套用，SQLite 遷移前會自動備份（ADR 0018）。升級後沒有任何文件夾，所有場景在領域根目錄，畫面和以前一樣多了視圖切換與搜尋；領域資料夾已經有 <code>folders.yaml</code> 的（例如從別的伺服器拉取），載入領域時建立索引。</li>
+        <li><strong>升級時要注意（從 v0.12.1）：</strong>沒有改 Python、第三方套件、<code>runtimes/</code> 或 <code>.github/</code>；<code>tools/</code> 只多了簡體中文轉換的一條替換（<code>tools/zh-Hans-overrides.json</code>，不進安裝包的運行環境）。運行環境代號應該和 v0.12.1 相同，以發布流程比較的結果，也就是 Release 說明的「從 v0.12.1 升級」為準。伺服器用 <code>bin/rpa update RPA-Update-0.12.2.zip</code>；Worker 與錄製端從伺服器自動更新。從 clone 執行的伺服器不能用更新檔。</li>
+        <li><strong>Worker 不受影響。</strong>這次只改伺服器與 Portal（<code>rpa_core</code> 多了讀寫 <code>folders.yaml</code>，只有伺服器用到）。Worker 照樣會自動更新到 0.12.2，還沒更新的 Worker 照常執行。</li>
+        <li><strong>多台伺服器共用一個領域倉庫時：</strong>還在 v0.12.1 的伺服器拉取到 <code>folders.yaml</code> 不會出錯，只是不認得它（場景都在根目錄）；它推送時會保留這個檔案。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="dispatch">
+      <div class="panel-header"><h2>agent-pm 派工</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>hub：</strong>私有倉庫 <code>ali-sx-org-free/projects_site_v01</code>，讀寫一律用 <code>apm</code>（0.2.1）。</li>
+        <li><strong>項目：</strong>見追加紀錄（代碼倉庫本倉庫、base main、批准時不合併 PR、contributor <code>boyuanfeework</code>）。建立時並行數 0（暫停派工），PR 合併後才打開，避免標籤早於版本號。</li>
+        <li><strong>任務：</strong>打 v0.12.2 標籤並產生草稿 Release（能力 <code>git-tag</code>；worker 不按 Publish）→ 用更新檔把正式伺服器升到 v0.12.2（能力 <code>webrpa-incremental-upgrade</code>，依賴前一個；完整備份並驗證、<code>bin/rpa update</code>、確認版本 0.12.2、遷移版本 0023、資料與設定保留）。升級後跑一次既有場景、試文件夾、看裝置頁的更新狀態需要 Portal 登入，這個 worker 沒有，留給使用者人工驗收（和 v0.12.1 相同）。</li>
+        <li><strong>審批：</strong>照 2026-11-28 18:49、18:50 使用者的決定（「後續自動審批通過。」「後續新項目也自動通過。」），兩個任務都由 Claude 逐條核對驗收標準與證據後批准；草稿 Release 核對後由 Claude 發布，再批准打標籤的任務，之後才解鎖更新伺服器。這條決定在 PR #48 的決定紀錄，本 PR 一併帶上。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="progress">
+      <div class="panel-header"><h2>進度、決定與下一步</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>已完成：</strong><code>python3 tools/release_version.py bump 0.12.2</code>，<code>check v0.12.2</code> 一致；本紀錄。</li>
+        <li><strong>決定：</strong>要使用者審閱合併 PR 後才部署正式環境（使用者 23:56，已確認）；小版本 v0.12.2（Claude 建議，決定卡片待選）。實作選擇（Claude）：項目建好先暫停派工；功能與版本號在同一個 PR，合併一次就能打標籤。</li>
+        <li><strong>下一個具體動作：</strong>PR 的 CI 通過後使用者審閱、用「Create a merge commit」合併（發布流程會檢查標籤的提交在 main 上）→ Claude 用 <code>apm project set</code> 把並行數改成 1 → worker 推 v0.12.2 標籤、回報草稿 Release → Claude 核對後發布 Release、批准 → worker 備份並更新正式伺服器 → Claude review → 使用者在正式環境試文件夾並跑一個既有場景。</li>
+        <li><strong>未提交／stash／ignored 產物：</strong>無。派工計劃 JSON 在 Claude 雲端 session 的 scratchpad，不屬於倉庫；內容以 hub 上的 Issue 為準。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="validation">
+      <div class="panel-header"><h2>驗證與審閱</h2></div>
+      <div class="table-scroll"><table class="wrap">
+        <thead><tr><th>版本／環境</th><th>命令或步驟</th><th>結果／證據</th><th>未覆蓋範圍</th></tr></thead>
+        <tbody>
+          <tr><td>d450d88＋本分支差異；Linux、Python 3.13</td><td><code>python3 tools/release_version.py check v0.12.2</code></td><td>版本一致：v0.12.2</td><td>無</td></tr>
+          <tr><td>同上</td><td><code>git diff d450d88 -- uv.lock pyproject.toml runtimes .github</code></td><td>只有工作區套件的版本號</td><td>運行環境代號由發布流程比較</td></tr>
+        </tbody>
+      </table></div>
+      <div class="panel-body"><p>CI：未執行（PR 開了以後回填）。發布流程：未執行；人工驗收：未執行；審閱：使用者未審閱。</p></div>
+    </section>
+    <section class="panel" id="receipt">
+      <div class="panel-header"><h2>接收確認</h2></div>
+      <div class="panel-body"><p>未接收。</p></div>
+    </section>
+    <section class="panel" id="log">
+      <div class="panel-header"><h2>追加紀錄</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li>2026-11-29 23:56～23:58 America/Los_Angeles（PST，UTC−08:00），Claude：建議小版本 v0.12.2，列出派工計劃（Claude 實作並在同一個 PR 改版本號 → 使用者審閱合併 → worker 打標籤、產生草稿 Release → Claude 核對後發布 → worker 備份並用更新檔升級正式伺服器 → Claude review → 使用者人工驗收）。<code>apm status</code>：hub 沒有進行中的項目。</li>
+        <li>2026-11-30 00:20～00:30 America/Los_Angeles（PST，UTC−08:00），Claude：bump 0.12.2，寫本紀錄；合併 PR #48 的分支（自動審批的決定）；推送並開 PR。</li>
+      </ul></div>
+    </section>
+  </div>
+</main>
+</body>
+</html>
