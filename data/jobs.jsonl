@@ -2331,3 +2331,8 @@
 {"attempt": 1, "conclusion": "success", "duration_s": 150.0, "job": "分發包（arm64）", "os": "linux", "queue_s": 5.0, "run_id": 46552409975, "workflow": "伺服器分發包"}
 {"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "執行範圍", "os": "linux", "queue_s": 4.0, "run_id": 46552409958, "workflow": "桌面端建置"}
 {"attempt": 1, "conclusion": "success", "duration_s": 446.0, "job": "RPA Worker（Windows）", "os": "windows", "queue_s": 3.0, "run_id": 46552409958, "workflow": "桌面端建置"}
+{"attempt": 1, "conclusion": "success", "duration_s": 11.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 46552410041, "workflow": "CI"}
+{"attempt": 1, "conclusion": "success", "duration_s": 46.0, "job": "靜態檢查", "os": "linux", "queue_s": 3.0, "run_id": 46552410041, "workflow": "CI"}
+{"attempt": 1, "conclusion": "success", "duration_s": 471.0, "job": "測試（Python 3.13）", "os": "linux", "queue_s": 2.0, "run_id": 46552410041, "workflow": "CI"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 1818.0, "job": "Worker 測試（Windows）", "os": "windows", "queue_s": 3.0, "run_id": 46552410041, "workflow": "CI"}
+{"attempt": 1, "conclusion": "success", "duration_s": 241.0, "job": "測試（Python 3.12）", "os": "linux", "queue_s": 3.0, "run_id": 46552410041, "workflow": "CI"}
