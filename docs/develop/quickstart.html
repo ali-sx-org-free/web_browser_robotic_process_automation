@@ -46,6 +46,28 @@ powershell -ExecutionPolicy Bypass -File scripts\setup.ps1</pre>
       </section>
     </div>
 
+    <section class="panel" id="private">
+      <div class="panel-header"><h2>倉庫是私有的時</h2><span class="muted">2026-11-30 起</span></div>
+      <div class="panel-body prose">
+        <p>上面的網址不登入就下載不到（<code>curl</code> 出現 404，PowerShell 出現「找不到」）。選一種方式：</p>
+        <ul class="points">
+          <li><strong>這台電腦的 Git 能登入 GitHub</strong>（例如 Git Credential Manager，或用 GitHub CLI 執行過 <code>gh auth login</code>）：自己 <code>git clone https://github.com/ali-sx-org-free/web_browser_robotic_process_automation.git</code>，再在專案資料夾執行上面「已經 clone 了」的命令。</li>
+          <li><strong>不想在這台電腦登入</strong>（伺服器、worker 機器）：在 GitHub 的 Settings → Developer settings → Fine-grained tokens 建一個 token，Repository access 只選這個倉庫，Permissions 只給 Contents: Read-only，設定到期日。把它設成環境變數 <code>RPA_GIT_TOKEN</code>，照下面的命令下載腳本；腳本 clone 時也用它登入。</li>
+        </ul>
+<pre class="source"># macOS、Linux：貼上 token 時不顯示，也不會留在命令歷史
+printf 'token：'; stty -echo; read -r RPA_GIT_TOKEN; stty echo; echo
+export RPA_GIT_TOKEN
+curl -LsSf -H "Authorization: Bearer $RPA_GIT_TOKEN" -H "Accept: application/vnd.github.raw" \
+  https://api.github.com/repos/ali-sx-org-free/web_browser_robotic_process_automation/contents/scripts/setup.sh | bash
+
+# Windows（PowerShell）
+$env:RPA_GIT_TOKEN = [Net.NetworkCredential]::new('', (Read-Host 'token' -AsSecureString)).Password
+irm https://api.github.com/repos/ali-sx-org-free/web_browser_robotic_process_automation/contents/scripts/setup.ps1 -Headers @{ Authorization = "Bearer $env:RPA_GIT_TOKEN"; Accept = 'application/vnd.github.raw' } -OutFile $env:TEMP\rpa-setup.ps1
+powershell -ExecutionPolicy Bypass -File $env:TEMP\rpa-setup.ps1</pre>
+        <p>token 只在下載程式碼的 git 命令裡使用（透過只對那個命令有效的 credential helper），不寫進 <code>.git/config</code> 或系統的憑證管理，輸出裡也看不到。所以之後 <code>git pull</code> 時 Git 會問帳號密碼：帳號填 <code>x-access-token</code>，密碼貼同一個 token。不再需要時在 GitHub 刪掉 token。CI 每週的「從零開始」也走這條路，用每次運行自己的 token（<a href="ci.html#triggers">CI 的觸發時機</a>）。</p>
+      </div>
+    </section>
+
     <div class="two-col">
       <section class="panel">
         <div class="panel-header"><h2>執行前要有什麼</h2></div>
