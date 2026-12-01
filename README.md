@@ -1,6 +1,6 @@
 # CI 運行耗時紀錄
 
-更新：2026-11-30 17:50 America/Los_Angeles（PST，UTC−08:00）。共 529 次運行。
+更新：2026-11-30 17:56 America/Los_Angeles（PST，UTC−08:00）。共 530 次運行。
 
 每次 CI、桌面端建置、一鍵安裝腳本、每晚完整測試、發布結束後，由 `.github/workflows/ci-metrics.yml` 追加到 `data/`；本頁由 `tools/ci_metrics.py report` 產生，不要手改。耗時＝第一個工作建立到最後一個工作結束（含排隊）；機器時間＝各工作實際執行的時間總和。
 規則與背景見 main 的 `docs/develop/ci.html`。
@@ -12,7 +12,7 @@
 | CI | 50（12） | 33（11） | 5.3 分（5.3 分） | 10.4 分（10.4 分） | 0.1 分（0.1 分） | 435／96／0 分（114／6／0 分） |
 | 桌面端建置 | 38（10） | 35（10） | 0.2 分（0.2 分） | 6.0 分（6.4 分） | 0.1 分（0.1 分） | 6／48／27 分（1／11／23 分） |
 | 伺服器分發包 | 43（10） | 41（9） | 0.2 分（0.2 分） | 2.9 分（2.7 分） | 0.1 分（0.1 分） | 88／0／0 分（16／0／0 分） |
-| 一鍵安裝腳本 | 43（15） | 39（15） | 0.2 分（0.3 分） | 32.7 分（34.8 分） | 0.1 分（0.1 分） | 235／305／303 分（230／302／294 分） |
+| 一鍵安裝腳本 | 44（15） | 40（15） | 0.2 分（0.3 分） | 33.4 分（34.8 分） | 0.1 分（0.1 分） | 276／352／303 分（230／302／294 分） |
 | 每晚完整測試 | 12（9） | 8（9） | 69.9 分（75.7 分） | 78.1 分（82.4 分） | 0.1 分（0.1 分） | 674／573／530 分（592／546／698 分） |
 | 發布 | 3（2） | 3（2） | 7.2 分（8.1 分） | 8.2 分（8.3 分） | 0.1 分（0.1 分） | 16／15／33 分（11／11／23 分） |
 
@@ -20,7 +20,7 @@
 
 | 日期 | 運行次數 | Linux | Windows | macOS | 合計 |
 |---|---|---|---|---|---|
-| 2026-11-30 | 20 | 154 | 96 | 0 | 250 |
+| 2026-11-30 | 21 | 195 | 143 | 0 | 337 |
 | 2026-11-28 | 31 | 180 | 142 | 131 | 453 |
 | 2026-11-27 | 96 | 428 | 186 | 251 | 865 |
 | 2026-11-26 | 23 | 192 | 159 | 139 | 490 |
@@ -262,6 +262,7 @@
 
 | 開始（洛杉磯） | 流程 | 觸發 | 分支 | 結果 | 耗時 | 最長排隊 | 運行 |
 |---|---|---|---|---|---|---|---|
+| 11-30 17:19 | 一鍵安裝腳本 | 手動 | claude/project-thread-qcy6rf | success | 36.6 分 | 0.1 分 | [#46552472773](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46552472773/attempts/1) |
 | 11-30 17:19 | 一鍵安裝腳本 | PR | claude/project-thread-qcy6rf | success | 3.0 分 | 0.1 分 | [#46552409985](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46552409985/attempts/1) |
 | 11-30 17:19 | 伺服器分發包 | PR | claude/project-thread-qcy6rf | success | 3.1 分 | 0.1 分 | [#46552409975](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46552409975/attempts/1) |
 | 11-30 17:19 | 桌面端建置 | PR | claude/project-thread-qcy6rf | success | 7.7 分 | 0.1 分 | [#46552409958](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46552409958/attempts/1) |
@@ -301,5 +302,4 @@
 | 11-28 01:07 | CI | PR | claude/project-thread-opq37t | cancelled | 0.7 分 | 0.1 分 | [#46128971459](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46128971459/attempts/1) |
 | 11-28 01:04 | 一鍵安裝腳本 | 推送 | main | success | 0.2 分 | 0.0 分 | [#46128728888](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46128728888/attempts/1) |
 | 11-28 01:04 | 桌面端建置 | 推送 | main | success | 0.2 分 | 0.0 分 | [#46128728880](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46128728880/attempts/1) |
-| 11-28 00:50 | 桌面端建置 | PR | claude/project-thread-louap6 | success | 0.2 分 | 0.0 分 | [#46127695277](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46127695277/attempts/1) |
 
