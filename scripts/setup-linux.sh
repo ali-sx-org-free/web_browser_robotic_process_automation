@@ -18,6 +18,19 @@ PYPI_FILES="https://files.pythonhosted.org/"
 
 die() { printf '\n錯誤：%s\n' "$*" >&2; exit 1; }
 info() { printf '\n%s\n' "$*"; }
+
+# 下載程式碼的 git 命令（clone、fetch）。RPA_GIT_TOKEN 有值時用它登入 GitHub（私有倉庫，
+# docs/develop/setup.html#linux-server）：只在這個命令有效的 credential helper 從環境變數讀 token，
+# 不寫進 .git/config 或系統的憑證管理，命令列與輸出也看不到 token。helper 和 setup.sh、setup.ps1 相同。
+TOKEN_HELPER='!f() { test $1 = get && echo username=x-access-token && echo password=$RPA_GIT_TOKEN; }; f'
+git_download() {
+  if [ -z "${RPA_GIT_TOKEN:-}" ]; then
+    git "$@"
+    return
+  fi
+  printf '%s\n' "git ${*}（用 RPA_GIT_TOKEN 登入）"
+  git -c credential.helper= -c "credential.helper=$TOKEN_HELPER" "$@"
+}
 trap 'printf "\n安裝失敗（第 %s 行）；修正上述錯誤後可重新執行。\n" "$LINENO" >&2' ERR
 
 usage() {
@@ -141,9 +154,10 @@ prepare_code() {
   elif is_repo "$TARGET_DIR"; then REPO_DIR="$(cd "$TARGET_DIR" && pwd)"
   else
     command -v git >/dev/null 2>&1 || die '請先 yum install git（或請管理員安裝）。'
-    git clone "$REPO_URL" "$TARGET_DIR"
+    git_download clone "$REPO_URL" "$TARGET_DIR" ||
+      die "下載程式碼失敗；倉庫是私有的時要設定 RPA_GIT_TOKEN（docs/develop/setup.html#linux-server）。"
     if [ -n "${RPA_GIT_REF:-}" ]; then
-      git -C "$TARGET_DIR" fetch origin "$RPA_GIT_REF"
+      git_download -C "$TARGET_DIR" fetch origin "$RPA_GIT_REF"
       git -C "$TARGET_DIR" checkout --detach FETCH_HEAD
     fi
     REPO_DIR="$(cd "$TARGET_DIR" && pwd)"

@@ -52,7 +52,7 @@
           <p>用<a href="quickstart.html#windows">本机从零运行</a>的一键脚本安装（在 PowerShell 运行）：</p>
 <pre class="source">irm https://raw.githubusercontent.com/ali-sx-org-free/web_browser_robotic_process_automation/main/scripts/setup.ps1 -OutFile $env:TEMP\rpa-setup.ps1
 powershell -ExecutionPolicy Bypass -File $env:TEMP\rpa-setup.ps1</pre>
-          <p>代码会下载到 <code>%USERPROFILE%\code\web_browser_robotic_process_automation</code>，也会下载 Chromium 与 Firefox。<strong>两台电脑要是同一个版本</strong>：之后你的电脑 <code>git pull</code>，worker 机器也要 <code>git pull</code> 并重跑脚本。版本不同时设备页会标出来。</p>
+          <p>仓库是私有的时，改用<a href="quickstart.html#private">带 token 的命令</a>，worker 机器不必登录 GitHub。代码会下载到 <code>%USERPROFILE%\code\web_browser_robotic_process_automation</code>，也会下载 Chromium 与 Firefox。<strong>两台电脑要是同一个版本</strong>：之后你的电脑 <code>git pull</code>，worker 机器也要 <code>git pull</code> 并重跑脚本。版本不同时设备页会标出来。</p>
         </div>
       </section>
       <section class="panel" id="start">

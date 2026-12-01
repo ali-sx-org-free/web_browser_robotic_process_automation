@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="translation-source" content="sha256:598bc7ded40f29da">
+<meta name="translation-source" content="sha256:31d114a47c5908de">
 <title>CI &amp; pipelines · Browser RPA Engineering Docs</title>
 <link rel="stylesheet" href="../../design-system/assets/portal.css">
 <link rel="stylesheet" href="../../assets/docs.css">
@@ -27,7 +27,7 @@
         <ul class="points">
           <li><strong>Not run while paused.</strong> Every macOS job on PRs, merges to main and schedules: the two macOS apps in desktop builds, macOS in the nightly full tests and the macOS code-layer check, the two macOS apps in the weekly full build, the in-repo and from-scratch setup-script runs on macOS, and the RPA Python runtime on macOS. Each workflow's scope job (“執行範圍”) writes a “macOS：暫停” annotation, and the table in the run summary marks those jobs as paused.</li>
           <li><strong>Still run.</strong> Pushing a version tag (a release) always builds both macOS apps: the recorder only exists for macOS, and a release without its DMG fails. A manual run that names macOS explicitly (the desktop build's <code>targets</code>, the nightly run's <code>systems</code>) also runs it, so you can test macOS once without touching the variable.</li>
-          <li><strong>The cost.</strong> The recorder app and all tests on macOS are only verified at release time (or when run by hand), so a macOS-only problem may not show up until a release. After changing the recorder, the local gateway or macOS-only code, run the macOS check by hand before releasing.</li>
+          <li><strong>The cost.</strong> The recorder app and all tests on macOS are only verified at release time (or when run by hand), so a macOS-only problem may not show up until a release. After changing the recorder, the local gateway or macOS-only code, run the macOS check by hand before releasing. With a <a href="#self-hosted-mac">self-hosted Mac</a> configured, the macOS part of the nightly full tests runs on that machine every day, regardless of this switch.</li>
         </ul>
         <dl class="spec-list">
           <dt>Turn back on</dt><dd>In the repository's Settings › Secrets and variables › Actions, on the Variables tab › New repository variable, set the name to <code>ENABLE_MACOS_CI</code> and the value to <code>true</code>; or run <code>gh variable set ENABLE_MACOS_CI --body true</code>. No code change or PR is needed: the next run includes macOS again.</dd>
@@ -129,19 +129,21 @@ Releases (v* tags) and the Saturday full build: always a full build, nothing reu
         <table class="wrap">
           <thead><tr><th>Trigger</th><th>Workflows</th><th>Roughly</th></tr></thead>
           <tbody>
-            <tr><td>Push to a PR, merge to main</td><td>CI (Linux) every time; the other heavy jobs only when their input fingerprint has not passed yet (<a href="#layered">layered builds</a>): the Windows worker tests, the three desktop apps (only the code layer when the shell did not change), the server packages (x64 and arm64 builds, installed, started and upgraded in a Rocky 8 container), the setup scripts (the scripts and smoke tests only), the RPA Python runtime (built and self-tested on four platforms, then used to run the Python node tests; on Linux also unpacked in a Rocky 8 container)</td><td>About 2.5–3 min (CI is the floor); about 4 min when a desktop app is built</td></tr>
+            <tr><td>Push to a PR, merge to main</td><td>CI (Linux) every time; the other heavy jobs only when their input fingerprint has not passed yet (<a href="#layered">layered builds</a>): the Windows worker tests, the three desktop apps (only the code layer when the shell did not change), the server packages (x64 and arm64 builds, installed, started and upgraded in a Rocky 8 container), the setup scripts (the scripts and smoke tests only), the RPA Python runtime (built and self-tested on four platforms, then used to run the Python node tests; on Linux also unpacked in a Rocky 8 container). With <a href="#self-hosted">self-hosted machines</a> configured, CI and the Worker tests run on them</td><td>About 2.5–3 min (CI is the floor); about 4 min when a desktop app is built; somewhat slower on self-hosted machines, which take one job at a time</td></tr>
             <tr><td>Pushes that only change <code>handoff/</code> or <code>docs/</code></td><td>See <a href="#docs-only">the next section</a></td><td>About 1 min</td></tr>
             <tr><td>Version tag <code>v*</code></td><td>Release: check the version, build the desktop apps and server bundles, build and sign the update file (<a href="#update-key">key</a>), draft release</td><td>About 4 min</td></tr>
-            <tr><td>Daily 20:17 UTC</td><td>Nightly full tests: all tests on three systems, both browsers, Python 3.12 and 3.13, with the browser tests run three times; only Ubuntu and Windows while macOS is paused</td><td>About 30 min</td></tr>
-            <tr><td>Daily 20:17 UTC (same run)</td><td>macOS code-layer check: the nightly workflow calls the desktop build, and both macOS apps take the code-layer path (a full build when the shell is not cached); not run while macOS is paused</td><td>About 3 min</td></tr>
-            <tr><td>Daily 20:47 UTC</td><td>Full setup-script run: all tests in the in-repo run, plus from scratch</td><td>About 15 min</td></tr>
+            <tr><td>Saturdays 20:17 UTC</td><td>Nightly full tests (the name stays; weekly since 2026-11-30): all tests on three systems, both browsers, Python 3.12 and 3.13, with the browser tests run three times; only Ubuntu and Windows while macOS is paused; systems with a <a href="#self-hosted">self-hosted machine</a> configured run on that machine</td><td>About 30 min; macOS about 70 min</td></tr>
+            <tr><td>Sundays to Fridays 20:17 UTC</td><td>Only the nightly full tests on the <a href="#self-hosted">self-hosted machines</a> (Linux, Windows, Mac, whichever are configured); the whole run is skipped when none is</td><td>Ubuntu about 50 + 20 min, Windows about 60 min, macOS about 70 min (not billed)</td></tr>
+            <tr><td>Saturdays 20:17 UTC (same run)</td><td>macOS code-layer check: the nightly workflow calls the desktop build, and both macOS apps take the code-layer path (a full build when the shell is not cached); not run while macOS is paused</td><td>About 3 min</td></tr>
+            <tr><td>Saturdays 20:47 UTC</td><td>Full setup-script run: all tests in the in-repo run, plus from scratch (weekly since 2026-11-30). While the repository is private, the anonymous download fails, so from scratch follows the <a href="quickstart.html#private">private-repository commands</a> and downloads the script and clones with the run's own token</td><td>About 15 min</td></tr>
             <tr><td>Saturdays 22:47 UTC</td><td>Weekly desktop full build: all three apps built in full (no cache, nothing reused) to catch changes in GitHub's images; run by the nightly workflow, so a failure goes to the same issue; only the Windows worker while macOS is paused</td><td>About 5 min</td></tr>
             <tr><td>Sundays 22:17 UTC</td><td>Python dependency update: opens a PR and triggers CI when there are updates</td><td>Under 1 min, plus CI</td></tr>
+            <tr><td>Daily 00:37 UTC</td><td><a href="#metrics">Run duration and cost records</a>: records the runs of the previous three days, artifact usage and the official bill (when a token is set), and opens an alert issue when usage crosses a threshold</td><td>About 1–2 min</td></tr>
           </tbody>
         </table>
       </div>
       <div class="panel-body prose">
-        <p>The schedules sit in the quietest hours of the repository: 20:17 UTC is 13:17 PDT (UTC−07:00) / 12:17 PST (UTC−08:00) in America/Los_Angeles, 04:17 in Singapore. A failed scheduled run opens (or updates) an issue labeled <code>ci-schedule</code>; so does a job that is cancelled because it never got a runner (the annotation says "The job was not acquired by Runner", more common on macOS). The comment then notes that this system was not tested this time, that it is not a test failure, and that "Re-run failed jobs" on the run page fills the gap (since 2026-10-29; before that such a run was red but opened no issue). PRs are compared by their merged content (GitHub tests the PR merged into main); a new push to the same branch cancels the older run. Dependency-update PRs are opened by GitHub Actions and only trigger CI automatically; the other workflows run once someone pushes to that branch. The Linux tests and the Windows worker tests in CI each run for at most 30 minutes, so a stuck run fails instead of running on (since 2026-10-21; before that there was no limit and a stuck run on Windows kept going until GitHub's 6-hour cap).</p>
+        <p>The nightly full tests and the full setup-script run ran every day until 2026-11-30. Since the repository went private, Actions includes only USD 18 a month, and these two schedules cost about USD 9 a day (80% of it macOS), so the user decided to run them once a week on Saturdays and to pause macOS at the same time (2026-11-30). To run them daily again, change the <code>cron</code> of the two workflows back to <code>"17 20 * * *"</code> and <code>"47 20 * * *"</code>. The schedules sit in the quietest hours of the repository: 20:17 UTC is 13:17 PDT (UTC−07:00) / 12:17 PST (UTC−08:00) in America/Los_Angeles, 04:17 in Singapore (Sunday there for the Saturday schedule). A failed scheduled run opens (or updates) an issue labeled <code>ci-schedule</code>; so does a job that is cancelled because it never got a runner (the annotation says "The job was not acquired by Runner", more common on macOS). The comment then notes that this system was not tested this time, that it is not a test failure, and that "Re-run failed jobs" on the run page fills the gap (since 2026-10-29; before that such a run was red but opened no issue). PRs are compared by their merged content (GitHub tests the PR merged into main); a new push to the same branch cancels the older run. Dependency-update PRs are opened by GitHub Actions and only trigger CI automatically; the other workflows run once someone pushes to that branch. The Linux tests and the Windows worker tests in CI each run for at most 30 minutes, so a stuck run fails instead of running on (since 2026-10-21; before that there was no limit and a stuck run on Windows kept going until GitHub's 6-hour cap).</p>
         <p>Before the nightly full tests on Windows, the dynamic port range is widened from the default 49152–65535 (16,384 ports) to 10000–65535. A closed connection only returns its port after TIME_WAIT, so over three passes the short connections between the local sites, the management portal and the browsers can use them all up, and Chromium reports <code>net::ERR_NO_BUFFER_SPACE</code> (pass 3 on 2026-10-27, issue #99). The fixed ports used by the tests and the product (the management portal from 8080, the test site) are all below 10000 and are not affected. After each pass an annotation also records the TCP connections by state and the Chromium, Firefox and Node processes still running, so a repeat shows whether the ports ran out or processes did not exit (since 2026-10-29).</p>
       </div>
     </section>
@@ -179,6 +181,116 @@ gh workflow run python-runtime.yml --ref branch-name</pre>
       <div class="panel-body prose">
         <p>Run a role locally: <code>uv run pytest -m "browser and (role_worker or smoke)"</code> (worker), <code>uv run pytest -m "not browser or ((smoke or role_server or role_recorder) and not firefox)"</code> (same as CI on Linux).</p>
       </div>
+    </section>
+
+    <section class="panel" id="self-hosted">
+      <div class="panel-header"><h2>Tests on self-hosted machines</h2><span class="badge blue">Since 2026-11-30</span></div>
+      <div class="panel-body prose">
+        <p>Register your own Linux, Windows or Mac machine as a self-hosted runner for this repository and set the matching repository variable to its label, and the jobs in the table below run on that machine. Self-hosted machines are not billed, so the nightly full tests run there <strong>every day</strong>: the Sunday-to-Friday schedule runs only the self-hosted jobs, and on Saturdays the remaining GitHub-hosted systems join in. Without the variable (or after deleting it), the jobs use GitHub-hosted machines as before.</p>
+      </div>
+      <div class="table-scroll">
+        <table class="wrap">
+          <thead><tr><th>Repository variable</th><th>Suggested label</th><th>Jobs that move to the self-hosted machine</th><th>Monthly saving (at November's usage)</th></tr></thead>
+          <tbody>
+            <tr><td><code>LINUX_RUNNER</code></td><td><code>rpa-linux</code></td><td>CI's run scope, static checks and tests (Python 3.12, 3.13); both Ubuntu entries of the nightly full tests</td><td>About USD 23</td></tr>
+            <tr><td><code>WINDOWS_RUNNER</code></td><td><code>rpa-windows</code></td><td>CI's Worker tests (Windows); the Windows entry of the nightly full tests</td><td>About USD 9</td></tr>
+            <tr><td><code>MACOS_NIGHTLY_RUNNER</code></td><td><code>rpa-macos</code></td><td>The macOS entry of the nightly full tests, regardless of <code>ENABLE_MACOS_CI</code></td><td>Saves nothing while macOS is paused, but tests macOS every day (about USD 4.4 a run on GitHub-hosted macOS)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="panel-body prose">
+        <p><strong>Staying on GitHub:</strong> the setup scripts (they test a brand-new computer); the desktop builds and the macOS code-layer check, the server package, the RPA Python runtime and releases (files people download are built on clean machines, and the signing secrets stay off personal computers); and the small jobs of those workflows such as their run scopes, bootstrap and the cost records (so a machine that is off cannot hold up a release).</p>
+        <dl class="spec-list">
+          <dt>Account</dt><dd>Create a separate standard user on each machine (<code>rpa-ci</code> below) just for the runner, away from your own files. Do not give it administrator rights or passwordless sudo; the steps below do everything that needs them once.</dd>
+          <dt>One runner per machine</dt><dd>The tests use local ports (the admin portal and the test site from 8080 up), so do not register two runners on one machine, and do not keep the RPA apps open there while tests run. A runner takes one job at a time: jobs that ran side by side on GitHub now queue, so CI is somewhat slower.</dd>
+          <dt>Keep the machine on</dt><dd>While the machine is off, asleep or the runner is not running, jobs wait in the queue for up to 24 hours and then fail (the nightly full tests open a <code>ci-schedule</code> issue); CI on PRs waits as well. To go back to GitHub-hosted machines, delete the repository variable (for example <code>gh variable delete LINUX_RUNNER</code>), then cancel and re-run the runs already queued.</dd>
+          <dt>Differences from GitHub's machines</dt><dd>The runner's work folder stays (<code>actions/checkout</code> clears the previous files); the uv cache and the Playwright browsers stay in the user's home folder, so runs after the first are faster. On self-hosted machines the workflows do not install system packages or use sudo; install the system libraries during setup, and if the browsers miss a library after a Playwright upgrade, run that setup command again.</dd>
+          <dt>Security</dt><dd>The runner executes this repository's code, including PRs and Dependabot's dependency-upgrade PRs (the new packages' code runs on that machine, just as when you run the tests locally). Keep the repository private, and remove the self-hosted runners before making it public (GitHub advises against self-hosted runners for public repositories).</dd>
+          <dt>Cost records</dt><dd>The <a href="#metrics">run duration and cost records</a> list them as self-hosted (not billed): a job taken by a runner outside the "GitHub Actions" group counts as self-hosted.</dd>
+        </dl>
+        <h3 id="self-hosted-linux">Linux</h3>
+        <p>Ubuntu 22.04 or 24.04 (x64). 4 cores or more (CI runs the tests in 4 processes), 16 GB of memory (8 GB works, more slowly), 40 GB of free disk for the environments of both Python versions, the browsers, the package caches and the runner. The runner is a systemd service that starts at boot; headed tests get a virtual screen from <code>xvfb-run</code>, so nobody needs to log in to a desktop.</p>
+      </div>
+      <pre class="source"># 1. As a user with sudo: system packages, the dedicated user and the system libraries the Playwright browsers need
+#    (run the last line again after a Playwright upgrade)
+sudo apt-get update
+sudo apt-get install -y git curl python3 xvfb xauth
+sudo useradd --create-home --shell /bin/bash rpa-ci
+curl -LsSf https://astral.sh/uv/install.sh | sh
+~/.local/bin/uvx --from playwright playwright install-deps chromium firefox
+
+# 2. As rpa-ci: repository Settings › Actions › Runners › New self-hosted runner, choose Linux and x64,
+#    download and unpack to ~/actions-runner as the page shows, then configure (label rpa-linux)
+sudo -iu rpa-ci
+cd ~/actions-runner
+./config.sh --url https://github.com/ali-sx-org-free/web_browser_robotic_process_automation \
+  --token token-from-the-page --name machine-name --labels rpa-linux --unattended
+exit
+
+# 3. Install the systemd service (running as rpa-ci); done when the Runners page shows Idle
+cd /home/rpa-ci/actions-runner
+sudo ./svc.sh install rpa-ci
+sudo ./svc.sh start
+
+# 4. Set the repository variable and try one run (Ubuntu only, no repeats)
+gh variable set LINUX_RUNNER --body rpa-linux
+gh workflow run nightly.yml --ref main -f systems=ubuntu -f extra=0
+
+# Stop: gh variable delete LINUX_RUNNER; remove the runner: sudo ./svc.sh uninstall, then ./config.sh remove as rpa-ci</pre>
+      <div class="panel-body prose">
+        <h3 id="self-hosted-windows">Windows</h3>
+        <p>Windows 10 or 11 (x64). 4 cores or more, 16 GB of memory, 40 GB of free disk. The runner <strong>cannot run as a Windows service</strong>: services have no desktop, so the headed browser and recording tests fail. Instead, <code>rpa-ci</code> logs in automatically and the runner starts from its Startup folder; set the power options to never sleep. These jobs run their commands in Git Bash, so install Git for Windows first.</p>
+      </div>
+      <pre class="source"># 1. In an administrator PowerShell (once): Git, the dedicated user, no sleep, a wider dynamic port range
+#    (as in the nightly full tests on GitHub's machines: the short connections of three test passes use up the default range)
+winget install --id Git.Git -e
+New-LocalUser rpa-ci -Password (Read-Host 'Password for rpa-ci' -AsSecureString) -PasswordNeverExpires
+Add-LocalGroupMember -SID S-1-5-32-545 -Member rpa-ci    # the ordinary "Users" group
+powercfg /change standby-timeout-ac 0
+netsh int ipv4 set dynamicport tcp start=10000 num=55536
+netsh int ipv6 set dynamicport tcp start=10000 num=55536
+# Then set up automatic login for rpa-ci with Sysinternals Autologon (or netplwiz)
+
+# 2. Log in as rpa-ci, in PowerShell: repository Settings › Actions › Runners › New self-hosted runner,
+#    choose Windows and x64, download and unpack to C:\actions-runner as the page shows, then configure (label rpa-windows, not as a service)
+cd C:\actions-runner
+.\config.cmd --url https://github.com/ali-sx-org-free/web_browser_robotic_process_automation `
+  --token token-from-the-page --name machine-name --labels rpa-windows --unattended
+# Jobs use Git Bash: put Git's bin first on the runner's PATH (so WSL's bash is not picked)
+Set-Content .path ('C:\Program Files\Git\bin;' + (Get-Content .path -Raw).Trim()) -NoNewline
+# Start the runner at login
+Set-Content (Join-Path ([Environment]::GetFolderPath('Startup')) 'actions-runner.cmd') '@start "GitHub Actions runner" /min C:\actions-runner\run.cmd'
+
+# 3. Log out and let it log in automatically once; when the Runners page shows Idle, set the variable and try one run (Windows only, no repeats)
+gh variable set WINDOWS_RUNNER --body rpa-windows
+gh workflow run nightly.yml --ref main -f systems=windows -f extra=0
+
+# Stop: gh variable delete WINDOWS_RUNNER; remove the runner: delete actions-runner.cmd from the Startup folder, then .\config.cmd remove</pre>
+      <div class="panel-body prose">
+        <h3 id="self-hosted-mac">Mac</h3>
+        <p>GitHub-hosted macOS costs USD 0.062 a minute, and the macOS part of the nightly full tests takes about 70 minutes (about USD 4.4). With <code>MACOS_NIGHTLY_RUNNER</code> set, the macOS full tests run on your own Mac instead, every day. The macOS code-layer check (which builds DMGs), the desktop builds, the setup scripts and releases still use GitHub's macOS and follow the <a href="#macos">macOS pause</a> rules.</p>
+        <dl class="spec-list">
+          <dt>Machine</dt><dd>An Apple Silicon Mac on power. 8 GB of memory or more (GitHub's macOS has 3 cores and 7 GB); keep 15 GB of disk free: browsers, package caches, the test environment and the runner take about 3–5 GB, the rest is for temporary files and recordings. Tests run one at a time, so the core count matters little.</dd>
+          <dt>Account</dt><dd>A separate standard user (for example <code>rpa-ci</code>) just for the tests keeps them away from your own files. Headed browser tests need a screen, so this user must stay logged in (log in with fast user switching, then switch back to your own account). <code>svc.sh</code> installs the runner as a LaunchAgent that starts at login.</dd>
+          <dt>Install first</dt><dd>The Xcode command line tools (<code>xcode-select --install</code>). The workflow installs Python, uv and the Playwright browsers itself and reuses the caches from the second run on.</dd>
+          <dt>Sleep</dt><dd>System Settings › Battery (or Energy): do not sleep automatically on power. While the machine sleeps the job waits in the queue for up to 24 hours, then fails and opens a <code>ci-schedule</code> issue.</dd>
+        </dl>
+      </div>
+      <pre class="source"># 1. On the Mac (as the test user): repository Settings › Actions › Runners › New self-hosted runner,
+#    choose macOS and ARM64, download and unpack as the page shows, then configure with the label rpa-macos
+./config.sh --url https://github.com/ali-sx-org-free/web_browser_robotic_process_automation \
+  --token token-from-the-page --name machine-name --labels rpa-macos
+./svc.sh install    # install as a LaunchAgent
+./svc.sh start      # done when the Runners page shows Idle
+
+# 2. Set the repository variable (Settings › Secrets and variables › Actions › Variables)
+gh variable set MACOS_NIGHTLY_RUNNER --body rpa-macos
+
+# 3. Try one run (macOS only, no repeats)
+gh workflow run nightly.yml --ref main -f systems=macos -f extra=0
+
+# Stop: delete the variable (back to GitHub's macOS, following ENABLE_MACOS_CI); run ./svc.sh uninstall before removing the runner
+gh variable delete MACOS_NIGHTLY_RUNNER</pre>
     </section>
 
     <section class="panel" id="artifacts">
@@ -228,16 +340,32 @@ rm rpa-update-ci.pem</pre>
     </section>
 
     <section class="panel" id="metrics">
-      <div class="panel-header"><h2>Run duration records</h2></div>
+      <div class="panel-header"><h2>Run duration and cost records</h2><span class="badge blue">Daily with costs since 2026-11-30</span></div>
       <div class="panel-body prose">
-        <p>After every CI, desktop build, server package, setup-script, nightly and release run, the "Run duration records" workflow (<code>tools/ci_metrics.py</code>) appends the results to the repository's <code>ci-metrics</code> branch. It does not touch main or trigger other workflows. Switch to the <code>ci-metrics</code> branch on GitHub to see the overview in <code>README.md</code>: each workflow over the last 7 days compared with the 7 before, daily runner time per system, the slowest test files and the latest runs.</p>
+        <p>The "Run duration records" workflow (<code>tools/ci_metrics.py</code>) runs once a day at 00:37 UTC. It appends the runs that finished in the previous three days (<strong>every workflow</strong>, including itself, bootstrap, the RPA Python runtime and Dependabot) to the repository's <code>ci-metrics</code> branch, records artifact and cache usage, fetches the official bill when a token is set, and regenerates the overview <code>README.md</code>. It does not touch main or trigger other workflows. Until 2026-11-30 it ran after every workflow run, each run billed at least one minute: about 700 minutes a month (about USD 4, a quarter of the included amount), and it covered only six workflows.</p>
+        <p>Switch to the <code>ci-metrics</code> branch on GitHub to see the overview: the estimated cost of the current billing month and, at the pace of the last 7 days, the month-end projection and when the included amount runs out; the last 30 days by machine, by workflow and trigger, and the most expensive jobs; the official bill; storage; each workflow over the last 7 days against the 7 days before (with costs); daily runner time and cost; the slowest test files; and the latest runs.</p>
+        <ul class="points">
+          <li><strong>Estimate.</strong> Each job's run time rounded up to the whole minute (GitHub's billing rule) × the rate in <code>PRICES</code> (USD per minute: Linux 0.006, Linux arm64 0.005, Windows 0.010, macOS 0.062; self-hosted runners and Dependabot are not billed; checked against the <a href="https://docs.github.com/en/billing/reference/actions-runner-pricing">price list</a> on 2026-11-30). Only this repository, without storage; when prices change, only <code>PRICES</code> needs updating.</li>
+          <li><strong>Included amount.</strong> GitHub Team includes USD 18 of compute a month (an amount of money, not minutes), 2 GB of artifact storage (shared with Packages) and 10 GB of cache per repository (<a href="https://docs.github.com/en/billing/concepts/product-billing/github-actions">billing docs</a>). Billing months follow UTC. The amount is shared by the whole organization; if the plan changes, set the repository variable <code>ACTIONS_INCLUDED_USD</code>.</li>
+          <li><strong>Alerts.</strong> When this month's usage (the larger of the estimate and the official bill) first reaches 50%, 80% or 100% of the included amount, an issue labeled <code>ci-cost</code>, "Actions 費用預警（YYYY-MM）" (Actions cost alert), is opened, and later thresholds comment on the same issue. Once the amount is used up and the budget is 0, jobs get no runner and CI and releases stop until next month, so decide at 80%: pause macOS, run fewer schedules, or raise the budget in the organization's billing settings.</li>
+        </ul>
         <dl class="spec-list">
           <dt><code>data/runs.jsonl</code></dt><dd>One line per run (and per re-run): trigger, branch, result, duration including queueing, longest queue, runner time per system</dd>
-          <dt><code>data/jobs.jsonl</code></dt><dd>Queue and run time of each job</dd>
+          <dt><code>data/jobs.jsonl</code></dt><dd>Queue and run time of each job, plus the machine type <code>sku</code> that sets the rate (records before 2026-11-30 have none; it is derived from the system)</dd>
           <dt><code>data/test-files.jsonl</code></dt><dd>Time of each test file in the JUnit reports of CI and the nightly run</dd>
+          <dt><code>data/storage.jsonl</code></dt><dd>One line a day: total size and count of artifacts, the largest kinds of artifacts, cache size and count</dd>
+          <dt><code>data/billing.jsonl</code></dt><dd>The official bill per day (product, SKU, repository, quantity, gross, discount, net); the last three days are fetched again every day because the bill takes a few hours to complete</dd>
+          <dt><code>data/alerts.jsonl</code></dt><dd>Alerts already sent (once per threshold per billing month)</dd>
         </dl>
-        <p>To add history, run "Run duration records" by hand with <code>since</code> set to a UTC date such as <code>2026-10-09</code>; runs already recorded are not added twice. Each test run's annotations also include a “pytest 耗時” (pytest timing) note with the slowest files and tests.</p>
+        <p><strong>Official bill (optional).</strong> <code>GITHUB_TOKEN</code> cannot read the organization's bill, so a separate read-only token is needed: an organization owner creates one under GitHub › Settings › Developer settings › Personal access tokens › Fine-grained tokens, with the organization as resource owner, repository access set to public repositories (no repository is needed) and Administration set to read-only under organization permissions; approve it in the organization settings if the organization requires approval. Then store it as the repository secret <code>ACTIONS_BILLING_TOKEN</code>. The token can read the organization's administration settings (read-only) and must be replaced before it expires. Without it there is only the estimate, and the overview says so.</p>
+        <p>To add history, run "Run duration records" by hand with <code>since</code> set to a UTC date such as <code>2026-11-09</code>; blank means the last three days, and runs already recorded are not added twice. Each test run's annotations also include a “pytest 耗時” (pytest timing) note with the slowest files and tests.</p>
       </div>
+      <pre class="source"># Record every run since 11-09 (once after the first merge, to add the workflows not recorded before)
+gh workflow run ci-metrics.yml -f since=2026-11-09
+# The official-bill token (paste the token you created)
+gh secret set ACTIONS_BILLING_TOKEN
+# When the plan's included amount is not USD 18
+gh variable set ACTIONS_INCLUDED_USD --body 18</pre>
     </section>
   </div>
 </main>

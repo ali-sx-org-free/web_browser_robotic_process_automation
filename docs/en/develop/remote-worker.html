@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="translation-source" content="sha256:efed818c62acc8de">
+<meta name="translation-source" content="sha256:99cdcd20510bbabe">
 <title>Remote workers · Browser RPA Engineering Docs</title>
 <link rel="stylesheet" href="../../design-system/assets/portal.css">
 <link rel="stylesheet" href="../../assets/docs.css">
@@ -52,7 +52,7 @@
           <p>Use the one-command script from <a href="quickstart.html#windows">Run locally</a> (in PowerShell):</p>
 <pre class="source">irm https://raw.githubusercontent.com/ali-sx-org-free/web_browser_robotic_process_automation/main/scripts/setup.ps1 -OutFile $env:TEMP\rpa-setup.ps1
 powershell -ExecutionPolicy Bypass -File $env:TEMP\rpa-setup.ps1</pre>
-          <p>The code goes to <code>%USERPROFILE%\code\web_browser_robotic_process_automation</code>, and Chromium and Firefox are downloaded. <strong>Both computers must run the same version</strong>: whenever you <code>git pull</code> on your computer, also <code>git pull</code> on the worker and run the script again. The devices page flags a version mismatch.</p>
+          <p>If the repository is private, use the <a href="quickstart.html#private">commands with a token</a> instead, so the worker does not need to sign in to GitHub. The code goes to <code>%USERPROFILE%\code\web_browser_robotic_process_automation</code>, and Chromium and Firefox are downloaded. <strong>Both computers must run the same version</strong>: whenever you <code>git pull</code> on your computer, also <code>git pull</code> on the worker and run the script again. The devices page flags a version mismatch.</p>
         </div>
       </section>
       <section class="panel" id="start">

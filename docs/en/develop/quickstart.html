@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="translation-source" content="sha256:211727086ba6c900">
+<meta name="translation-source" content="sha256:43979193fabf60cd">
 <title>Run locally from scratch · Browser RPA Engineering Docs</title>
 <link rel="stylesheet" href="../../design-system/assets/portal.css">
 <link rel="stylesheet" href="../../assets/docs.css">
@@ -46,6 +46,28 @@ powershell -ExecutionPolicy Bypass -File scripts\setup.ps1</pre>
         </div>
       </section>
     </div>
+
+    <section class="panel" id="private">
+      <div class="panel-header"><h2>When the repository is private</h2><span class="muted">Since 2026-11-30</span></div>
+      <div class="panel-body prose">
+        <p>The URLs above need a sign-in (<code>curl</code> gets a 404, PowerShell says “not found”). Pick one way:</p>
+        <ul class="points">
+          <li><strong>Git on this computer can sign in to GitHub</strong> (for example Git Credential Manager, or GitHub CLI after <code>gh auth login</code>): run <code>git clone https://github.com/ali-sx-org-free/web_browser_robotic_process_automation.git</code> yourself, then the “Already cloned” command above inside the project folder.</li>
+          <li><strong>You don't want to sign in on this computer</strong> (a server or a worker machine): create a token under GitHub Settings → Developer settings → Fine-grained tokens, with Repository access limited to this repository, only Contents: Read-only under Permissions, and an expiry date. Put it in the environment variable <code>RPA_GIT_TOKEN</code> and download the script with the commands below; the script also signs in with it when it clones.</li>
+        </ul>
+<pre class="source"># macOS, Linux: the pasted token is not shown and stays out of the shell history
+printf 'token: '; stty -echo; read -r RPA_GIT_TOKEN; stty echo; echo
+export RPA_GIT_TOKEN
+curl -LsSf -H "Authorization: Bearer $RPA_GIT_TOKEN" -H "Accept: application/vnd.github.raw" \
+  https://api.github.com/repos/ali-sx-org-free/web_browser_robotic_process_automation/contents/scripts/setup.sh | bash
+
+# Windows (PowerShell)
+$env:RPA_GIT_TOKEN = [Net.NetworkCredential]::new('', (Read-Host 'token' -AsSecureString)).Password
+irm https://api.github.com/repos/ali-sx-org-free/web_browser_robotic_process_automation/contents/scripts/setup.ps1 -Headers @{ Authorization = "Bearer $env:RPA_GIT_TOKEN"; Accept = 'application/vnd.github.raw' } -OutFile $env:TEMP\rpa-setup.ps1
+powershell -ExecutionPolicy Bypass -File $env:TEMP\rpa-setup.ps1</pre>
+        <p>The token is used only by the git commands that download the code (through a credential helper that applies to that one command). It is not written to <code>.git/config</code> or the system's credential store, and it does not appear in the output. So a later <code>git pull</code> asks for a user name and password: enter <code>x-access-token</code> and paste the same token. Delete the token on GitHub when you no longer need it. CI's weekly from-scratch run takes the same path with each run's own token (<a href="ci.html#triggers">CI triggers</a>).</p>
+      </div>
+    </section>
 
     <div class="two-col">
       <section class="panel">
