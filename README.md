@@ -1,6 +1,6 @@
 # CI 運行耗時紀錄
 
-更新：2026-11-30 20:42 America/Los_Angeles（PST，UTC−08:00）。共 533 次運行。
+更新：2026-11-30 21:00 America/Los_Angeles（PST，UTC−08:00）。共 534 次運行。
 
 每次 CI、桌面端建置、一鍵安裝腳本、每晚完整測試、發布結束後，由 `.github/workflows/ci-metrics.yml` 追加到 `data/`；本頁由 `tools/ci_metrics.py report` 產生，不要手改。耗時＝第一個工作建立到最後一個工作結束（含排隊）；機器時間＝各工作實際執行的時間總和。
 規則與背景見 main 的 `docs/develop/ci.html`。
@@ -9,18 +9,18 @@
 
 | 流程 | 次數 | 通過 | 耗時中位數 | 耗時 P90 | 最長排隊中位數 | 機器時間（Linux／Windows／macOS） |
 |---|---|---|---|---|---|---|
-| CI | 50（10） | 33（9） | 5.3 分（5.2 分） | 10.4 分（8.8 分） | 0.1 分（0.1 分） | 435／96／0 分（90／6／0 分） |
-| 桌面端建置 | 39（9） | 36（9） | 0.2 分（0.2 分） | 6.0 分（6.4 分） | 0.1 分（0.1 分） | 6／48／27 分（1／11／23 分） |
+| CI | 50（9） | 33（8） | 5.3 分（5.2 分） | 10.4 分（8.8 分） | 0.1 分（0.1 分） | 435／96／0 分（85／6／0 分） |
+| 桌面端建置 | 39（8） | 36（8） | 0.2 分（0.2 分） | 6.0 分（6.4 分） | 0.1 分（0.1 分） | 6／48／27 分（1／11／23 分） |
 | 伺服器分發包 | 43（8） | 41（7） | 0.2 分（0.2 分） | 2.9 分（2.7 分） | 0.1 分（0.1 分） | 88／0／0 分（16／0／0 分） |
-| 一鍵安裝腳本 | 45（12） | 41（12） | 0.2 分（16.2 分） | 33.4 分（34.8 分） | 0.1 分（0.1 分） | 276／352／303 分（197／260／254 分） |
-| 每晚完整測試 | 13（8） | 8（8） | 72.8 分（75.1 分） | 80.4 分（82.4 分） | 0.1 分（0.1 分） | 748／661／530 分（523／478／611 分） |
-| 發布 | 3（2） | 3（2） | 7.2 分（8.1 分） | 8.2 分（8.3 分） | 0.1 分（0.1 分） | 16／15／33 分（11／11／23 分） |
+| 一鍵安裝腳本 | 44（12） | 40（12） | 0.2 分（32.3 分） | 33.4 分（34.8 分） | 0.1 分（0.1 分） | 243／314／262 分（229／298／295 分） |
+| 每晚完整測試 | 12（9） | 7（9） | 69.9 分（74.5 分） | 80.4 分（82.4 分） | 0.1 分（0.1 分） | 671／604／448 分（600／535／693 分） |
+| 發布 | 4（2） | 4（2） | 7.7 分（8.1 分） | 9.1 分（8.3 分） | 0.1 分（0.1 分） | 23／22／44 分（11／11／23 分） |
 
 ## 每天的機器時間（分鐘，洛杉磯日期，最近 14 天）
 
 | 日期 | 運行次數 | Linux | Windows | macOS | 合計 |
 |---|---|---|---|---|---|
-| 2026-11-30 | 24 | 269 | 230 | 0 | 499 |
+| 2026-11-30 | 25 | 276 | 238 | 11 | 525 |
 | 2026-11-28 | 31 | 180 | 142 | 131 | 453 |
 | 2026-11-27 | 96 | 428 | 186 | 251 | 865 |
 | 2026-11-26 | 23 | 192 | 159 | 139 | 490 |
@@ -33,7 +33,7 @@
 | 2026-11-19 | 2 | 104 | 110 | 127 | 342 |
 | 2026-11-18 | 2 | 112 | 113 | 131 | 356 |
 | 2026-11-17 | 2 | 116 | 111 | 133 | 361 |
-| 2026-11-16 | 7 | 25 | 6 | 11 | 42 |
+| 2026-11-16 | 4 | 20 | 6 | 11 | 37 |
 
 ## 最慢的測試檔案（每份報告最近一次，括號是近 7 次的中位數）
 
@@ -262,6 +262,7 @@
 
 | 開始（洛杉磯） | 流程 | 觸發 | 分支 | 結果 | 耗時 | 最長排隊 | 運行 |
 |---|---|---|---|---|---|---|---|
+| 11-30 20:51 | 發布 | 推送 | v0.12.2 | success | 9.1 分 | 0.1 分 | [#46578746841](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46578746841/attempts/1) |
 | 11-30 20:41 | 桌面端建置 | 推送 | main | success | 0.2 分 | 0.1 分 | [#46577584651](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46577584651/attempts/1) |
 | 11-30 20:41 | 一鍵安裝腳本 | 推送 | main | success | 0.3 分 | 0.1 分 | [#46577584716](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46577584716/attempts/1) |
 | 11-30 17:19 | 一鍵安裝腳本 | 手動 | claude/project-thread-qcy6rf | success | 36.6 分 | 0.1 分 | [#46552472773](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46552472773/attempts/1) |
@@ -301,5 +302,4 @@
 | 11-28 01:08 | CI | PR | claude/project-thread-opq37t | success | 4.4 分 | 0.0 分 | [#46129005703](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46129005703/attempts/1) |
 | 11-28 01:07 | 伺服器分發包 | PR | claude/project-thread-opq37t | success | 0.2 分 | 0.1 分 | [#46129005586](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46129005586/attempts/1) |
 | 11-28 01:07 | 伺服器分發包 | PR | claude/project-thread-opq37t | success | 0.2 分 | 0.1 分 | [#46128971501](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46128971501/attempts/1) |
-| 11-28 01:07 | 桌面端建置 | PR | claude/project-thread-opq37t | success | 0.2 分 | 0.1 分 | [#46128971466](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46128971466/attempts/1) |
 
