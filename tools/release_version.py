@@ -6,8 +6,8 @@
 
 版本只用 ``主.次.修``（數字）：Inno Setup 的檔案版本與建置資訊都用它。
 發布流程：在功能分支執行 bump → PR 合併 → 在 main 上打標籤並推送 → CI 建好安裝檔、建立草稿 Release，
-檔案核對一致就自動發布（.github/workflows/release.yml；倉庫變數 RELEASE_AUTO_PUBLISH=false 時留草稿，
-維護者確認後按「發布」）。只用標準函式庫，不需要先安裝依賴。
+檔案核對一致就自動發布（.github/workflows/release.yml；倉庫變數 RELEASE_AUTO_PUBLISH=false
+時留草稿，維護者確認後按「發布」）。只用標準函式庫，不需要先安裝依賴。
 """
 
 import re
