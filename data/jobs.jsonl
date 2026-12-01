@@ -2266,3 +2266,8 @@
 {"attempt": 2, "conclusion": "skipped", "duration_s": 0, "job": "Linux 伺服器（Rocky 8，${{ matrix.mode }}）", "os": "linux", "queue_s": 0.0, "run_id": 46397669720, "workflow": "一鍵安裝腳本"}
 {"attempt": 2, "conclusion": "skipped", "duration_s": 0, "job": "專案內執行（${{ matrix.os }}）", "os": "linux", "queue_s": 0.0, "run_id": 46397669720, "workflow": "一鍵安裝腳本"}
 {"attempt": 2, "conclusion": "skipped", "duration_s": 0, "job": "失敗時開 issue", "os": "linux", "queue_s": 0.0, "run_id": 46397669720, "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "failure", "duration_s": 0, "job": "執行範圍", "os": "linux", "queue_s": 0.0, "run_id": 46397669864, "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "分發包（${{ matrix.label }}）", "os": "linux", "queue_s": 0.0, "run_id": 46397669864, "workflow": "伺服器分發包"}
+{"attempt": 2, "conclusion": "success", "duration_s": 8.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 46397669864, "workflow": "伺服器分發包"}
+{"attempt": 2, "conclusion": "success", "duration_s": 159.0, "job": "分發包（x64）", "os": "linux", "queue_s": 2.0, "run_id": 46397669864, "workflow": "伺服器分發包"}
+{"attempt": 2, "conclusion": "success", "duration_s": 169.0, "job": "分發包（arm64）", "os": "linux", "queue_s": 5.0, "run_id": 46397669864, "workflow": "伺服器分發包"}
