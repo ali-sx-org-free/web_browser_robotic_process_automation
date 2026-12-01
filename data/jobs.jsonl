@@ -3429,3 +3429,377 @@
 {"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "分發包（${{ matrix.label }}）", "os": "linux", "queue_s": 0.0, "run_id": 46630111966, "sku": "linux", "workflow": "伺服器分發包"}
 {"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 0.0, "run_id": 46630103287, "sku": "linux", "workflow": "bootstrap"}
 {"attempt": 1, "conclusion": "success", "duration_s": 216.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 46626982864, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 12.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43144518764, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43141685299, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43137149787, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43137128042, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43136908033, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43136901423, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 43136880563, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 43136880563, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 6.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 43136880518, "sku": "linux", "workflow": "桌面端建置"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "matrix.name", "os": "linux", "queue_s": 0.0, "run_id": 43136880518, "sku": "linux", "workflow": "桌面端建置"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 0.0, "run_id": 43136874043, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43136869907, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 6.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43136866700, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 6.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43136842857, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 43136842857, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43136842852, "sku": "linux", "workflow": "桌面端建置"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "matrix.name", "os": "linux", "queue_s": 0.0, "run_id": 43136842852, "sku": "linux", "workflow": "桌面端建置"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 0.0, "run_id": 43136835182, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43136671472, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43136525875, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43136276713, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43135988151, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43135963380, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 79.0, "job": "運行環境（windows-x86_64）", "os": "windows", "queue_s": 4.0, "run_id": 43135963380, "sku": "windows", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 54.0, "job": "運行環境（linux-aarch64）", "os": "linux", "queue_s": 5.0, "run_id": 43135963380, "sku": "linux_arm", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 58.0, "job": "運行環境（linux-x86_64）", "os": "linux", "queue_s": 2.0, "run_id": 43135963380, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 56.0, "job": "運行環境（macos-arm64）", "os": "macos", "queue_s": 4.0, "run_id": 43135963380, "sku": "macos", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 0.0, "run_id": 43135932022, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 11.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43135523841, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "failure", "duration_s": 337.0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 3.0, "run_id": 43135210765, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 0.0, "run_id": 43134475395, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43134175302, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43133950183, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 6.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43133947020, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43133920168, "sku": "linux", "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "分發包（${{ matrix.label }}）", "os": "linux", "queue_s": 0.0, "run_id": 43133920168, "sku": "linux", "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43133920139, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 43133920139, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 0.0, "run_id": 43133912582, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43133815216, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 12.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43133655427, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43133339688, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43133211371, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43133122787, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43133078061, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43133049763, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 43133049763, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 0.0, "run_id": 43133002030, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43132834672, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43132816980, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43132787700, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 43132787700, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 340.0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 2.0, "run_id": 43132780145, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43131252133, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43130234568, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43130227493, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43130204189, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 43130204189, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 5.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 43130204077, "sku": "linux", "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "分發包（${{ matrix.label }}）", "os": "linux", "queue_s": 0.0, "run_id": 43130204077, "sku": "linux", "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "success", "duration_s": 14.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43130020230, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43128917151, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43128913005, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 43128890990, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 43128890990, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 5.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43128889519, "sku": "linux", "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "分發包（${{ matrix.label }}）", "os": "linux", "queue_s": 0.0, "run_id": 43128889519, "sku": "linux", "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "success", "duration_s": 12.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43453821489, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43453463696, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 18.0, "job": "記錄", "os": "linux", "queue_s": 4.0, "run_id": 43453377700, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43452942936, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 14.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43452895429, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 77.0, "job": "運行環境（windows-x86_64）", "os": "windows", "queue_s": 3.0, "run_id": 43452895429, "sku": "windows", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 76.0, "job": "運行環境（macos-arm64）", "os": "macos", "queue_s": 4.0, "run_id": 43452895429, "sku": "macos", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 53.0, "job": "運行環境（linux-aarch64）", "os": "linux", "queue_s": 6.0, "run_id": 43452895429, "sku": "linux_arm", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 59.0, "job": "運行環境（linux-x86_64）", "os": "linux", "queue_s": 7.0, "run_id": 43452895429, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 0.0, "run_id": 43452882016, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43452789023, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43452730249, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43452219066, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 0.0, "run_id": 43451840993, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43451817377, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 0.0, "run_id": 43451814694, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 16.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43451778794, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 19.0, "job": "執行範圍", "os": "linux", "queue_s": 4.0, "run_id": 43451778455, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 67.0, "job": "運行環境（macos-arm64）", "os": "macos", "queue_s": 7.0, "run_id": 43451778455, "sku": "macos", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 78.0, "job": "運行環境（windows-x86_64）", "os": "windows", "queue_s": 3.0, "run_id": 43451778455, "sku": "windows", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 0.0, "run_id": 43451767735, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 43451745624, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "從零開始（${{ matrix.os }}）", "os": "linux", "queue_s": 0.0, "run_id": 43451745624, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "專案內執行（${{ matrix.os }}）", "os": "linux", "queue_s": 0.0, "run_id": 43451745624, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "Linux 伺服器（Rocky 8，${{ matrix.mode }}）", "os": "linux", "queue_s": 0.0, "run_id": 43451745624, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "失敗時開 issue", "os": "linux", "queue_s": 0.0, "run_id": 43451745624, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 7.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43451746035, "sku": "linux", "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 0, "job": "分發包（${{ matrix.label }}）", "os": "linux", "queue_s": 0.0, "run_id": 43451746035, "sku": "linux", "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 0, "job": "執行範圍", "os": "linux", "queue_s": 0.0, "run_id": 43451745810, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 43451745810, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 0.0, "run_id": 43451731322, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 0.0, "run_id": 43451723767, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43451597116, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 6.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43451551237, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 52.0, "job": "運行環境（linux-aarch64）", "os": "linux", "queue_s": 6.0, "run_id": 43451551237, "sku": "linux_arm", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 63.0, "job": "運行環境（windows-x86_64）", "os": "windows", "queue_s": 4.0, "run_id": 43451551237, "sku": "windows", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 55.0, "job": "運行環境（linux-x86_64）", "os": "linux", "queue_s": 4.0, "run_id": 43451551237, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 59.0, "job": "運行環境（macos-arm64）", "os": "macos", "queue_s": 6.0, "run_id": 43451551237, "sku": "macos", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43451551090, "sku": "linux", "workflow": "桌面端建置"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 65.0, "job": "RPA Worker（Windows）", "os": "windows", "queue_s": 2.0, "run_id": 43451551090, "sku": "windows", "workflow": "桌面端建置"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 68.0, "job": "RPA 錄製端（macOS）", "os": "macos", "queue_s": 4.0, "run_id": 43451551090, "sku": "macos", "workflow": "桌面端建置"}
+{"attempt": 1, "conclusion": "success", "duration_s": 30.0, "job": "靜態檢查", "os": "linux", "queue_s": 3.0, "run_id": 43451551311, "sku": "linux", "workflow": "CI"}
+{"attempt": 1, "conclusion": "success", "duration_s": 6.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 43451551311, "sku": "linux", "workflow": "CI"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 71.0, "job": "測試（Python 3.13）", "os": "linux", "queue_s": 3.0, "run_id": 43451551311, "sku": "linux", "workflow": "CI"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 67.0, "job": "Worker 測試（Windows）", "os": "windows", "queue_s": 3.0, "run_id": 43451551311, "sku": "windows", "workflow": "CI"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 70.0, "job": "測試（Python 3.12）", "os": "linux", "queue_s": 2.0, "run_id": 43451551311, "sku": "linux", "workflow": "CI"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 0.0, "run_id": 43451539394, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 13.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43354301332, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43354117904, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43354100389, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 6.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43354090576, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43354068522, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 43354068522, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 0.0, "run_id": 43354063015, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 10.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43353819696, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "記錄", "os": "linux", "queue_s": 4.0, "run_id": 43353281175, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43353275795, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 43353251239, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "從零開始（${{ matrix.os }}）", "os": "linux", "queue_s": 0.0, "run_id": 43353251239, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "失敗時開 issue", "os": "linux", "queue_s": 0.0, "run_id": 43353251239, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "專案內執行（${{ matrix.os }}）", "os": "linux", "queue_s": 0.0, "run_id": 43353251239, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "Linux 伺服器（Rocky 8，${{ matrix.mode }}）", "os": "linux", "queue_s": 0.0, "run_id": 43353251239, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 43353251290, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 43353251290, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 0.0, "run_id": 43353203043, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 15.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43349516825, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 14.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43348712863, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 10.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43334892010, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 16.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43333703746, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43333699924, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43333669640, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 43333669640, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "執行範圍", "os": "linux", "queue_s": 4.0, "run_id": 43333670046, "sku": "linux", "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "分發包（${{ matrix.label }}）", "os": "linux", "queue_s": 0.0, "run_id": 43333670046, "sku": "linux", "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "success", "duration_s": 14.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43653202225, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43609607573, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43609518425, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 13.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43609252300, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 16.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43609000147, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43608989500, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 14.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 43608969544, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 43608969544, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 0.0, "run_id": 43608963391, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43608818466, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 11.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43608806904, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43608788062, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "Linux 伺服器（Rocky 8，${{ matrix.mode }}）", "os": "linux", "queue_s": 0.0, "run_id": 43608788062, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "從零開始（${{ matrix.os }}）", "os": "linux", "queue_s": 0.0, "run_id": 43608788062, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "失敗時開 issue", "os": "linux", "queue_s": 0.0, "run_id": 43608788062, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "專案內執行（${{ matrix.os }}）", "os": "linux", "queue_s": 0.0, "run_id": 43608788062, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 43608788063, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 65.0, "job": "運行環境（windows-x86_64）", "os": "windows", "queue_s": 2.0, "run_id": 43608788063, "sku": "windows", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 51.0, "job": "運行環境（linux-x86_64）", "os": "linux", "queue_s": 3.0, "run_id": 43608788063, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 67.0, "job": "運行環境（macos-arm64）", "os": "macos", "queue_s": 5.0, "run_id": 43608788063, "sku": "macos", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 50.0, "job": "運行環境（linux-aarch64）", "os": "linux", "queue_s": 6.0, "run_id": 43608788063, "sku": "linux_arm", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 43608788036, "sku": "linux", "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 123.0, "job": "分發包（x64）", "os": "linux", "queue_s": 3.0, "run_id": 43608788036, "sku": "linux", "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 121.0, "job": "分發包（arm64）", "os": "linux", "queue_s": 4.0, "run_id": 43608788036, "sku": "linux_arm", "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43608788051, "sku": "linux", "workflow": "桌面端建置"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 101.0, "job": "RPA Worker（Windows）", "os": "windows", "queue_s": 2.0, "run_id": 43608788051, "sku": "windows", "workflow": "桌面端建置"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 94.0, "job": "RPA 錄製端（macOS）", "os": "macos", "queue_s": 3.0, "run_id": 43608788051, "sku": "macos", "workflow": "桌面端建置"}
+{"attempt": 1, "conclusion": "failure", "duration_s": 35.0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 2.0, "run_id": 43608781894, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43608715760, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 6.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43608519105, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 6.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43608321778, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 6.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43608294969, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 62.0, "job": "運行環境（macos-arm64）", "os": "macos", "queue_s": 4.0, "run_id": 43608294969, "sku": "macos", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 58.0, "job": "運行環境（linux-x86_64）", "os": "linux", "queue_s": 3.0, "run_id": 43608294969, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 52.0, "job": "運行環境（linux-aarch64）", "os": "linux", "queue_s": 5.0, "run_id": 43608294969, "sku": "linux_arm", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 73.0, "job": "運行環境（windows-x86_64）", "os": "windows", "queue_s": 3.0, "run_id": 43608294969, "sku": "windows", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 14.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43608282186, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 10.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43608280443, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "failure", "duration_s": 35.0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 2.0, "run_id": 43608273497, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 12.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 43608262656, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 43608262656, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 6.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43608262670, "sku": "linux", "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "分發包（${{ matrix.label }}）", "os": "linux", "queue_s": 0.0, "run_id": 43608262670, "sku": "linux", "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 0.0, "run_id": 43608258436, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43605023265, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43604644983, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 13.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43604633601, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 11.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43604615668, "sku": "linux", "workflow": "桌面端建置"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "matrix.name", "os": "linux", "queue_s": 0.0, "run_id": 43604615668, "sku": "linux", "workflow": "桌面端建置"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 43604615694, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 43604615694, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 320.0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 2.0, "run_id": 43604611218, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43603747356, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43603099364, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 5.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43603079220, "sku": "linux", "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "分發包（${{ matrix.label }}）", "os": "linux", "queue_s": 0.0, "run_id": 43603079220, "sku": "linux", "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "success", "duration_s": 10.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43603079131, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 43603079131, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43603079093, "sku": "linux", "workflow": "桌面端建置"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "matrix.name", "os": "linux", "queue_s": 0.0, "run_id": 43603079093, "sku": "linux", "workflow": "桌面端建置"}
+{"attempt": 1, "conclusion": "success", "duration_s": 14.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43603078436, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43603064883, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 43603058168, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "從零開始（${{ matrix.os }}）", "os": "linux", "queue_s": 0.0, "run_id": 43603058168, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "Linux 伺服器（Rocky 8，${{ matrix.mode }}）", "os": "linux", "queue_s": 0.0, "run_id": 43603058168, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "專案內執行（${{ matrix.os }}）", "os": "linux", "queue_s": 0.0, "run_id": 43603058168, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "失敗時開 issue", "os": "linux", "queue_s": 0.0, "run_id": 43603058168, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "success", "duration_s": 6.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 43603058097, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 43603058097, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 0, "job": "執行範圍", "os": "linux", "queue_s": 0.0, "run_id": 43603058105, "sku": "linux", "workflow": "CI"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 0, "job": "靜態檢查", "os": "linux", "queue_s": 0.0, "run_id": 43603058105, "sku": "linux", "workflow": "CI"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 0, "job": "Worker 測試（Windows）", "os": "windows", "queue_s": 0.0, "run_id": 43603058105, "sku": "windows", "workflow": "CI"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 0, "job": "測試（Python ${{ matrix.python }}）", "os": "linux", "queue_s": 0.0, "run_id": 43603058105, "sku": "linux", "workflow": "CI"}
+{"attempt": 1, "conclusion": "success", "duration_s": 11.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43603058156, "sku": "linux", "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "分發包（${{ matrix.label }}）", "os": "linux", "queue_s": 0.0, "run_id": 43603058156, "sku": "linux", "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43603052428, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 11.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 43603036788, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "專案內執行（${{ matrix.os }}）", "os": "linux", "queue_s": 0.0, "run_id": 43603036788, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "Linux 伺服器（Rocky 8，${{ matrix.mode }}）", "os": "linux", "queue_s": 0.0, "run_id": 43603036788, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "從零開始（${{ matrix.os }}）", "os": "linux", "queue_s": 0.0, "run_id": 43603036788, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "失敗時開 issue", "os": "linux", "queue_s": 0.0, "run_id": 43603036788, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43603036815, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 43603036815, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 27.0, "job": "靜態檢查", "os": "linux", "queue_s": 2.0, "run_id": 43603036790, "sku": "linux", "workflow": "CI"}
+{"attempt": 1, "conclusion": "success", "duration_s": 5.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43603036790, "sku": "linux", "workflow": "CI"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 10.0, "job": "測試（Python 3.13）", "os": "linux", "queue_s": 2.0, "run_id": 43603036790, "sku": "linux", "workflow": "CI"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 7.0, "job": "測試（Python 3.12）", "os": "linux", "queue_s": 2.0, "run_id": 43603036790, "sku": "linux", "workflow": "CI"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "Worker 測試（Windows）", "os": "windows", "queue_s": 0.0, "run_id": 43603036790, "sku": "windows", "workflow": "CI"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43560694308, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43560308039, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43560299102, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 6.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43560281832, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 43560281832, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43560281841, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "Linux 伺服器（Rocky 8，${{ matrix.mode }}）", "os": "linux", "queue_s": 0.0, "run_id": 43560281841, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "從零開始（${{ matrix.os }}）", "os": "linux", "queue_s": 0.0, "run_id": 43560281841, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "專案內執行（${{ matrix.os }}）", "os": "linux", "queue_s": 0.0, "run_id": 43560281841, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "失敗時開 issue", "os": "linux", "queue_s": 0.0, "run_id": 43560281841, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 0.0, "run_id": 43560276753, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43559998523, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 14.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43559919747, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43559865857, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43559731214, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43559720952, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43559700738, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "專案內執行（${{ matrix.os }}）", "os": "linux", "queue_s": 0.0, "run_id": 43559700738, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "Linux 伺服器（Rocky 8，${{ matrix.mode }}）", "os": "linux", "queue_s": 0.0, "run_id": 43559700738, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "從零開始（${{ matrix.os }}）", "os": "linux", "queue_s": 0.0, "run_id": 43559700738, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "失敗時開 issue", "os": "linux", "queue_s": 0.0, "run_id": 43559700738, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43559700710, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 43559700710, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 0.0, "run_id": 43559695574, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43559668417, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 6.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43559666225, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 43559649172, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 43559649172, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 401.0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 2.0, "run_id": 43559644798, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 14.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43559615237, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 10.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43559523267, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43559240134, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 13.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43559045337, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 11.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43559036723, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 43559028346, "sku": "linux", "workflow": "桌面端建置"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "matrix.name", "os": "linux", "queue_s": 0.0, "run_id": 43559028346, "sku": "linux", "workflow": "桌面端建置"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 43559028373, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 43559028373, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 0.0, "run_id": 43558963001, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 6.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43558656027, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43558640632, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "failure", "duration_s": 37.0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 2.0, "run_id": 43558462177, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 6.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43558447117, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 14.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 43558429306, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 77.0, "job": "運行環境（windows-x86_64）", "os": "windows", "queue_s": 3.0, "run_id": 43558429306, "sku": "windows", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 60.0, "job": "運行環境（macos-arm64）", "os": "macos", "queue_s": 4.0, "run_id": 43558429306, "sku": "macos", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 50.0, "job": "運行環境（linux-aarch64）", "os": "linux", "queue_s": 4.0, "run_id": 43558429306, "sku": "linux_arm", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 52.0, "job": "運行環境（linux-x86_64）", "os": "linux", "queue_s": 3.0, "run_id": 43558429306, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 0.0, "run_id": 43558425213, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 13.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43556712272, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 6.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43556663642, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 14.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43556371881, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43556183699, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 11.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43556165438, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 67.0, "job": "運行環境（windows-x86_64）", "os": "windows", "queue_s": 3.0, "run_id": 43556165438, "sku": "windows", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 58.0, "job": "運行環境（linux-aarch64）", "os": "linux", "queue_s": 5.0, "run_id": 43556165438, "sku": "linux_arm", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 73.0, "job": "運行環境（macos-arm64）", "os": "macos", "queue_s": 4.0, "run_id": 43556165438, "sku": "macos", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 58.0, "job": "運行環境（linux-x86_64）", "os": "linux", "queue_s": 3.0, "run_id": 43556165438, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "failure", "duration_s": 386.0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 3.0, "run_id": 43556135885, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43555588636, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 6.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43555278320, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43555276045, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 10.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 43555254636, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 43555254636, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43555254517, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "專案內執行（${{ matrix.os }}）", "os": "linux", "queue_s": 0.0, "run_id": 43555254517, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "Linux 伺服器（Rocky 8，${{ matrix.mode }}）", "os": "linux", "queue_s": 0.0, "run_id": 43555254517, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "失敗時開 issue", "os": "linux", "queue_s": 0.0, "run_id": 43555254517, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "從零開始（${{ matrix.os }}）", "os": "linux", "queue_s": 0.0, "run_id": 43555254517, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 0.0, "run_id": 43555250749, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 13.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43546597923, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43546085576, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43546082268, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43546061616, "sku": "linux", "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "分發包（${{ matrix.label }}）", "os": "linux", "queue_s": 0.0, "run_id": 43546061616, "sku": "linux", "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43546061695, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 43546061695, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 300.0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 2.0, "run_id": 43546029404, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 12.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43545569849, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43544826735, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 16.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43544822546, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 14.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43544797206, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 43544791720, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 43544791720, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 6.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 43544791549, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "Linux 伺服器（Rocky 8，${{ matrix.mode }}）", "os": "linux", "queue_s": 0.0, "run_id": 43544791549, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "專案內執行（${{ matrix.os }}）", "os": "linux", "queue_s": 0.0, "run_id": 43544791549, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "從零開始（${{ matrix.os }}）", "os": "linux", "queue_s": 0.0, "run_id": 43544791549, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "失敗時開 issue", "os": "linux", "queue_s": 0.0, "run_id": 43544791549, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "success", "duration_s": 13.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 43544791498, "sku": "linux", "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "分發包（${{ matrix.label }}）", "os": "linux", "queue_s": 0.0, "run_id": 43544791498, "sku": "linux", "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "success", "duration_s": 6.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43544768156, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 43544768156, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 14.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43544768103, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 0, "job": "失敗時開 issue", "os": "linux", "queue_s": 0.0, "run_id": 43544768103, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 0, "job": "從零開始（${{ matrix.os }}）", "os": "linux", "queue_s": 0.0, "run_id": 43544768103, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 0, "job": "專案內執行（${{ matrix.os }}）", "os": "linux", "queue_s": 0.0, "run_id": 43544768103, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 0, "job": "Linux 伺服器（Rocky 8，${{ matrix.mode }}）", "os": "linux", "queue_s": 0.0, "run_id": 43544768103, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 14.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43544768117, "sku": "linux", "workflow": "桌面端建置"}
+{"attempt": 1, "conclusion": "cancelled", "duration_s": 0, "job": "matrix.name", "os": "linux", "queue_s": 0.0, "run_id": 43544768117, "sku": "linux", "workflow": "桌面端建置"}
+{"attempt": 1, "conclusion": "success", "duration_s": 11.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43544661539, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43544455312, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 15.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43544441148, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 12.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 43544420472, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 43544420472, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43544420619, "sku": "linux", "workflow": "桌面端建置"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "matrix.name", "os": "linux", "queue_s": 0.0, "run_id": 43544420619, "sku": "linux", "workflow": "桌面端建置"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 0.0, "run_id": 43544414003, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 17.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43544368105, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 14.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43544299754, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43544192778, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 15.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43544182183, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 10.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 43544160616, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "從零開始（${{ matrix.os }}）", "os": "linux", "queue_s": 0.0, "run_id": 43544160616, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "專案內執行（${{ matrix.os }}）", "os": "linux", "queue_s": 0.0, "run_id": 43544160616, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "Linux 伺服器（Rocky 8，${{ matrix.mode }}）", "os": "linux", "queue_s": 0.0, "run_id": 43544160616, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "失敗時開 issue", "os": "linux", "queue_s": 0.0, "run_id": 43544160616, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "success", "duration_s": 6.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43544160620, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 43544160620, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "產生 uv.lock 與簡中", "os": "linux", "queue_s": 0.0, "run_id": 43544156029, "sku": "linux", "workflow": "bootstrap"}
+{"attempt": 1, "conclusion": "success", "duration_s": 11.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43543630747, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 17.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 43543627302, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 6.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43543609687, "sku": "linux", "workflow": "桌面端建置"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "matrix.name", "os": "linux", "queue_s": 0.0, "run_id": 43543609687, "sku": "linux", "workflow": "桌面端建置"}
+{"attempt": 1, "conclusion": "success", "duration_s": 13.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 43543609680, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 43543609680, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 10.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43543362816, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 7.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 43541347436, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 11.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 46639632940, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 46639632940, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 46639633119, "sku": "linux", "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "分發包（${{ matrix.label }}）", "os": "linux", "queue_s": 0.0, "run_id": 46639633119, "sku": "linux", "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "success", "duration_s": 10.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 46639632441, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "專案內執行（${{ matrix.os }}）", "os": "linux", "queue_s": 0.0, "run_id": 46639632441, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "從零開始（${{ matrix.os }}）", "os": "linux", "queue_s": 0.0, "run_id": 46639632441, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "失敗時開 issue", "os": "linux", "queue_s": 0.0, "run_id": 46639632441, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "Linux 伺服器（Rocky 8，${{ matrix.mode }}）", "os": "linux", "queue_s": 0.0, "run_id": 46639632441, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 46639632624, "sku": "linux", "workflow": "桌面端建置"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "matrix.name", "os": "linux", "queue_s": 0.0, "run_id": 46639632624, "sku": "linux", "workflow": "桌面端建置"}
+{"attempt": 1, "conclusion": "success", "duration_s": 34.0, "job": "靜態檢查", "os": "linux", "queue_s": 3.0, "run_id": 46639632957, "sku": "linux", "workflow": "CI"}
+{"attempt": 1, "conclusion": "success", "duration_s": 12.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 46639632957, "sku": "linux", "workflow": "CI"}
+{"attempt": 1, "conclusion": "failure", "duration_s": 1290.0, "job": "測試（Python 3.12）", "os": "linux", "queue_s": 3.0, "run_id": 46639632957, "sku": "linux", "workflow": "CI"}
+{"attempt": 1, "conclusion": "success", "duration_s": 472.0, "job": "測試（Python 3.13）", "os": "linux", "queue_s": 3.0, "run_id": 46639632957, "sku": "linux", "workflow": "CI"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "Worker 測試（Windows）", "os": "windows", "queue_s": 0.0, "run_id": 46639632957, "sku": "windows", "workflow": "CI"}
+{"attempt": 1, "conclusion": "success", "duration_s": 308.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 46637878673, "sku": "linux", "workflow": "運行耗時紀錄"}
