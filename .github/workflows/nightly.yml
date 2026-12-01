@@ -21,9 +21,10 @@
 #
 # - 改成每週一次（2026-11-30 起，docs/develop/ci.html#triggers）：倉庫私有後 Actions 每月只內含 18 美元，
 #   每天跑的時候光這個流程每天約 6 美元（macOS 佔八成）。名稱沿用「每晚完整測試」，運行紀錄與 issue 標題不變。
-# - 自架的 Mac（2026-11-30 起，docs/develop/ci.html#self-hosted-mac）：倉庫變數 MACOS_NIGHTLY_RUNNER 填
-#   自架 runner 的標籤（例如 rpa-macos）時，完整測試的 macOS 在那台機器跑；不計費，所以每天都跑
-#   （週日到週五的排程只跑它），也不受 ENABLE_MACOS_CI 影響。macOS 程式碼層檢查仍用 GitHub 的 macOS。
+# - 自架機器（2026-11-30 起，docs/develop/ci.html#self-hosted）：倉庫變數 MACOS_NIGHTLY_RUNNER、
+#   LINUX_RUNNER、WINDOWS_RUNNER 填自架 runner 的標籤（例如 rpa-macos、rpa-linux、rpa-windows）時，
+#   完整測試的那個系統在那台機器跑；不計費，所以每天都跑（週日到週五的排程只跑自架機器），macOS 也
+#   不受 ENABLE_MACOS_CI 影響。macOS 程式碼層檢查仍用 GitHub 的 macOS。
 #
 # 手動觸發（Actions → 每晚完整測試 → Run workflow）可以選系統與重跑次數，隨時跑一次大全量。
 # 排程失敗時自動開（或更新）一個 ci-schedule 標籤的 issue。
@@ -39,8 +40,8 @@ on:
     # 2026-11-30 以前每天跑（"17 20 * * *"），為了 Actions 費用改成每週（使用者決定，見本檔開頭）。
     # 公開倉庫 60 天沒有任何活動時，GitHub 會自動停用排程。
     - cron: "17 20 * * 6"
-    # 週日到週五同一時間：只跑自架機器上的工作（倉庫變數 MACOS_NIGHTLY_RUNNER）。變數沒設時整個
-    # 運行略過，不計費。自架機器在睡眠時，工作排隊等它（最多 24 小時）。
+    # 週日到週五同一時間：只跑自架機器上的工作（倉庫變數 MACOS_NIGHTLY_RUNNER、LINUX_RUNNER、
+    # WINDOWS_RUNNER）。都沒設時整個運行略過，不計費。自架機器關機或睡眠時，工作排隊等它（最多 24 小時）。
     - cron: "17 20 * * 0-5"
     # 每週六 22:47 UTC：三個桌面 App 完整建置一次（desktop.yml，build=full），抓 GitHub 映像的變化。
     # America/Los_Angeles 15:47 PDT（UTC−07:00）／14:47 PST（UTC−08:00），新加坡週日 06:47。
@@ -80,7 +81,9 @@ jobs:
   plan:
     name: 執行範圍
     # 週日到週五的排程只為自架機器而跑：沒設自架機器時整個略過
-    if: github.event.schedule != '17 20 * * 0-5' || vars.MACOS_NIGHTLY_RUNNER != ''
+    if: >-
+      github.event.schedule != '17 20 * * 0-5' || vars.MACOS_NIGHTLY_RUNNER != '' ||
+      vars.LINUX_RUNNER != '' || vars.WINDOWS_RUNNER != ''
     runs-on: ubuntu-latest
     outputs:
       mode: ${{ steps.decide.outputs.mode }}
@@ -95,8 +98,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           # macOS 的開關（docs/develop/ci.html#macos）：倉庫變數不是 true 時不跑 macOS（發布照建）
           ENABLE_MACOS_CI: ${{ vars.ENABLE_MACOS_CI }}
-          # 自架 Mac 的 runner 標籤（docs/develop/ci.html#self-hosted-mac）：有的話 macOS 在那台機器跑
+          # 自架機器的 runner 標籤（docs/develop/ci.html#self-hosted）：有的話那個系統在那台機器跑
           MACOS_NIGHTLY_RUNNER: ${{ vars.MACOS_NIGHTLY_RUNNER }}
+          LINUX_RUNNER: ${{ vars.LINUX_RUNNER }}
+          WINDOWS_RUNNER: ${{ vars.WINDOWS_RUNNER }}
           ONLY: ${{ github.event.schedule == '17 20 * * 0-5' && '--self-hosted-only' || '' }}
         run: |
           python3 tools/ci_changes.py --workflow nightly.yml --scope full --nightly \
@@ -138,8 +143,9 @@ jobs:
       # 同一個網址幾秒前才打開過、前兩遍都通過。放大到 10000～65535；測試與產品的固定連接埠
       # （8080 起的管理 Portal、測試網站的預設連接埠）都在 10000 以下，不受影響。
       # 之後每一遍結束時記下連線狀態（見「瀏覽器測試再跑」），再遇到時分得出是連接埠還是殘留程序。
+      # 要系統管理員權限：自架的 Windows 在設定時執行一次（docs/develop/ci.html#self-hosted-windows）
       - name: Windows：放大動態連接埠範圍
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && runner.environment == 'github-hosted'
         run: |
           netsh int ipv4 set dynamicport tcp start=10000 num=55536
           netsh int ipv6 set dynamicport tcp start=10000 num=55536
@@ -148,8 +154,11 @@ jobs:
         run: uv sync --locked
       - name: 安裝瀏覽器（Chromium、Firefox）
         id: browsers
+        env:
+          # 系統函式庫（--with-deps 用 sudo apt）只在 GitHub 代管的機器裝；自架機器設定時先裝好
+          HOSTED: ${{ runner.environment == 'github-hosted' }}
         run: |
-          if [ "$RUNNER_OS" = Linux ]; then
+          if [ "$RUNNER_OS" = Linux ] && [ "$HOSTED" = true ]; then
             uv run playwright install --with-deps chromium firefox
           else
             uv run playwright install chromium firefox

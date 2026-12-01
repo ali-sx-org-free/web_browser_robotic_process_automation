@@ -319,7 +319,8 @@ jobs:
           }
           catch {
             # 私有倉庫：文檔的私有倉庫命令（docs/develop/quickstart.html#private）
-            Write-Output '::notice title=從零開始::倉庫是私有的，用這次運行的 token 下載腳本與 clone'
+            # 註記用英文：PowerShell 5.1 的輸出不是 UTF-8，中文會變成亂碼
+            Write-Output '::notice title=From scratch::Private repository: download the script and clone with this run''s token'
             $env:RPA_GIT_TOKEN = $env:TOKEN
             irm "$env:SCRIPT_API/setup.ps1?ref=$env:RPA_GIT_REF" -Headers @{ Authorization = "Bearer $env:RPA_GIT_TOKEN"; Accept = 'application/vnd.github.raw' } -OutFile $script
           }

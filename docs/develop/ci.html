@@ -128,11 +128,11 @@ gh workflow run desktop.yml --ref 分支名稱 -f targets=recorder-macos-arm64,w
         <table class="wrap">
           <thead><tr><th>節點</th><th>跑哪些流程</th><th>大約多久</th></tr></thead>
           <tbody>
-            <tr><td>往 PR 推送、合併到 main</td><td>CI（Linux）每次都跑；其他重的工作只在它的輸入指紋還沒通過時跑（<a href="#layered">依層建置</a>）：Windows 的 Worker 測試、三個桌面 App（外殼沒變時只換程式碼層）、伺服器分發包（建置 x64、arm64，在 Rocky 8 容器裡安裝、啟動、升級）、一鍵安裝腳本（只驗證腳本與冒煙測試）、RPA Python 運行環境（四個平台建置、自我測試，再用它跑 Python 節點的測試；Linux 另在 Rocky 8 容器解壓）</td><td>約 2.5～3 分（CI 是下限）；要建桌面 App 時約 4 分</td></tr>
+            <tr><td>往 PR 推送、合併到 main</td><td>CI（Linux）每次都跑；其他重的工作只在它的輸入指紋還沒通過時跑（<a href="#layered">依層建置</a>）：Windows 的 Worker 測試、三個桌面 App（外殼沒變時只換程式碼層）、伺服器分發包（建置 x64、arm64，在 Rocky 8 容器裡安裝、啟動、升級）、一鍵安裝腳本（只驗證腳本與冒煙測試）、RPA Python 運行環境（四個平台建置、自我測試，再用它跑 Python 節點的測試；Linux 另在 Rocky 8 容器解壓）。設了<a href="#self-hosted">自架機器</a>時，CI 與 Worker 測試在那台機器跑</td><td>約 2.5～3 分（CI 是下限）；要建桌面 App 時約 4 分；自架機器一次跑一個工作，會慢一些</td></tr>
             <tr><td>只改 <code>handoff/</code>、<code>docs/</code> 的推送</td><td>見<a href="#docs-only">下一節</a></td><td>約 1 分</td></tr>
             <tr><td>推版本標籤 <code>v*</code></td><td>發布：確認版本、建桌面 App 與伺服器分發包、產生並簽署更新檔（<a href="#update-key">金鑰</a>）、草稿 Release</td><td>約 4 分</td></tr>
-            <tr><td>每週六 20:17 UTC</td><td>每晚完整測試（名稱沿用，2026-11-30 起每週一次）：三個系統、兩種瀏覽器、Python 3.12 與 3.13 的全部測試，瀏覽器測試連跑三遍；macOS 暫停時只跑 Ubuntu 與 Windows（設了<a href="#self-hosted-mac">自架的 Mac</a> 時 macOS 在那台機器跑）</td><td>約 30 分；macOS 約 70 分</td></tr>
-            <tr><td>週日到週五 20:17 UTC</td><td>只跑<a href="#self-hosted-mac">自架的 Mac</a> 上的每晚完整測試（macOS）；沒設自架機器時整個運行略過</td><td>約 70 分（不計費）</td></tr>
+            <tr><td>每週六 20:17 UTC</td><td>每晚完整測試（名稱沿用，2026-11-30 起每週一次）：三個系統、兩種瀏覽器、Python 3.12 與 3.13 的全部測試，瀏覽器測試連跑三遍；macOS 暫停時只跑 Ubuntu 與 Windows；設了<a href="#self-hosted">自架機器</a>的系統在那台機器跑</td><td>約 30 分；macOS 約 70 分</td></tr>
+            <tr><td>週日到週五 20:17 UTC</td><td>只跑<a href="#self-hosted">自架機器</a>（Linux、Windows、Mac，設了哪台跑哪台）上的每晚完整測試；都沒設時整個運行略過</td><td>Ubuntu 約 50＋20 分、Windows 約 60 分、macOS 約 70 分（不計費）</td></tr>
             <tr><td>每週六 20:17 UTC（同上）</td><td>macOS 程式碼層檢查：每晚完整測試呼叫桌面端建置，兩個 macOS App 走程式碼層路徑（外殼不在快取裡時完整建置）；macOS 暫停時不跑</td><td>約 3 分</td></tr>
             <tr><td>每週六 20:47 UTC</td><td>一鍵安裝腳本的完整範圍：專案內執行跑全部測試，加上從零開始（2026-11-30 起每週一次）。倉庫私有時從零開始匿名下載不到，改照<a href="quickstart.html#private">私有倉庫的命令</a>，用這次運行的 token 下載腳本與 clone</td><td>約 15 分</td></tr>
             <tr><td>每週六 22:47 UTC</td><td>桌面 App 每週完整建置：三個 App 完整建置（不用快取、不沿用），抓 GitHub 映像的變化；由每晚完整測試的流程執行，失敗時開在同一個 issue；macOS 暫停時只建 Windows 的 Worker</td><td>約 5 分</td></tr>
@@ -182,18 +182,96 @@ gh workflow run python-runtime.yml --ref 分支名稱</pre>
       </div>
     </section>
 
-    <section class="panel" id="self-hosted-mac">
-      <div class="panel-header"><h2>自架的 Mac 跑每晚完整測試</h2><span class="badge blue">2026-11-30 起</span></div>
+    <section class="panel" id="self-hosted">
+      <div class="panel-header"><h2>自架機器跑測試</h2><span class="badge blue">2026-11-30 起</span></div>
       <div class="panel-body prose">
-        <p>GitHub 代管的 macOS 每分鐘 0.062 美元，每晚完整測試的 macOS 一次約 70 分（約 4.4 美元）。用自己的 Mac 註冊成這個倉庫的 self-hosted runner，再把倉庫變數 <code>MACOS_NIGHTLY_RUNNER</code> 設成它的標籤，完整測試的 macOS 就改在那台機器跑：不計費，所以<strong>每天都跑</strong>（週日到週五的排程只跑它，週六再加上 GitHub 代管的 Ubuntu 與 Windows），也不受 <code>ENABLE_MACOS_CI</code> 影響。macOS 程式碼層檢查（建 DMG）、桌面端建置、一鍵安裝腳本與發布仍用 GitHub 的 macOS，照 <a href="#macos">macOS 暫停</a>的規則。</p>
+        <p>把自己的 Linux、Windows、Mac 註冊成這個倉庫的 self-hosted runner，再把對應的倉庫變數設成它的標籤，下表的工作就改在那台機器跑。自架機器不計費，所以每晚完整測試在那台機器<strong>每天都跑</strong>：週日到週五的排程只跑自架機器上的工作，週六再加上其餘 GitHub 代管的系統。變數沒設或刪掉時，照舊用 GitHub 代管的機器。</p>
+      </div>
+      <div class="table-scroll">
+        <table class="wrap">
+          <thead><tr><th>倉庫變數</th><th>建議標籤</th><th>改在自架機器跑的工作</th><th>每月約省（照 11 月的用量）</th></tr></thead>
+          <tbody>
+            <tr><td><code>LINUX_RUNNER</code></td><td><code>rpa-linux</code></td><td>CI 的執行範圍、靜態檢查、測試（Python 3.12、3.13）；每晚完整測試的 Ubuntu 兩組</td><td>約 23 美元</td></tr>
+            <tr><td><code>WINDOWS_RUNNER</code></td><td><code>rpa-windows</code></td><td>CI 的 Worker 測試（Windows）；每晚完整測試的 Windows</td><td>約 9 美元</td></tr>
+            <tr><td><code>MACOS_NIGHTLY_RUNNER</code></td><td><code>rpa-macos</code></td><td>每晚完整測試的 macOS，不受 <code>ENABLE_MACOS_CI</code> 影響</td><td>macOS 暫停時不省錢，換來每天都測 macOS（GitHub 代管的一次約 4.4 美元）</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="panel-body prose">
+        <p><strong>留在 GitHub 的：</strong>一鍵安裝腳本（測的是全新的電腦）；桌面端建置與 macOS 程式碼層檢查、伺服器分發包、RPA Python 運行環境、發布（給人下載的檔案在乾淨的機器上建，簽章的 Secret 不放到個人電腦）；以及這些流程的執行範圍、bootstrap、費用紀錄等小工作（機器沒開時不會卡住發布）。</p>
+        <dl class="spec-list">
+          <dt>帳號</dt><dd>每台機器另開一個標準使用者（下面用 <code>rpa-ci</code>）專門跑 runner，和自己的檔案隔開；不給它系統管理員權限或免密碼的 sudo，需要權限的設定在下面的步驟裡一次做完。</dd>
+          <dt>一台一個 runner</dt><dd>測試會用本機的連接埠（例如 8080 起的管理 Portal、測試網站），同一台不要註冊兩個 runner，跑測試時也不要在那台機器開著 RPA 的 App。一個 runner 一次只跑一個工作：原本在 GitHub 上同時跑的工作會排隊，CI 會慢一些。</dd>
+          <dt>機器要開著</dt><dd>機器關機、睡眠或 runner 沒在跑時，工作排隊等它，最多 24 小時，之後失敗（每晚完整測試會開 <code>ci-schedule</code> issue）；PR 的 CI 也會一直等。要回到 GitHub 代管的機器，刪掉那個倉庫變數（例如 <code>gh variable delete LINUX_RUNNER</code>），再取消並重跑已經在排隊的運行。</dd>
+          <dt>和 GitHub 機器的差別</dt><dd>runner 的工作資料夾會留著（<code>actions/checkout</code> 會清掉上一次的檔案）；uv 的快取與 Playwright 的瀏覽器留在帳號的家目錄，第二次起比較快。流程在自架機器上不裝系統套件、不用 sudo，系統函式庫在設定時先裝好；Playwright 升級後如果瀏覽器缺函式庫，再跑一次設定裡的那個命令。</dd>
+          <dt>安全</dt><dd>runner 執行的是這個倉庫的程式，包括 PR 與 Dependabot 升級套件的 PR（新版套件的程式碼會在這台機器上執行，和你在本機跑測試一樣）。倉庫要維持私有；要改成公開前先移除自架 runner（GitHub 建議不要把 self-hosted runner 用在公開倉庫）。</dd>
+          <dt>費用紀錄</dt><dd><a href="#metrics">運行耗時與費用紀錄</a>把它們記成「自架（不計費）」：接手的 runner 不在「GitHub Actions」群組就算自架。</dd>
+        </dl>
+        <h3 id="self-hosted-linux">Linux</h3>
+        <p>Ubuntu 22.04 或 24.04（x64）。4 核以上（CI 的測試用 4 個程序平行）、記憶體 16 GB（8 GB 也能跑，比較慢）、硬碟留 40 GB：兩個 Python 版本的環境、瀏覽器、套件快取與 runner。runner 裝成 systemd 服務，開機就啟動；有頭模式的測試用 <code>xvfb-run</code> 提供虛擬螢幕，不必登入桌面。</p>
+      </div>
+      <pre class="source"># 1. 用有 sudo 的帳號：系統套件、專用帳號、Playwright 瀏覽器要的系統函式庫（Playwright 升級後再跑一次最後一行）
+sudo apt-get update
+sudo apt-get install -y git curl python3 xvfb xauth
+sudo useradd --create-home --shell /bin/bash rpa-ci
+curl -LsSf https://astral.sh/uv/install.sh | sh
+~/.local/bin/uvx --from playwright playwright install-deps chromium firefox
+
+# 2. 以 rpa-ci 執行：倉庫 Settings › Actions › Runners › New self-hosted runner，選 Linux、x64，
+#    照頁面的命令下載、解壓到 ~/actions-runner，再設定（標籤 rpa-linux）
+sudo -iu rpa-ci
+cd ~/actions-runner
+./config.sh --url https://github.com/ali-sx-org-free/web_browser_robotic_process_automation \
+  --token 頁面上的-token --name 機器名稱 --labels rpa-linux --unattended
+exit
+
+# 3. 裝成 systemd 服務（以 rpa-ci 執行），Runners 頁面看到 Idle 就好了
+cd /home/rpa-ci/actions-runner
+sudo ./svc.sh install rpa-ci
+sudo ./svc.sh start
+
+# 4. 設倉庫變數，試跑一次（只跑 Ubuntu，不重跑）
+gh variable set LINUX_RUNNER --body rpa-linux
+gh workflow run nightly.yml --ref main -f systems=ubuntu -f extra=0
+
+# 停用：gh variable delete LINUX_RUNNER；移除 runner：sudo ./svc.sh uninstall，再以 rpa-ci 執行 ./config.sh remove</pre>
+      <div class="panel-body prose">
+        <h3 id="self-hosted-windows">Windows</h3>
+        <p>Windows 10 或 11（x64）。4 核以上、記憶體 16 GB、硬碟留 40 GB。runner <strong>不能裝成 Windows 服務</strong>：服務沒有桌面，有頭模式的瀏覽器與錄影的測試會失敗。改成讓 <code>rpa-ci</code> 自動登入，登入時從「啟動」資料夾啟動 runner；電源設定不要睡眠。這些工作用 Git Bash 跑命令，要先裝 Git for Windows。</p>
+      </div>
+      <pre class="source"># 1. 系統管理員的 PowerShell（只需要一次）：Git、專用帳號、不睡眠、放大動態連接埠範圍
+#    （同 GitHub 機器上的每晚完整測試：三遍測試的短連線會用完預設的範圍）
+winget install --id Git.Git -e
+New-LocalUser rpa-ci -Password (Read-Host 'rpa-ci 的密碼' -AsSecureString) -PasswordNeverExpires
+Add-LocalGroupMember -SID S-1-5-32-545 -Member rpa-ci    # 一般的「Users」群組
+powercfg /change standby-timeout-ac 0
+netsh int ipv4 set dynamicport tcp start=10000 num=55536
+netsh int ipv6 set dynamicport tcp start=10000 num=55536
+# 再用 Sysinternals 的 Autologon（或 netplwiz）設定開機自動登入 rpa-ci
+
+# 2. 以 rpa-ci 登入，在 PowerShell：倉庫 Settings › Actions › Runners › New self-hosted runner，
+#    選 Windows、x64，照頁面的命令下載、解壓到 C:\actions-runner，再設定（標籤 rpa-windows，不裝成服務）
+cd C:\actions-runner
+.\config.cmd --url https://github.com/ali-sx-org-free/web_browser_robotic_process_automation `
+  --token 頁面上的-token --name 機器名稱 --labels rpa-windows --unattended
+# 工作用 Git Bash：把 Git 的 bin 放在 runner 的 PATH 最前面（避免用到 WSL 的 bash）
+Set-Content .path ('C:\Program Files\Git\bin;' + (Get-Content .path -Raw).Trim()) -NoNewline
+# 登入時自動啟動 runner
+Set-Content (Join-Path ([Environment]::GetFolderPath('Startup')) 'actions-runner.cmd') '@start "GitHub Actions runner" /min C:\actions-runner\run.cmd'
+
+# 3. 登出再自動登入一次，Runners 頁面看到 Idle 後設倉庫變數並試跑（只跑 Windows，不重跑）
+gh variable set WINDOWS_RUNNER --body rpa-windows
+gh workflow run nightly.yml --ref main -f systems=windows -f extra=0
+
+# 停用：gh variable delete WINDOWS_RUNNER；移除 runner：刪掉「啟動」資料夾裡的 actions-runner.cmd，再 .\config.cmd remove</pre>
+      <div class="panel-body prose">
+        <h3 id="self-hosted-mac">Mac</h3>
+        <p>GitHub 代管的 macOS 每分鐘 0.062 美元，每晚完整測試的 macOS 一次約 70 分（約 4.4 美元）。設了 <code>MACOS_NIGHTLY_RUNNER</code> 時，完整測試的 macOS 改在自己的 Mac 跑，每天都跑。macOS 程式碼層檢查（建 DMG）、桌面端建置、一鍵安裝腳本與發布仍用 GitHub 的 macOS，照 <a href="#macos">macOS 暫停</a>的規則。</p>
         <dl class="spec-list">
           <dt>機器</dt><dd>Apple Silicon 的 Mac，接著電源。記憶體 8 GB 以上（GitHub 的 macOS 是 3 核、7 GB）；硬碟留 15 GB 以上：瀏覽器、套件快取、測試環境與 runner 約 3～5 GB，其餘是暫存與錄影。測試一個一個跑，核心數影響不大。</dd>
           <dt>帳號</dt><dd>建議另開一個標準使用者（例如 <code>rpa-ci</code>）專門跑測試，和自己的檔案隔開。有頭模式的瀏覽器測試要有畫面，這個帳號要保持登入（快速使用者切換登入後切回自己的帳號即可）；runner 用 <code>svc.sh</code> 裝成 LaunchAgent，登入時自動啟動。</dd>
           <dt>先裝</dt><dd>Xcode 命令列工具（<code>xcode-select --install</code>）。Python、uv 與 Playwright 的瀏覽器由流程自己裝，第二次起沿用快取。</dd>
           <dt>睡眠</dt><dd>系統設定 › 電池（或能源）：接電源時不要自動睡眠。機器在睡時工作會排隊等它，最多 24 小時，之後失敗並開 <code>ci-schedule</code> issue。</dd>
-          <dt>不要同時</dt><dd>測試會用本機的連接埠（例如 8080 起的管理 Portal、測試網站），排程時段（20:17 UTC）不要在這台 Mac 上開著 RPA 的 App。</dd>
-          <dt>安全</dt><dd>runner 執行的是這個倉庫的程式（含修改 <code>nightly.yml</code> 的 PR）。倉庫要維持私有；GitHub 建議不要把 self-hosted runner 用在公開倉庫。</dd>
-          <dt>費用紀錄</dt><dd><a href="#metrics">運行耗時與費用紀錄</a>把它記成「自架（不計費）」：接手的 runner 不在「GitHub Actions」群組就算自架。</dd>
         </dl>
       </div>
       <pre class="source"># 1. 在 Mac 上（用跑測試的帳號）：倉庫 Settings › Actions › Runners › New self-hosted runner，

@@ -22,13 +22,17 @@ permissions:
   contents: read
   actions: read # changes 查詢上一次運行的結果
 
+# 自架機器（2026-11-30 起，docs/develop/ci.html#self-hosted）：倉庫變數 LINUX_RUNNER 填自架 Linux 的
+# runner 標籤（例如 rpa-linux）時，執行範圍、靜態檢查與測試在那台機器跑；WINDOWS_RUNNER（rpa-windows）
+# 時 Worker 測試在自架 Windows 跑。自架機器不計費；沒設變數時用 GitHub 代管的機器。機器沒開時工作
+# 會排隊等它，清空變數就回到 GitHub。
 jobs:
   # 這次要跑哪些工作（tools/ci_changes.py，規則見 docs/develop/ci.html）：
   # mode＝full／normal／docs（只改文件且上一次推送已通過，沿用結果）；
   # worker＝要不要跑 Windows 的 Worker 測試（同一組輸入已經通過就沿用，依層建置，2026-10-27 起）
   changes:
     name: 執行範圍
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     outputs:
       mode: ${{ steps.decide.outputs.mode }}
       worker: ${{ steps.decide.outputs.worker }}
@@ -44,7 +48,7 @@ jobs:
 
   check:
     name: 靜態檢查
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.0
@@ -77,7 +81,7 @@ jobs:
   test:
     name: 測試（Python ${{ matrix.python }}）
     needs: changes
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -112,11 +116,14 @@ jobs:
         run: uv sync --locked
       - name: 安裝瀏覽器
         if: steps.scope.outputs.marks != 'not browser'
+        env:
+          # 系統函式庫（--with-deps 用 sudo apt）只在 GitHub 代管的機器裝；自架機器設定時先裝好
+          DEPS: ${{ runner.environment == 'github-hosted' && '--with-deps' || '' }}
         run: |
           if [ -z "${{ steps.scope.outputs.marks }}" ]; then
-            uv run playwright install --with-deps chromium firefox
+            uv run playwright install $DEPS chromium firefox
           else
-            uv run playwright install --with-deps chromium
+            uv run playwright install $DEPS chromium
           fi
       - name: pytest
         env:
@@ -157,7 +164,7 @@ jobs:
     name: Worker 測試（Windows）
     needs: changes
     if: needs.changes.outputs.worker == 'true'
-    runs-on: windows-latest
+    runs-on: ${{ vars.WINDOWS_RUNNER || 'windows-latest' }}
     # 卡住時直接失敗（沒有上限時會跑到 GitHub 的 6 小時上限），見 docs/develop/ci.html
     timeout-minutes: 30
     defaults:

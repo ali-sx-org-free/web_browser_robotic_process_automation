@@ -138,7 +138,8 @@ def test_nightly_matrix_filters_systems_and_repeats() -> None:
 
 def test_nightly_matrix_self_hosted_mac() -> None:
     # 自架 Mac：macOS 改在那個標籤的機器跑，macOS 暫停也照跑（不計費）
-    rows = nightly_matrix("", 2, macos=False, mac_runner=" rpa-macos ")
+    mac = {"macos": " rpa-macos "}
+    rows = nightly_matrix("", 2, macos=False, runners=mac)
     assert [(row["os"], row["python"], row["extra"]) for row in rows] == [
         ("ubuntu-latest", "3.13", 2),
         ("rpa-macos", "3.13", 2),
@@ -146,17 +147,36 @@ def test_nightly_matrix_self_hosted_mac() -> None:
         ("ubuntu-latest", "3.12", 0),
     ]
     # 手動觸發選系統時，自架 Mac 算 macos
-    assert nightly_matrix("macos", 0, macos=False, mac_runner="rpa-macos") == [
+    assert nightly_matrix("macos", 0, macos=False, runners=mac) == [
         {"os": "rpa-macos", "python": "3.13", "extra": 0}
     ]
-    assert nightly_matrix("windows", 0, mac_runner="rpa-macos") == [
+    assert nightly_matrix("windows", 0, runners=mac) == [
         {"os": "windows-latest", "python": "3.13", "extra": 0}
     ]
     # 週日到週五：只留自架機器上的工作；沒有自架機器時是空的
-    assert nightly_matrix("", 2, self_hosted_only=True, mac_runner="rpa-macos") == [
+    assert nightly_matrix("", 2, self_hosted_only=True, runners=mac) == [
         {"os": "rpa-macos", "python": "3.13", "extra": 2}
     ]
     assert nightly_matrix("", 2, self_hosted_only=True) == []
+    assert nightly_matrix("", 2, self_hosted_only=True, runners={"macos": " "}) == []
+
+
+def test_nightly_matrix_self_hosted_linux_and_windows() -> None:
+    runners = {"ubuntu": "rpa-linux", "windows": "rpa-windows", "macos": ""}
+    rows = nightly_matrix("", 2, macos=False, runners=runners)
+    # macOS 暫停、沒有自架 Mac：拿掉；Ubuntu 的兩組都到自架 Linux
+    assert [(row["os"], row["python"], row["extra"]) for row in rows] == [
+        ("rpa-linux", "3.13", 2),
+        ("rpa-windows", "3.13", 2),
+        ("rpa-linux", "3.12", 0),
+    ]
+    assert nightly_matrix("", 1, self_hosted_only=True, runners={"windows": "rpa-windows"}) == [
+        {"os": "rpa-windows", "python": "3.13", "extra": 1}
+    ]
+    assert nightly_matrix("ubuntu", 0, self_hosted_only=True, runners=runners) == [
+        {"os": "rpa-linux", "python": "3.13", "extra": 0},
+        {"os": "rpa-linux", "python": "3.12", "extra": 0},
+    ]
 
 
 # ------------------------------------------------------------------- macOS 的開關（2026-11-25 起）
@@ -254,7 +274,8 @@ def outputs(
     monkeypatch.setenv("GITHUB_OUTPUT", str(target))
     monkeypatch.delenv("GITHUB_REPOSITORY", raising=False)
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
-    monkeypatch.delenv(ci_changes.MAC_RUNNER_SWITCH, raising=False)
+    for name in ci_changes.RUNNER_SWITCHES.values():
+        monkeypatch.delenv(name, raising=False)
     if setting is None:
         monkeypatch.delenv(ci_changes.MACOS_SWITCH, raising=False)
     else:
@@ -303,21 +324,37 @@ def test_main_routes_nightly_macos_to_the_self_hosted_mac(
     monkeypatch.delenv("GITHUB_REPOSITORY", raising=False)
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
     monkeypatch.delenv(ci_changes.MACOS_SWITCH, raising=False)
+    monkeypatch.delenv("LINUX_RUNNER", raising=False)
+    monkeypatch.setenv("WINDOWS_RUNNER", "rpa-windows")
     monkeypatch.setenv(ci_changes.MAC_RUNNER_SWITCH, "rpa-macos")
-    # 週日到週五的排程：只有自架 Mac
+    # 週日到週五的排程：只有自架機器（Mac、Windows）
     assert ci_changes.main(["--workflow", "nightly.yml", "--nightly", "--self-hosted-only"]) == 0
     found = dict(line.split("=", 1) for line in target.read_text(encoding="utf-8").splitlines())
-    assert [row["os"] for row in json.loads(found["matrix"])] == ["rpa-macos"]
+    assert [row["os"] for row in json.loads(found["matrix"])] == ["rpa-macos", "rpa-windows"]
     assert found["macos"] == "false"  # GitHub 代管的 macOS 仍然暫停（程式碼層檢查不跑）
 
 
-def test_nightly_passes_the_self_hosted_mac_and_the_daily_schedule() -> None:
+def test_nightly_passes_the_self_hosted_runners_and_the_daily_schedule() -> None:
     nightly = (ROOT / ".github/workflows/nightly.yml").read_text(encoding="utf-8")
-    switch = ci_changes.MAC_RUNNER_SWITCH
-    assert f"{switch}: ${{{{ vars.{switch} }}}}" in nightly
+    for switch in ci_changes.RUNNER_SWITCHES.values():
+        assert f"{switch}: ${{{{ vars.{switch} }}}}" in nightly
+        # 週日到週五：任何一台自架機器設了就跑
+        assert f"vars.{switch} != ''" in nightly
     assert '- cron: "17 20 * * 0-5"' in nightly
     assert "github.event.schedule == '17 20 * * 0-5' && '--self-hosted-only'" in nightly
     assert "runs-on: ${{ matrix.os }}" in nightly
+
+
+def test_ci_runs_the_tests_on_the_self_hosted_linux_and_windows() -> None:
+    ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    linux = "runs-on: ${{ vars.LINUX_RUNNER || 'ubuntu-latest' }}"
+    assert ci.count(linux) == 3  # 執行範圍、靜態檢查、測試
+    assert ci.count("runs-on: ${{ vars.WINDOWS_RUNNER || 'windows-latest' }}") == 1
+    assert "runs-on: ubuntu-latest" not in ci
+    # 自架機器沒有免密碼的 sudo：系統函式庫預先裝好，不用 --with-deps
+    for name in ("ci.yml", "nightly.yml"):
+        text = (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
+        assert "runner.environment" in text, name
 
 
 def test_every_workflow_with_macos_reads_the_switch() -> None:
