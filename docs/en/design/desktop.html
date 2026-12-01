@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="translation-source" content="sha256:7aab5e4fb78f3a93">
+<meta name="translation-source" content="sha256:171061a5dac4539e">
 <title>Desktop distribution · Browser RPA Engineering Docs</title>
 <link rel="stylesheet" href="../../design-system/assets/portal.css">
 <link rel="stylesheet" href="../../assets/docs.css">
@@ -390,7 +390,7 @@
       <div class="diagram">
         <svg class="arch" viewBox="0 0 1000 144" role="img" aria-labelledby="rel-title rel-desc">
           <title id="rel-title">From source to installers</title>
-          <desc id="rel-desc">Bump the version with release_version.py on a feature branch; after the PR is merged, tag main; the release workflow checks the version, builds both apps and the server packages, runs end-to-end tests and signs the update file, and creates a draft release that a maintainer publishes; the apps' Download new version opens the latest release.</desc>
+          <desc id="rel-desc">Bump the version with release_version.py on a feature branch; after the PR is merged, tag main; the release workflow checks the version, builds both apps and the server packages, runs end-to-end tests and signs the update file, and creates a release that it publishes once the files check out; the apps' Download new version opens the latest release.</desc>
           <defs>
             <marker id="rel-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
               <path d="M0 0L10 5L0 10z" fill="#7999bb"/>
@@ -422,12 +422,12 @@
           <text class="title" x="631" y="42">Release workflow</text>
           <text class="sub" x="617" y="64">Apps, server, update file</text>
           <text class="sub" x="617" y="82">Install, run, upgrade,</text>
-          <text class="sub" x="617" y="100">remove; draft release</text>
+          <text class="sub" x="617" y="100">remove; create release</text>
           <path class="link" d="M587 76H601" marker-end="url(#rel-arrow)"/>
           <rect class="box" x="800" y="24" width="180" height="104" rx="8"/>
           <text class="step" x="814" y="42">5</text>
-          <text class="title" x="828" y="42">Maintainer publishes</text>
-          <text class="sub" x="814" y="64">Checks files, SHA256SUMS</text>
+          <text class="title" x="828" y="42">Auto-publish</text>
+          <text class="sub" x="814" y="64">Once the files check out</text>
           <text class="sub" x="814" y="82">Apps' Download new version</text>
           <text class="sub" x="814" y="100">opens the latest release</text>
           <path class="link" d="M784 76H798" marker-end="url(#rel-arrow)"/>
@@ -452,12 +452,12 @@
         </div>
       </section>
       <section class="panel" id="release">
-        <div class="panel-header"><h2>Versions and releases</h2><span class="muted">GitHub Releases, drafts published by a maintainer</span></div>
+        <div class="panel-header"><h2>Versions and releases</h2><span class="muted">GitHub Releases, published automatically once checks pass</span></div>
         <div class="panel-body prose">
           <ul>
             <li><strong>One version.</strong>The server, worker, recorder and every package share one version (<code>MAJOR.MINOR.PATCH</code>, numbers only), tagged like <code>v0.2.0</code> (decided 2026-10-18). <code>python3 tools/release_version.py bump 0.2.0</code> changes every package and <code>uv.lock</code> at once.</li>
-            <li><strong>Process.</strong>Bump the version on a feature branch → merge the PR → tag on <code>main</code> and push the tag → the Release workflow (<code>.github/workflows/release.yml</code>) checks that the tag matches the package versions and is on <code>main</code>, calls the desktop build (including the install, upgrade and uninstall end-to-end test) and the server package build (installed, started and upgraded in a Rocky 8 container), and creates a <strong>draft</strong> release with the worker's Windows installer, portable zip and macOS DMG, the recorder's DMG (from M10.2), the server packages (Linux x64, arm64) and <code>SHA256SUMS.txt</code>. The Release notes get an "Upgrading from vX" section that compares runtime IDs with the latest published release and names which targets can use the update file and which need the full installer (<code>tools/runtime_changes.py</code>, 2026-10-26). Once the draft exists, the run's artifacts are deleted so they do not take up Actions storage (see <a href="../develop/ci.html#artifacts">Artifacts and storage quota</a>).</li>
-            <li><strong>Drafts.</strong>The repository was made private on 2026-10-22; when checked on 2026-11-06 it was public (when it changed back is not recorded), so anyone can download a published release, but nothing reaches a portal without an invitation; a maintainer still checks the draft before choosing Publish. A rerun replaces the same draft's files; a published version is never replaced, so use a new version instead.</li>
+            <li><strong>Process.</strong>Bump the version on a feature branch → merge the PR → tag on <code>main</code> and push the tag → the Release workflow (<code>.github/workflows/release.yml</code>) checks that the tag matches the package versions and is on <code>main</code>, calls the desktop build (including the install, upgrade and uninstall end-to-end test) and the server package build (installed, started and upgraded in a Rocky 8 container), and creates a <strong>draft</strong> release with the worker's Windows installer, portable zip and macOS DMG, the recorder's DMG (from M10.2), the server packages (Linux x64, arm64) and <code>SHA256SUMS.txt</code>. The Release notes get an "Upgrading from vX" section that compares runtime IDs with the latest published release and names which targets can use the update file and which need the full installer (<code>tools/runtime_changes.py</code>, 2026-10-26). Once the files check out the release is published (see the next point) and the run's artifacts are deleted so they do not take up Actions storage (see <a href="../develop/ci.html#artifacts">Artifacts and storage quota</a>).</li>
+            <li><strong>Drafts.</strong>The repository was made private on 2026-10-22; when checked on 2026-11-06 it was public (when it changed back is not recorded), so anyone can download a published release, but nothing reaches a portal without an invitation; Since 2026-11-30 the workflow no longer waits for a maintainer to choose Publish: once the version check, builds and end-to-end tests, server packages and update file signature have all passed and the draft's files (names and sizes) match the ones this run produced, it publishes the release itself; if any step fails nothing is published and the draft stays. To go back to checking before publishing, set the repository's Actions variable <code>RELEASE_AUTO_PUBLISH</code> to <code>false</code>. A rerun replaces the same draft's files; a published version is never replaced, so use a new version instead.</li>
             <li><strong>Update file (from v0.6.0).</strong>The release workflow uses the <code>RPA_UPDATE_SIGNING_KEY</code> secret to build and sign <code>RPA-Update-&lt;version&gt;.zip</code>, and checks that every installer trusts exactly the public keys in <code>RELEASE_KEYS</code> of <code>rpa_update/keys.py</code> (creating the key: <a href="../develop/ci.html#update-key">CI &amp; pipelines › Update signing key</a>).</li>
             <li><strong>Download the new version.</strong>When the app's version differs from the server's, the window's Download the new version opens the latest release (<code>…/releases/latest</code>, which counts only published ones); since while the repository is private, the browser must be signed in to a GitHub account with access, or the page is a 404 (it was public when checked on 2026-11-06). From v0.6.0 devices update from the server first; a download is only needed when the runtime changes (a full installer).</li>
           </ul>

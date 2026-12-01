@@ -130,7 +130,7 @@ gh workflow run desktop.yml --ref 分支名稱 -f targets=recorder-macos-arm64,w
           <tbody>
             <tr><td>往 PR 推送、合併到 main</td><td>CI（Linux）每次都跑；其他重的工作只在它的輸入指紋還沒通過時跑（<a href="#layered">依層建置</a>）：Windows 的 Worker 測試、三個桌面 App（外殼沒變時只換程式碼層）、伺服器分發包（建置 x64、arm64，在 Rocky 8 容器裡安裝、啟動、升級）、一鍵安裝腳本（只驗證腳本與冒煙測試）、RPA Python 運行環境（四個平台建置、自我測試，再用它跑 Python 節點的測試；Linux 另在 Rocky 8 容器解壓）</td><td>約 2.5～3 分（CI 是下限）；要建桌面 App 時約 4 分</td></tr>
             <tr><td>只改 <code>handoff/</code>、<code>docs/</code> 的推送</td><td>見<a href="#docs-only">下一節</a></td><td>約 1 分</td></tr>
-            <tr><td>推版本標籤 <code>v*</code></td><td>發布：確認版本、建桌面 App 與伺服器分發包、產生並簽署更新檔（<a href="#update-key">金鑰</a>）、草稿 Release</td><td>約 4 分</td></tr>
+            <tr><td>推版本標籤 <code>v*</code></td><td>發布：確認版本、建桌面 App 與伺服器分發包、產生並簽署更新檔（<a href="#update-key">金鑰</a>）、建立並發布 Release</td><td>約 4 分</td></tr>
             <tr><td>每天 20:17 UTC</td><td>每晚完整測試：三個系統、兩種瀏覽器、Python 3.12 與 3.13 的全部測試，瀏覽器測試連跑三遍；macOS 暫停時只跑 Ubuntu 與 Windows</td><td>約 30 分</td></tr>
             <tr><td>每天 20:17 UTC（同上）</td><td>macOS 程式碼層檢查：每晚完整測試呼叫桌面端建置，兩個 macOS App 走程式碼層路徑（外殼不在快取裡時完整建置）；macOS 暫停時不跑</td><td>約 3 分</td></tr>
             <tr><td>每天 20:47 UTC</td><td>一鍵安裝腳本的完整範圍：專案內執行跑全部測試，加上從零開始</td><td>約 15 分</td></tr>

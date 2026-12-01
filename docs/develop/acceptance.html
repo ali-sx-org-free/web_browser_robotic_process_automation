@@ -19,7 +19,7 @@
   </div>
 
   <div class="stack">
-    <div class="notice">這個方法驗的是功能與畫面。打包的 App、兩台電腦之間的網路、Windows 上的 Worker、無桌面的 Linux 分發包，由 CI 的端到端測試涵蓋，發布前再用草稿 Release 驗（見<a href="#limits">這個方法驗不到的</a>）。</div>
+    <div class="notice">這個方法驗的是功能與畫面。打包的 App、兩台電腦之間的網路、Windows 上的 Worker、無桌面的 Linux 分發包，由 CI 的端到端測試涵蓋，發布後再用 Release 的安裝檔在真的電腦上驗（見<a href="#limits">這個方法驗不到的</a>）。</div>
 
     <section class="panel" id="when">
       <div class="panel-header"><h2>什麼時候用</h2></div>
@@ -131,7 +131,7 @@ uv sync --locked          # 依賴有變時一定要做（例如 M8 多了 crypt
       <div class="panel-header"><h2>這個方法驗不到的</h2></div>
       <div class="panel-body prose">
         <ul class="points">
-          <li><strong>打包的 App。</strong>RPA 錄製端與 RPA Worker 的安裝、第一次啟動的下載、更新：CI 的「桌面端建置」在 macOS、Windows 打包後跑端到端，發布前用草稿 Release 在真的電腦上裝一次（<a href="remote-worker.html">遠端 worker</a>）。</li>
+          <li><strong>打包的 App。</strong>RPA 錄製端與 RPA Worker 的安裝、第一次啟動的下載、更新：CI 的「桌面端建置」在 macOS、Windows 打包後跑端到端，發布後用 Release 的安裝檔在真的電腦上裝一次（<a href="remote-worker.html">遠端 worker</a>；要先驗再公開時，把倉庫變數 <code>RELEASE_AUTO_PUBLISH</code> 設成 <code>false</code> 留草稿）。</li>
           <li><strong>兩台電腦之間的網路。</strong>防火牆、區網位址、對外埠：見<a href="operations.html">部署與操作</a>。</li>
           <li><strong>Linux 無桌面伺服器。</strong>分發包的安裝與升級由 CI 的「伺服器分發包」在 Rocky 8 驗；正式環境的升級照<a href="setup.html#linux-package">開發環境 › 分發包</a>。</li>
         </ul>
