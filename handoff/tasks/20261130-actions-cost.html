@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Actions 費用分析與降低成本 · 瀏覽器 RPA</title>
+<link rel="stylesheet" href="../../docs/design-system/assets/portal.css">
+<link rel="stylesheet" href="../handoff.css">
+</head>
+<body>
+<main id="main">
+  <nav class="handoff-nav" aria-label="任務紀錄"><a href="../index.html">交接總入口</a><a href="../collaboration.html">共用協作流程</a><a href="index.html">任務索引</a></nav>
+  <div class="heading"><div><h1>Actions 費用分析與降低成本</h1><p>獨立的小項目：先監控 GitHub Actions 的詳細花費，資料累積後提出降低成本的方案，在合適的時間實作。第一步是止血：兩個每天的排程改成每週、暫停 macOS。</p></div></div>
+  <div class="stack">
+    <section class="panel" id="identity">
+      <div class="panel-header"><h2>任務與責任</h2></div>
+      <div class="panel-body"><dl class="spec-list">
+        <dt>任務 ID／更新時間</dt><dd>20261130-actions-cost；2026-11-30 17:10 America/Los_Angeles（PST，UTC−08:00）</dd>
+        <dt>需求來源／驗收條件</dt><dd>使用者 2026-11-30 16:27 America/Los_Angeles（PST，UTC−08:00）在 Claude 專案對話：「做一個獨立小項目“分析github Action費用并且分析降低成本的方案”，前期監控這個項目使用Action的詳細花費，有積纍后，嘗試給出方案，并且在合適的時間實作。」背景：11 月底 Actions 額度用完（12/1 重置），PR #49 的 CI 與標籤建置被擋。完成條件：(1) 每個流程、工作、系統、觸發方式的分鐘與費用有持續的紀錄；(2) 有資料支撐的降低成本方案；(3) 使用者同意的方案經 PR 實作。</dd>
+        <dt>範圍／不包含</dt><dd>範圍：本倉庫的 workflow、<code>tools/ci_metrics.py</code>、CI 文檔（三語）、交接紀錄。<code>ali-sx-org-free/projects_site_v01</code> 沒有 workflow，不產生 Actions 費用（2026-11-30 查證）。不包含：組織的帳單設定與預算（使用者在 GitHub 設定）。</dd>
+        <dt>主責／審閱／接收方</dt><dd>主責：Claude（雲端 session）；審閱與合併、倉庫變數與 Secret：使用者；接收方：未指定</dd>
+        <dt>修改檔案／整合者</dt><dd>第一個 PR（止血）：<code>.github/workflows/nightly.yml</code>、<code>.github/workflows/setup-scripts.yml</code>、<code>docs/develop/ci.html</code> 與英文、簡中版；<code>handoff/decisions.html</code>、<code>handoff/tasks/index.html</code>（共用檔案，合併時以 main 為準）、本紀錄</dd>
+        <dt>狀態</dt><dd>實作中：止血 PR 待審閱；監控與自架 Mac 執行每晚 macOS 測試在本機準備，止血 PR 合併後在同一分支名稱開下一個 PR</dd>
+        <dt>分支／PR／base SHA</dt><dd><code>claude/project-thread-qcy6rf</code>；PR 見追加紀錄；base <code>621e274</code>（origin/main，2026-11-30 fetch）</dd>
+        <dt>交接版本／同步狀態</dt><dd>以 PR 的最新 head 為準</dd>
+        <dt>工作區／環境</dt><dd>Linux 雲端容器、Python 3.13.18、uv 0.11.32（依 <code>uv.lock</code> 安裝）。這個環境的 GitHub 權限只到倉庫層級：讀不到組織帳單（<code>/organizations/…/settings/billing/*</code>）、倉庫變數與 Actions 快取用量；運行、工作與產物讀得到。</dd>
+      </dl></div>
+    </section>
+    <section class="panel" id="baseline">
+      <div class="panel-header"><h2>11 月的基準（估算）</h2></div>
+      <div class="panel-body prose">
+        <p>來源：GitHub API 取得 2026-11-01～12-01 的全部運行（約 1,700 次，倉庫 11-09 起才有運行）與每個工作（約 3,860 個，含重跑）。估算＝每個實際執行的工作，執行時間無條件進位到分鐘 × 單價（2026-11-30 查證 <a href="https://docs.github.com/en/billing/reference/actions-runner-pricing">價目表</a>：Linux 0.006、Linux arm64 0.005、Windows 0.010、macOS 0.062 美元／分）。<a href="https://docs.github.com/en/billing/concepts/product-billing/github-actions">計費說明</a>：Team 方案每月內含 18 美元的運算額度（以金額計，不是分鐘），產物儲存內含 2 GB、快取每個倉庫 10 GB。官方帳單（組織層級）這個環境讀不到，數字以估算為準；倉庫在 11 月何時改成私有（開始計費）沒有紀錄。</p>
+      </div>
+      <div class="table-scroll"><table class="wrap">
+        <thead><tr><th>項目（11-09～11-29，21 天）</th><th>每天平均</th><th>說明</th></tr></thead>
+        <tbody>
+          <tr><td>全部</td><td>約 11.8 美元</td><td>30 天約 350 美元；內含的 18 美元約 1.5 天用完。macOS 佔 75%、Linux 13%、Windows 12%</td></tr>
+          <tr><td>排程（每晚完整測試、一鍵安裝腳本）</td><td>約 8.9 美元</td><td>佔 76%；其中 macOS 約 7.3 美元。每晚完整測試的 macOS 完整測試一個工作平均 70 分（約 4.4 美元）</td></tr>
+          <tr><td>PR、推送、手動</td><td>約 2.9 美元</td><td>不含 macOS 約 1.35 美元</td></tr>
+          <tr><td>運行耗時紀錄（ci-metrics）</td><td>約 24 分（0.15 美元）</td><td>每個流程結束各跑一次，每次至少計 1 分；一個月約 4.4 美元，約是內含額度的四分之一</td></tr>
+          <tr><td>產物儲存</td><td>—</td><td>2026-11-30 約 2.0 GB（650 個，大多是 3 天的試用包與分發包），已在內含 2 GB 的邊緣</td></tr>
+        </tbody>
+      </table></div>
+      <div class="panel-body prose">
+        <p>12/1 起的額度：照 11 月底的設定（macOS 開著、排程每天）約在 12/2 用完。暫停 macOS 後每天約 3 美元；再把兩個排程改成每週，每天約 1.5 美元，約撐到 12 月中。要整個月都在 18 美元內，需要結構性的調整（自架機器、精簡 PR 上的測試或設超額預算），等監控資料累積後提出。</p>
+      </div>
+    </section>
+    <section class="panel" id="progress">
+      <div class="panel-header"><h2>進度、決定與下一步</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>已完成：</strong>11 月的基準（上一節）；止血 PR：每晚完整測試（<code>17 20 * * 6</code>）與一鍵安裝腳本的排程（<code>47 20 * * 6</code>）改成每週六，CI 文檔的觸發節點更新。</li>
+        <li><strong>未完成／阻礙：</strong>(1) 使用者要把倉庫變數 <code>ENABLE_MACOS_CI</code> 改成 <code>false</code>（這個環境讀寫不到倉庫變數）。(2) 監控：<code>ci-metrics</code> 改成每天一次、涵蓋全部流程、費用估算、額度預警、產物儲存，可選的官方帳單（要組織的唯讀 token）。(3) 使用者 2026-11-30 16:38 PST 要用自己的 Mac 跑每晚的 macOS 測試（自架 runner）：設定步驟與 workflow 的路由。(2)(3) 在止血 PR 合併後的下一個 PR。</li>
+        <li><strong>決定：</strong>使用者 2026-11-30 16:37 PST 在決定卡片選「暫停 macOS＋排程改每週」（見 <a href="../decisions.html">決定</a>）。實作選擇（Claude）：改成週六（和每週的桌面完整建置同一天，週末 PR 少）；流程名稱沿用「每晚完整測試」，運行紀錄、issue 標題與 <code>ci_metrics.py</code> 的追蹤清單不必改。</li>
+        <li><strong>下一個具體動作：</strong>使用者改變數、審閱並合併止血 PR；之後在 <code>claude/project-thread-qcy6rf</code> 從新的 main 開監控與自架 Mac 的 PR。</li>
+        <li><strong>未提交／stash／ignored 產物：</strong>無（分析用的 API 資料只在雲端容器的暫存目錄，可用上面的方法重新取得）。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="validation">
+      <div class="panel-header"><h2>驗證與審閱</h2></div>
+      <div class="table-scroll"><table class="wrap">
+        <thead><tr><th>版本／環境</th><th>命令或步驟</th><th>結果／證據</th><th>未覆蓋範圍</th></tr></thead>
+        <tbody><tr><td>base 621e274＋止血 PR；Linux 容器</td><td>見追加紀錄</td><td>見追加紀錄</td><td>排程本身要等合併後的第一個週六（12/5 20:17 UTC）才實際觸發</td></tr></tbody>
+      </table></div>
+      <div class="panel-body"><p>CI：見 PR；人工驗收：未執行；審閱者／SHA／發現與處理：未審閱。</p></div>
+    </section>
+    <section class="panel" id="receipt">
+      <div class="panel-header"><h2>接收確認</h2></div>
+      <div class="panel-body"><p>未接收。</p></div>
+    </section>
+    <section class="panel" id="log">
+      <div class="panel-header"><h2>追加紀錄</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li>2026-11-30 16:27～16:37 America/Los_Angeles（PST，UTC−08:00），Claude：開工；以 GitHub API 取得 11 月的運行與工作、估算費用；向使用者報告 12 月額度約 12/2 用完並提出止血選項，使用者選「暫停 macOS＋排程改每週」。</li>
+        <li>2026-11-30 17:10 America/Los_Angeles（PST，UTC−08:00），Claude：止血 PR 的修改與本機檢查。</li>
+      </ul></div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

@@ -3,7 +3,8 @@
 # - 腳本、依賴或 Python 版本變動時（包括 Dependabot 的升級 PR）：驗證腳本本身。
 #   Rocky 8 伺服器照常；三個系統的專案內執行兩次都只跑冒煙測試；不跑從零開始。
 #   這些腳本裝的是開發環境，生產的主要路徑是 setup-linux.sh 與桌面 App。
-# - 每天一次（排程）與手動觸發（預設 full）：完整範圍，第一次執行跑全部測試，加上從零開始；
+# - 每週一次（排程，2026-11-30 以前是每天，為了 Actions 費用改成每週）與手動觸發（預設 full）：
+#   完整範圍，第一次執行跑全部測試，加上從零開始；
 #   也抓外部變化，例如 uv 安裝腳本改版、GitHub 更換 *-latest 的系統、瀏覽器下載方式改變。
 # - 依層建置（2026-10-27 起，docs/develop/ci.html#layered）：每個工作的輸入（tools/ci_changes.py 的
 #   SETUP：腳本、依賴、Python 版本與相關工具）算成指紋，同一個指紋已經通過就略過、沿用結果；
@@ -18,10 +19,11 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    # 每天 20:47 UTC：America/Los_Angeles 13:47 PDT（UTC−07:00）／12:47 PST（UTC−08:00），
-    # 新加坡 04:47。倉庫最空閒的時段（過去一週 19～22 UTC 沒有任何運行），排在每晚完整測試之後。
+    # 每週六 20:47 UTC：America/Los_Angeles 週六 13:47 PDT（UTC−07:00）／12:47 PST（UTC−08:00），
+    # 新加坡週日 04:47。倉庫最空閒的時段（過去一週 19～22 UTC 沒有任何運行），排在每晚完整測試之後。
+    # 2026-11-30 以前每天跑（"47 20 * * *"），為了 Actions 費用改成每週（docs/develop/ci.html#triggers）。
     # 公開倉庫 60 天沒有任何活動時，GitHub 會自動停用排程。
-    - cron: "47 20 * * *"
+    - cron: "47 20 * * 6"
   workflow_dispatch:
     inputs:
       scope:
