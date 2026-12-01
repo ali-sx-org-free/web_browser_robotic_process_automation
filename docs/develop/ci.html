@@ -26,7 +26,7 @@
         <ul class="points">
           <li><strong>暫停時不跑。</strong>PR、合併到 main 與排程上的全部 macOS 工作：桌面端建置的兩個 macOS App、每晚完整測試的 macOS 與 macOS 程式碼層檢查、每週完整建置的兩個 macOS App、一鍵安裝腳本的專案內執行與從零開始（macOS）、RPA Python 運行環境（macOS）。每個流程的「執行範圍」寫一則「macOS：暫停」的註記，運行摘要的表格把這些工作標成「暫停」。</li>
           <li><strong>照跑。</strong>推版本標籤（發布）一律建兩個 macOS App：錄製端只有 macOS 版，少了它的 DMG 發布會失敗。手動觸發時明確選了 macOS（桌面端建置的 <code>targets</code>、每晚完整測試的 <code>systems</code>）也照跑，不必改變數就能補測一次。</li>
-          <li><strong>代價。</strong>錄製端 App 與 macOS 上的全部測試要到發布（或手動補測）時才驗證，macOS 專屬的問題可能到發布時才發現。改了錄製端、本機閘道或 macOS 專屬的程式時，發布前先手動補測一次。</li>
+          <li><strong>代價。</strong>錄製端 App 與 macOS 上的全部測試要到發布（或手動補測）時才驗證，macOS 專屬的問題可能到發布時才發現。改了錄製端、本機閘道或 macOS 專屬的程式時，發布前先手動補測一次。設了<a href="#self-hosted-mac">自架的 Mac</a> 時，每晚完整測試的 macOS 每天在那台機器跑，不受這個開關影響。</li>
         </ul>
         <dl class="spec-list">
           <dt>恢復</dt><dd>倉庫的 Settings › Secrets and variables › Actions › Variables 分頁 › New repository variable，名稱填 <code>ENABLE_MACOS_CI</code>，值填 <code>true</code>；或執行 <code>gh variable set ENABLE_MACOS_CI --body true</code>。不必改程式、不必合併 PR，下一次運行就照常跑 macOS。</dd>
@@ -131,11 +131,13 @@ gh workflow run desktop.yml --ref 分支名稱 -f targets=recorder-macos-arm64,w
             <tr><td>往 PR 推送、合併到 main</td><td>CI（Linux）每次都跑；其他重的工作只在它的輸入指紋還沒通過時跑（<a href="#layered">依層建置</a>）：Windows 的 Worker 測試、三個桌面 App（外殼沒變時只換程式碼層）、伺服器分發包（建置 x64、arm64，在 Rocky 8 容器裡安裝、啟動、升級）、一鍵安裝腳本（只驗證腳本與冒煙測試）、RPA Python 運行環境（四個平台建置、自我測試，再用它跑 Python 節點的測試；Linux 另在 Rocky 8 容器解壓）</td><td>約 2.5～3 分（CI 是下限）；要建桌面 App 時約 4 分</td></tr>
             <tr><td>只改 <code>handoff/</code>、<code>docs/</code> 的推送</td><td>見<a href="#docs-only">下一節</a></td><td>約 1 分</td></tr>
             <tr><td>推版本標籤 <code>v*</code></td><td>發布：確認版本、建桌面 App 與伺服器分發包、產生並簽署更新檔（<a href="#update-key">金鑰</a>）、草稿 Release</td><td>約 4 分</td></tr>
-            <tr><td>每週六 20:17 UTC</td><td>每晚完整測試（名稱沿用，2026-11-30 起每週一次）：三個系統、兩種瀏覽器、Python 3.12 與 3.13 的全部測試，瀏覽器測試連跑三遍；macOS 暫停時只跑 Ubuntu 與 Windows</td><td>約 30 分</td></tr>
+            <tr><td>每週六 20:17 UTC</td><td>每晚完整測試（名稱沿用，2026-11-30 起每週一次）：三個系統、兩種瀏覽器、Python 3.12 與 3.13 的全部測試，瀏覽器測試連跑三遍；macOS 暫停時只跑 Ubuntu 與 Windows（設了<a href="#self-hosted-mac">自架的 Mac</a> 時 macOS 在那台機器跑）</td><td>約 30 分；macOS 約 70 分</td></tr>
+            <tr><td>週日到週五 20:17 UTC</td><td>只跑<a href="#self-hosted-mac">自架的 Mac</a> 上的每晚完整測試（macOS）；沒設自架機器時整個運行略過</td><td>約 70 分（不計費）</td></tr>
             <tr><td>每週六 20:17 UTC（同上）</td><td>macOS 程式碼層檢查：每晚完整測試呼叫桌面端建置，兩個 macOS App 走程式碼層路徑（外殼不在快取裡時完整建置）；macOS 暫停時不跑</td><td>約 3 分</td></tr>
-            <tr><td>每週六 20:47 UTC</td><td>一鍵安裝腳本的完整範圍：專案內執行跑全部測試，加上從零開始（2026-11-30 起每週一次）</td><td>約 15 分</td></tr>
+            <tr><td>每週六 20:47 UTC</td><td>一鍵安裝腳本的完整範圍：專案內執行跑全部測試，加上從零開始（2026-11-30 起每週一次）。倉庫私有時從零開始匿名下載不到，改照<a href="quickstart.html#private">私有倉庫的命令</a>，用這次運行的 token 下載腳本與 clone</td><td>約 15 分</td></tr>
             <tr><td>每週六 22:47 UTC</td><td>桌面 App 每週完整建置：三個 App 完整建置（不用快取、不沿用），抓 GitHub 映像的變化；由每晚完整測試的流程執行，失敗時開在同一個 issue；macOS 暫停時只建 Windows 的 Worker</td><td>約 5 分</td></tr>
             <tr><td>每週日 22:17 UTC</td><td>Python 依賴更新：有更新時開 PR 並觸發 CI</td><td>不到 1 分；CI 另計</td></tr>
+            <tr><td>每天 00:37 UTC</td><td><a href="#metrics">運行耗時與費用紀錄</a>：補記前三天的運行、產物用量、官方帳單（有 token 時），用量到門檻時開預警 issue</td><td>約 1～2 分</td></tr>
           </tbody>
         </table>
       </div>
@@ -178,6 +180,37 @@ gh workflow run python-runtime.yml --ref 分支名稱</pre>
       <div class="panel-body prose">
         <p>本機照角色跑：<code>uv run pytest -m "browser and (role_worker or smoke)"</code>（Worker）、<code>uv run pytest -m "not browser or ((smoke or role_server or role_recorder) and not firefox)"</code>（同 CI 的 Linux）。</p>
       </div>
+    </section>
+
+    <section class="panel" id="self-hosted-mac">
+      <div class="panel-header"><h2>自架的 Mac 跑每晚完整測試</h2><span class="badge blue">2026-11-30 起</span></div>
+      <div class="panel-body prose">
+        <p>GitHub 代管的 macOS 每分鐘 0.062 美元，每晚完整測試的 macOS 一次約 70 分（約 4.4 美元）。用自己的 Mac 註冊成這個倉庫的 self-hosted runner，再把倉庫變數 <code>MACOS_NIGHTLY_RUNNER</code> 設成它的標籤，完整測試的 macOS 就改在那台機器跑：不計費，所以<strong>每天都跑</strong>（週日到週五的排程只跑它，週六再加上 GitHub 代管的 Ubuntu 與 Windows），也不受 <code>ENABLE_MACOS_CI</code> 影響。macOS 程式碼層檢查（建 DMG）、桌面端建置、一鍵安裝腳本與發布仍用 GitHub 的 macOS，照 <a href="#macos">macOS 暫停</a>的規則。</p>
+        <dl class="spec-list">
+          <dt>機器</dt><dd>Apple Silicon 的 Mac，接著電源。記憶體 8 GB 以上（GitHub 的 macOS 是 3 核、7 GB）；硬碟留 15 GB 以上：瀏覽器、套件快取、測試環境與 runner 約 3～5 GB，其餘是暫存與錄影。測試一個一個跑，核心數影響不大。</dd>
+          <dt>帳號</dt><dd>建議另開一個標準使用者（例如 <code>rpa-ci</code>）專門跑測試，和自己的檔案隔開。有頭模式的瀏覽器測試要有畫面，這個帳號要保持登入（快速使用者切換登入後切回自己的帳號即可）；runner 用 <code>svc.sh</code> 裝成 LaunchAgent，登入時自動啟動。</dd>
+          <dt>先裝</dt><dd>Xcode 命令列工具（<code>xcode-select --install</code>）。Python、uv 與 Playwright 的瀏覽器由流程自己裝，第二次起沿用快取。</dd>
+          <dt>睡眠</dt><dd>系統設定 › 電池（或能源）：接電源時不要自動睡眠。機器在睡時工作會排隊等它，最多 24 小時，之後失敗並開 <code>ci-schedule</code> issue。</dd>
+          <dt>不要同時</dt><dd>測試會用本機的連接埠（例如 8080 起的管理 Portal、測試網站），排程時段（20:17 UTC）不要在這台 Mac 上開著 RPA 的 App。</dd>
+          <dt>安全</dt><dd>runner 執行的是這個倉庫的程式（含修改 <code>nightly.yml</code> 的 PR）。倉庫要維持私有；GitHub 建議不要把 self-hosted runner 用在公開倉庫。</dd>
+          <dt>費用紀錄</dt><dd><a href="#metrics">運行耗時與費用紀錄</a>把它記成「自架（不計費）」：接手的 runner 不在「GitHub Actions」群組就算自架。</dd>
+        </dl>
+      </div>
+      <pre class="source"># 1. 在 Mac 上（用跑測試的帳號）：倉庫 Settings › Actions › Runners › New self-hosted runner，
+#    選 macOS、ARM64，照頁面的命令下載、解壓，然後設定時加上標籤 rpa-macos
+./config.sh --url https://github.com/ali-sx-org-free/web_browser_robotic_process_automation \
+  --token 頁面上的-token --name 機器名稱 --labels rpa-macos
+./svc.sh install    # 裝成 LaunchAgent
+./svc.sh start      # Runners 頁面看到 Idle 就好了
+
+# 2. 設倉庫變數（Settings › Secrets and variables › Actions › Variables）
+gh variable set MACOS_NIGHTLY_RUNNER --body rpa-macos
+
+# 3. 試跑一次（只跑 macOS，不重跑）
+gh workflow run nightly.yml --ref main -f systems=macos -f extra=0
+
+# 停用：刪掉變數（回到 GitHub 的 macOS，照 ENABLE_MACOS_CI）；要移除 runner 先 ./svc.sh uninstall
+gh variable delete MACOS_NIGHTLY_RUNNER</pre>
     </section>
 
     <section class="panel" id="artifacts">
@@ -227,16 +260,32 @@ rm rpa-update-ci.pem</pre>
     </section>
 
     <section class="panel" id="metrics">
-      <div class="panel-header"><h2>運行耗時紀錄</h2></div>
+      <div class="panel-header"><h2>運行耗時與費用紀錄</h2><span class="badge blue">2026-11-30 起每天一次、含費用</span></div>
       <div class="panel-body prose">
-        <p>每次 CI、桌面端建置、伺服器分發包、一鍵安裝腳本、每晚完整測試、發布結束後，「運行耗時紀錄」流程（<code>tools/ci_metrics.py</code>）把結果追加到倉庫的 <code>ci-metrics</code> 分支，不碰 main，也不觸發其他流程。在 GitHub 切到 <code>ci-metrics</code> 分支就看得到總覽 <code>README.md</code>：各流程近 7 天與前 7 天的比較、每天各系統的機器時間、最慢的測試檔案、最近的運行。</p>
+        <p>「運行耗時紀錄」流程（<code>tools/ci_metrics.py</code>）每天 00:37 UTC 跑一次：把前三天結束的運行（<strong>全部流程</strong>，含它自己、bootstrap、RPA Python 運行環境與 Dependabot）追加到倉庫的 <code>ci-metrics</code> 分支，記一筆產物與快取的用量，有 token 時取官方帳單，再重新產生總覽 <code>README.md</code>。不碰 main，也不觸發其他流程。2026-11-30 以前是每個流程結束後各跑一次，每次至少計 1 分鐘，一個月約 700 分鐘（約 4 美元，內含額度的四分之一），而且只記六個流程。</p>
+        <p>總覽在 GitHub 切到 <code>ci-metrics</code> 分支就看得到：本帳單月的估算費用、照近 7 天的速度預估月底與內含額度用完的時間；近 30 天依機器、依流程與觸發、最貴的工作；官方帳單；儲存；各流程近 7 天與前 7 天的比較（含費用）；每天的機器時間與費用；最慢的測試檔案；最近的運行。</p>
+        <ul class="points">
+          <li><strong>估算。</strong>每個工作的執行時間無條件進位到分鐘（GitHub 的計費規則）× <code>PRICES</code> 的單價（每分鐘美元：Linux 0.006、Linux arm64 0.005、Windows 0.010、macOS 0.062；自架機器與 Dependabot 不計，2026-11-30 查證 <a href="https://docs.github.com/en/billing/reference/actions-runner-pricing">價目表</a>）。只算這個倉庫、不含儲存；價目表改了只要改 <code>PRICES</code>。</li>
+          <li><strong>內含額度。</strong>GitHub Team 每月內含 18 美元的運算額度（以金額計，不是分鐘），產物儲存 2 GB（和 Packages 共用），快取每個倉庫 10 GB（<a href="https://docs.github.com/en/billing/concepts/product-billing/github-actions">計費說明</a>）。帳單月以 UTC 計。額度是整個組織共用的；方案改了就設倉庫變數 <code>ACTIONS_INCLUDED_USD</code>。</li>
+          <li><strong>預警。</strong>本月用量（估算與官方帳單較大的一個）第一次到內含額度的 50%、80%、100% 時，開一個 <code>ci-cost</code> 標籤的 issue「Actions 費用預警（YYYY-MM）」，之後的門檻留言在同一個 issue。用完後預算是 0 時工作排不到機器，CI 與發布都會停到下個月，所以 80% 時就要決定：暫停 macOS、減少排程，或在組織的帳單設定調高預算。</li>
+        </ul>
         <dl class="spec-list">
           <dt><code>data/runs.jsonl</code></dt><dd>每次運行（重跑各一行）：觸發方式、分支、結果、耗時（含排隊）、最長排隊、各系統的機器時間</dd>
-          <dt><code>data/jobs.jsonl</code></dt><dd>每個工作的排隊與執行時間</dd>
+          <dt><code>data/jobs.jsonl</code></dt><dd>每個工作的排隊與執行時間，以及機器規格 <code>sku</code>（決定單價；2026-11-30 以前的紀錄沒有，依系統推算）</dd>
           <dt><code>data/test-files.jsonl</code></dt><dd>CI 與每晚完整測試的 JUnit 報告裡，每個測試檔案的時間</dd>
+          <dt><code>data/storage.jsonl</code></dt><dd>每天一筆：產物的總大小與個數、最大的幾種產物、快取的大小與個數</dd>
+          <dt><code>data/billing.jsonl</code></dt><dd>官方帳單的每日用量（產品、項目、倉庫、用量、原價、折抵、實付）；每天重取前三天，因為帳單會晚幾小時才完整</dd>
+          <dt><code>data/alerts.jsonl</code></dt><dd>已經發過的預警（每個帳單月每個門檻一次）</dd>
         </dl>
-        <p>補記歷史：手動觸發「運行耗時紀錄」，<code>since</code> 填 UTC 日期，例如 <code>2026-10-09</code>；已經記過的不會重複。每次測試的 annotations 也有一則「pytest 耗時」，列出最慢的檔案與測試。</p>
+        <p><strong>官方帳單（選用）。</strong><code>GITHUB_TOKEN</code> 讀不到組織的帳單，要另外給一把唯讀 token：組織的擁有者在 GitHub › Settings › Developer settings › Personal access tokens › Fine-grained tokens 產生一把，Resource owner 選組織、Repository access 選 Public repositories（不需要任何倉庫）、Organization permissions 的 Administration 選 Read-only；組織要求核准時到組織設定核准。再把它存成倉庫的 Secret <code>ACTIONS_BILLING_TOKEN</code>。這把 token 能讀組織的管理設定（唯讀），到期前要換。沒有設定時只有估算，總覽會註明。</p>
+        <p>補記歷史：手動觸發「運行耗時紀錄」，<code>since</code> 填 UTC 日期，例如 <code>2026-11-09</code>；空白是最近三天，已經記過的不會重複。每次測試的 annotations 也有一則「pytest 耗時」，列出最慢的檔案與測試。</p>
       </div>
+      <pre class="source"># 補記 11-09 之後的全部運行（第一次合併後執行一次，補上之前沒記的流程）
+gh workflow run ci-metrics.yml -f since=2026-11-09
+# 官方帳單的 token（貼上產生的 token）
+gh secret set ACTIONS_BILLING_TOKEN
+# 方案的內含額度不是 18 美元時
+gh variable set ACTIONS_INCLUDED_USD --body 18</pre>
     </section>
   </div>
 </main>

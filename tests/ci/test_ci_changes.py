@@ -136,6 +136,29 @@ def test_nightly_matrix_filters_systems_and_repeats() -> None:
     assert nightly_matrix("macos", 2, macos=False) == []
 
 
+def test_nightly_matrix_self_hosted_mac() -> None:
+    # 自架 Mac：macOS 改在那個標籤的機器跑，macOS 暫停也照跑（不計費）
+    rows = nightly_matrix("", 2, macos=False, mac_runner=" rpa-macos ")
+    assert [(row["os"], row["python"], row["extra"]) for row in rows] == [
+        ("ubuntu-latest", "3.13", 2),
+        ("rpa-macos", "3.13", 2),
+        ("windows-latest", "3.13", 2),
+        ("ubuntu-latest", "3.12", 0),
+    ]
+    # 手動觸發選系統時，自架 Mac 算 macos
+    assert nightly_matrix("macos", 0, macos=False, mac_runner="rpa-macos") == [
+        {"os": "rpa-macos", "python": "3.13", "extra": 0}
+    ]
+    assert nightly_matrix("windows", 0, mac_runner="rpa-macos") == [
+        {"os": "windows-latest", "python": "3.13", "extra": 0}
+    ]
+    # 週日到週五：只留自架機器上的工作；沒有自架機器時是空的
+    assert nightly_matrix("", 2, self_hosted_only=True, mac_runner="rpa-macos") == [
+        {"os": "rpa-macos", "python": "3.13", "extra": 2}
+    ]
+    assert nightly_matrix("", 2, self_hosted_only=True) == []
+
+
 # ------------------------------------------------------------------- macOS 的開關（2026-11-25 起）
 
 TAG = {"ref": "refs/tags/v0.10.2"}
@@ -231,6 +254,7 @@ def outputs(
     monkeypatch.setenv("GITHUB_OUTPUT", str(target))
     monkeypatch.delenv("GITHUB_REPOSITORY", raising=False)
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    monkeypatch.delenv(ci_changes.MAC_RUNNER_SWITCH, raising=False)
     if setting is None:
         monkeypatch.delenv(ci_changes.MACOS_SWITCH, raising=False)
     else:
@@ -264,6 +288,36 @@ def test_main_runs_macos_when_the_variable_is_true(
     ]
     setup = outputs(monkeypatch, tmp_path, ["--workflow", "setup-scripts.yml"], "true")
     assert "macos-latest" in [row["os"] for row in json.loads(setup["inrepo"])]
+
+
+def test_main_routes_nightly_macos_to_the_self_hosted_mac(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    event = tmp_path / "event.json"
+    event.write_text("{}", encoding="utf-8")
+    target = tmp_path / "output.txt"
+    monkeypatch.chdir(ROOT)
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "schedule")
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(event))
+    monkeypatch.setenv("GITHUB_OUTPUT", str(target))
+    monkeypatch.delenv("GITHUB_REPOSITORY", raising=False)
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    monkeypatch.delenv(ci_changes.MACOS_SWITCH, raising=False)
+    monkeypatch.setenv(ci_changes.MAC_RUNNER_SWITCH, "rpa-macos")
+    # 週日到週五的排程：只有自架 Mac
+    assert ci_changes.main(["--workflow", "nightly.yml", "--nightly", "--self-hosted-only"]) == 0
+    found = dict(line.split("=", 1) for line in target.read_text(encoding="utf-8").splitlines())
+    assert [row["os"] for row in json.loads(found["matrix"])] == ["rpa-macos"]
+    assert found["macos"] == "false"  # GitHub 代管的 macOS 仍然暫停（程式碼層檢查不跑）
+
+
+def test_nightly_passes_the_self_hosted_mac_and_the_daily_schedule() -> None:
+    nightly = (ROOT / ".github/workflows/nightly.yml").read_text(encoding="utf-8")
+    switch = ci_changes.MAC_RUNNER_SWITCH
+    assert f"{switch}: ${{{{ vars.{switch} }}}}" in nightly
+    assert '- cron: "17 20 * * 0-5"' in nightly
+    assert "github.event.schedule == '17 20 * * 0-5' && '--self-hosted-only'" in nightly
+    assert "runs-on: ${{ matrix.os }}" in nightly
 
 
 def test_every_workflow_with_macos_reads_the_switch() -> None:

@@ -15,6 +15,11 @@
 
 不要用 irm ... | iex：檔案開頭的 BOM 會留在下載的字串裡，PowerShell 7 會因此解析失敗。
 
+倉庫是私有的時，先把只能讀這個倉庫的 token 設成 $env:RPA_GIT_TOKEN，下載腳本與 clone 都用它
+（見 docs/develop/quickstart.html#private）：
+  irm https://api.github.com/repos/ali-sx-org-free/web_browser_robotic_process_automation/contents/scripts/setup.ps1 -Headers @{ Authorization = "Bearer $env:RPA_GIT_TOKEN"; Accept = 'application/vnd.github.raw' } -OutFile $env:TEMP\rpa-setup.ps1
+  powershell -ExecutionPolicy Bypass -File $env:TEMP\rpa-setup.ps1
+
 受限語言模式：優先用 winget 安裝 uv；沒有 winget 時下載官方壓縮包並校驗 SHA-256，
 安裝到使用者目錄，不修改永久 PATH，也不執行下載的腳本。系統應用程式控制仍然生效。
 -ExecutionPolicy Bypass 只影響本次腳本執行政策，不會解除受限語言模式。
@@ -153,6 +158,21 @@ $RpaSetupArgs = @{
         catch {
             return $false
         }
+    }
+
+    # 下載程式碼的 git 命令（clone、fetch）。$env:RPA_GIT_TOKEN 有值時用它登入 GitHub（私有倉庫）：
+    # 只在這個命令有效的 credential helper 從環境變數讀 token，不寫進 .git\config 或 Windows 的認證管理員，
+    # 命令列與輸出也看不到 token；先清空其他 helper，不會跳出登入視窗。helper 由 Git 附的 sh 執行，
+    # 和 setup.sh、setup-linux.sh 相同；不用雙引號，PowerShell 5.1 傳給原生命令時會弄壞。
+    $TokenHelper = '!f() { test $1 = get && echo username=x-access-token && echo password=$RPA_GIT_TOKEN; }; f'
+    function Invoke-GitDownload([string[]]$ArgumentList, [string]$Message, [string[]]$Hints = @()) {
+        if (-not $env:RPA_GIT_TOKEN) {
+            Invoke-Native git $ArgumentList -Message $Message -Hints $Hints
+            return
+        }
+        Write-Host ('  $ git {0}（用 RPA_GIT_TOKEN 登入）' -f ($ArgumentList -join ' ')) -ForegroundColor DarkGray
+        $withToken = @('-c', 'credential.helper=', '-c', ('credential.helper=' + $TokenHelper)) + $ArgumentList
+        Invoke-Native git $withToken -Message $Message -Hints $Hints -Quiet
     }
 
     function Get-NativeOutput([string]$FilePath, [string[]]$ArgumentList = @()) {
@@ -353,11 +373,12 @@ $RpaSetupArgs = @{
             }
             $parentDir = Split-Path -Parent $Dir
             if ($parentDir -and -not (Test-Path -LiteralPath $parentDir)) { New-Item -ItemType Directory -Path $parentDir | Out-Null }
-            Invoke-Native git @('clone', $RepoUrl, $Dir) -Message '下載程式碼失敗。' `
-                -Hints @('確認連得到 github.com；公司網路可能需要設定代理（HTTPS_PROXY）。')
+            Invoke-GitDownload @('clone', $RepoUrl, $Dir) -Message '下載程式碼失敗。' `
+                -Hints @('確認連得到 github.com；公司網路可能需要設定代理（HTTPS_PROXY）。',
+                    '倉庫是私有的時要設定 $env:RPA_GIT_TOKEN（docs/develop/quickstart.html#private）。')
             # CI 指定與下載腳本相同的提交；只作用於新 clone，不切換既有工作區。
             if ($env:RPA_GIT_REF) {
-                Invoke-Native git @('-C', $Dir, 'fetch', 'origin', $env:RPA_GIT_REF) -Message '下載指定提交失敗。'
+                Invoke-GitDownload @('-C', $Dir, 'fetch', 'origin', $env:RPA_GIT_REF) -Message '下載指定提交失敗。'
                 Invoke-Native git @('-C', $Dir, 'checkout', '--detach', 'FETCH_HEAD') -Message '切換指定提交失敗。'
             }
             $State.RepoDir = $Dir

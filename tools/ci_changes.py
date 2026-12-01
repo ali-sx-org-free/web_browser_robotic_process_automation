@@ -50,6 +50,15 @@ App，裝上這次的程式碼層（更新檔）測試，不重新打包；外�
 每個 workflow 都另外輸出 ``macos``（``true``／``false``），給不在 :data:`GROUPS` 裡的 macOS 工作
 （一鍵安裝腳本的從零開始、每晚的 macOS 程式碼層檢查）判斷。恢復的方法見 docs/develop/ci.html#macos。
 
+四、自架的 Mac 跑每晚完整測試的 macOS（2026-11-30 起）
+------------------------------------------------------
+
+倉庫變數 ``MACOS_NIGHTLY_RUNNER``（:data:`MAC_RUNNER_SWITCH`）填自架 runner 的標籤（例如
+``rpa-macos``）時，每晚完整測試矩陣裡的 macOS 改在那台機器跑（``os`` 就是那個標籤，
+``runs-on`` 直接用它）。自架機器不計費，所以不受 ``ENABLE_MACOS_CI`` 影響，而且每天都跑：
+週日到週五的排程（``--self-hosted-only``）只跑自架機器上的工作，週六的排程才加上 GitHub 代管的
+Ubuntu 與 Windows。設定步驟見 docs/develop/ci.html#self-hosted-mac。
+
 用法（GitHub Actions 裡）::
 
     python3 tools/ci_changes.py --workflow ci.yml [--scope role|full]
@@ -79,10 +88,10 @@ DOCS: Final = ("handoff/*", "docs/*", "*.md")
 ZERO: Final = "0" * 40
 
 NIGHTLY: Final[Sequence[Mapping[str, object]]] = (
-    {"os": "ubuntu-latest", "python": "3.13", "repeat": True},
-    {"os": "macos-latest", "python": "3.13", "repeat": True},
-    {"os": "windows-latest", "python": "3.13", "repeat": True},
-    {"os": "ubuntu-latest", "python": "3.12", "repeat": False},
+    {"system": "ubuntu", "os": "ubuntu-latest", "python": "3.13", "repeat": True},
+    {"system": "macos", "os": "macos-latest", "python": "3.13", "repeat": True},
+    {"system": "windows", "os": "windows-latest", "python": "3.13", "repeat": True},
+    {"system": "ubuntu", "os": "ubuntu-latest", "python": "3.12", "repeat": False},
 )
 
 type Json = Mapping[str, object]
@@ -181,21 +190,35 @@ def decide(
     return Decision("normal", "照常執行")
 
 
-def nightly_matrix(systems: str, extra: int, *, macos: bool = True) -> list[dict[str, object]]:
+def nightly_matrix(
+    systems: str,
+    extra: int,
+    *,
+    macos: bool = True,
+    mac_runner: str = "",
+    self_hosted_only: bool = False,
+) -> list[dict[str, object]]:
     """每晚完整測試的矩陣：``systems`` 是逗號分隔的 ubuntu／macos／windows（空的是全部）。
 
-    ``macos`` 是 False（macOS 暫停，:func:`macos_enabled`）時拿掉 macOS。
+    - ``mac_runner``：自架 Mac 的標籤（倉庫變數 :data:`MAC_RUNNER_SWITCH`）。有的話 macOS 在那台
+      機器跑（``os`` 就是標籤），不計費，不受 ``macos`` 影響。
+    - ``macos`` 是 False（macOS 暫停，:func:`macos_enabled`）時拿掉 GitHub 代管的 macOS。
+    - ``self_hosted_only``：週日到週五的排程，只留自架機器上的工作。
     """
     wanted = {name.strip() for name in systems.split(",") if name.strip()}
+    runner = mac_runner.strip()
     rows: list[dict[str, object]] = []
     for row in NIGHTLY:
-        os_name = str(row["os"]).split("-")[0]
-        if wanted and os_name not in wanted:
+        if wanted and row["system"] not in wanted:
             continue
-        if not macos and is_macos(row["os"]):
+        if row["system"] == "macos" and runner:
+            target: object = runner
+        elif self_hosted_only or (not macos and is_macos(row["os"])):
             continue
+        else:
+            target = row["os"]
         repeat = extra if row["repeat"] else 0
-        rows.append({"os": row["os"], "python": row["python"], "extra": repeat})
+        rows.append({"os": target, "python": row["python"], "extra": repeat})
     return rows
 
 
@@ -250,6 +273,13 @@ def macos_enabled(
         f"倉庫變數 {MACOS_SWITCH} 不是 true：這次不跑 macOS 的工作（發布照建；"
         "手動觸發明確選 macOS 也照跑）。恢復的方法見 docs/develop/ci.html#macos",
     )
+
+
+MAC_RUNNER_SWITCH: Final = "MACOS_NIGHTLY_RUNNER"
+"""倉庫變數的名稱：自架 Mac 的 runner 標籤（例如 ``rpa-macos``），空的是不用自架機器。
+
+nightly.yml 在「執行範圍」那一步用同名的環境變數傳進來（2026-11-30 起，見模組說明第四節）。
+"""
 
 
 # ---------------------------------------------------------------- 依層建置：工作與它們的輸入
@@ -775,6 +805,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--nightly", action="store_true", help="另外輸出每晚完整測試的矩陣")
     parser.add_argument("--systems", default="", help="每晚：要跑的系統，逗號分隔；空的是全部")
     parser.add_argument("--extra", default="", help="每晚：瀏覽器測試再跑幾遍（空的是 2）")
+    parser.add_argument(
+        "--self-hosted-only", action="store_true", help="每晚：只跑自架機器上的工作（週日到週五）"
+    )
     parser.add_argument("--targets", default="", help="桌面端建置：只看這些目標，逗號分隔")
     parser.add_argument("--build", default="", help="桌面端建置：auto 或 full；空的依事件決定")
     parser.add_argument("--show", action="store_true", help="只印出每個工作的指紋（本機用）")
@@ -802,10 +835,30 @@ def main(argv: Sequence[str] | None = None) -> int:
         systems=args.systems,
     )
     outputs = {"mode": decision.mode, "macos": "true" if macos.enabled else "false"}
+    lines = [f"::notice title=執行範圍：{decision.mode}::{decision.reason}"]
     if args.nightly:
         extra = int(args.extra) if args.extra.strip() else 2  # 排程沒有手動選項
-        outputs["matrix"] = json.dumps(nightly_matrix(args.systems, extra, macos=macos.enabled))
-    lines = [f"::notice title=執行範圍：{decision.mode}::{decision.reason}"]
+        mac_runner = os.environ.get(MAC_RUNNER_SWITCH, "").strip()
+        matrix = nightly_matrix(
+            args.systems,
+            extra,
+            macos=macos.enabled,
+            mac_runner=mac_runner,
+            self_hosted_only=args.self_hosted_only,
+        )
+        outputs["matrix"] = json.dumps(matrix)
+        if mac_runner:
+            lines.append(
+                f"::notice title=macOS：自架機器::倉庫變數 {MAC_RUNNER_SWITCH} 是 {mac_runner}："
+                "每晚完整測試的 macOS 在這個標籤的自架 runner 上跑（不計費，每天都跑）。"
+                "見 docs/develop/ci.html#self-hosted-mac"
+            )
+        if args.self_hosted_only:
+            lines.append(
+                "::notice title=只跑自架機器::週日到週五的排程只跑自架機器上的工作；"
+                "GitHub 代管的 Ubuntu、Windows 在週六的排程跑"
+                + ("" if mac_runner else f"。倉庫變數 {MAC_RUNNER_SWITCH} 沒設，這次沒有工作")
+            )
     has_macos = args.nightly or any(
         is_macos(job.fields.get("os", ""))
         for jobs in GROUPS.get(args.workflow, {}).values()

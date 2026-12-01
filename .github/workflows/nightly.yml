@@ -21,6 +21,9 @@
 #
 # - 改成每週一次（2026-11-30 起，docs/develop/ci.html#triggers）：倉庫私有後 Actions 每月只內含 18 美元，
 #   每天跑的時候光這個流程每天約 6 美元（macOS 佔八成）。名稱沿用「每晚完整測試」，運行紀錄與 issue 標題不變。
+# - 自架的 Mac（2026-11-30 起，docs/develop/ci.html#self-hosted-mac）：倉庫變數 MACOS_NIGHTLY_RUNNER 填
+#   自架 runner 的標籤（例如 rpa-macos）時，完整測試的 macOS 在那台機器跑；不計費，所以每天都跑
+#   （週日到週五的排程只跑它），也不受 ENABLE_MACOS_CI 影響。macOS 程式碼層檢查仍用 GitHub 的 macOS。
 #
 # 手動觸發（Actions → 每晚完整測試 → Run workflow）可以選系統與重跑次數，隨時跑一次大全量。
 # 排程失敗時自動開（或更新）一個 ci-schedule 標籤的 issue。
@@ -36,6 +39,9 @@ on:
     # 2026-11-30 以前每天跑（"17 20 * * *"），為了 Actions 費用改成每週（使用者決定，見本檔開頭）。
     # 公開倉庫 60 天沒有任何活動時，GitHub 會自動停用排程。
     - cron: "17 20 * * 6"
+    # 週日到週五同一時間：只跑自架機器上的工作（倉庫變數 MACOS_NIGHTLY_RUNNER）。變數沒設時整個
+    # 運行略過，不計費。自架機器在睡眠時，工作排隊等它（最多 24 小時）。
+    - cron: "17 20 * * 0-5"
     # 每週六 22:47 UTC：三個桌面 App 完整建置一次（desktop.yml，build=full），抓 GitHub 映像的變化。
     # America/Los_Angeles 15:47 PDT（UTC−07:00）／14:47 PST（UTC−08:00），新加坡週日 06:47。
     # 排在同一天的完整測試（20:17，最長約 70 分）與一鍵安裝腳本（20:47）之後，依賴更新（週日 22:17）之前。
@@ -73,6 +79,8 @@ jobs:
   # 修改本流程的 PR 之後只改文件、上一次已通過時略過
   plan:
     name: 執行範圍
+    # 週日到週五的排程只為自架機器而跑：沒設自架機器時整個略過
+    if: github.event.schedule != '17 20 * * 0-5' || vars.MACOS_NIGHTLY_RUNNER != ''
     runs-on: ubuntu-latest
     outputs:
       mode: ${{ steps.decide.outputs.mode }}
@@ -87,9 +95,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           # macOS 的開關（docs/develop/ci.html#macos）：倉庫變數不是 true 時不跑 macOS（發布照建）
           ENABLE_MACOS_CI: ${{ vars.ENABLE_MACOS_CI }}
+          # 自架 Mac 的 runner 標籤（docs/develop/ci.html#self-hosted-mac）：有的話 macOS 在那台機器跑
+          MACOS_NIGHTLY_RUNNER: ${{ vars.MACOS_NIGHTLY_RUNNER }}
+          ONLY: ${{ github.event.schedule == '17 20 * * 0-5' && '--self-hosted-only' || '' }}
         run: |
           python3 tools/ci_changes.py --workflow nightly.yml --scope full --nightly \
-            --systems "${{ inputs.systems }}" --extra "${{ inputs.extra }}"
+            --systems "${{ inputs.systems }}" --extra "${{ inputs.extra }}" $ONLY
 
   full:
     name: 完整測試（${{ matrix.os }}，Python ${{ matrix.python }}）
@@ -206,8 +217,10 @@ jobs:
   desktop-layer:
     name: macOS 桌面 App（程式碼層）
     needs: plan
+    # 週日到週五的排程只跑自架機器上的工作，這裡用的是 GitHub 代管的 macOS
     if: >-
-      github.event.schedule != '47 22 * * 6' && needs.plan.outputs.mode != 'docs' &&
+      github.event.schedule != '47 22 * * 6' && github.event.schedule != '17 20 * * 0-5' &&
+      needs.plan.outputs.mode != 'docs' &&
       needs.plan.outputs.macos == 'true' &&
       (!inputs.systems || contains(inputs.systems, 'macos'))
     uses: ./.github/workflows/desktop.yml
