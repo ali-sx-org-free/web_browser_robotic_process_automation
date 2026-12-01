@@ -1,6 +1,6 @@
 # CI 運行耗時紀錄
 
-更新：2026-11-30 16:24 America/Los_Angeles（PST，UTC−08:00）。共 513 次運行。
+更新：2026-11-30 16:27 America/Los_Angeles（PST，UTC−08:00）。共 515 次運行。
 
 每次 CI、桌面端建置、一鍵安裝腳本、每晚完整測試、發布結束後，由 `.github/workflows/ci-metrics.yml` 追加到 `data/`；本頁由 `tools/ci_metrics.py report` 產生，不要手改。耗時＝第一個工作建立到最後一個工作結束（含排隊）；機器時間＝各工作實際執行的時間總和。
 規則與背景見 main 的 `docs/develop/ci.html`。
@@ -10,7 +10,7 @@
 | 流程 | 次數 | 通過 | 耗時中位數 | 耗時 P90 | 最長排隊中位數 | 機器時間（Linux／Windows／macOS） |
 |---|---|---|---|---|---|---|
 | CI | 45（12） | 31（11） | 5.1 分（5.3 分） | 9.1 分（10.4 分） | 0.1 分（0.1 分） | 368／56／0 分（114／6／0 分） |
-| 桌面端建置 | 33（10） | 31（10） | 0.2 分（0.2 分） | 5.8 分（6.4 分） | 0.1 分（0.1 分） | 5／35／27 分（1／11／23 分） |
+| 桌面端建置 | 35（10） | 32（10） | 0.2 分（0.2 分） | 6.0 分（6.4 分） | 0.1 分（0.1 分） | 5／41／27 分（1／11／23 分） |
 | 伺服器分發包 | 41（10） | 39（9） | 0.2 分（0.2 分） | 2.8 分（2.7 分） | 0.1 分（0.1 分） | 82／0／0 分（16／0／0 分） |
 | 一鍵安裝腳本 | 40（15） | 37（15） | 0.2 分（0.3 分） | 32.7 分（34.8 分） | 0.1 分（0.1 分） | 227／300／303 分（230／302／294 分） |
 | 每晚完整測試 | 11（9） | 8（9） | 72.8 分（75.7 分） | 78.1 分（82.4 分） | 0.1 分（0.1 分） | 608／536／530 分（592／546／698 分） |
@@ -20,7 +20,7 @@
 
 | 日期 | 運行次數 | Linux | Windows | macOS | 合計 |
 |---|---|---|---|---|---|
-| 2026-11-30 | 4 | 6 | 0 | 0 | 6 |
+| 2026-11-30 | 6 | 6 | 6 | 0 | 12 |
 | 2026-11-28 | 31 | 180 | 142 | 131 | 453 |
 | 2026-11-27 | 96 | 428 | 186 | 251 | 865 |
 | 2026-11-26 | 23 | 192 | 159 | 139 | 490 |
@@ -262,10 +262,12 @@
 
 | 開始（洛杉磯） | 流程 | 觸發 | 分支 | 結果 | 耗時 | 最長排隊 | 運行 |
 |---|---|---|---|---|---|---|---|
+| 11-30 16:21 | 桌面端建置 | PR | claude/project-thread-qw5dcs | success | 6.0 分 | 0.1 分 | [#46397669701 第 2 次](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46397669701/attempts/2) |
 | 11-30 16:21 | 一鍵安裝腳本 | PR | claude/project-thread-qw5dcs | success | 0.2 分 | 0.0 分 | [#46397669720 第 2 次](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46397669720/attempts/2) |
 | 11-30 16:21 | 伺服器分發包 | PR | claude/project-thread-qw5dcs | success | 3.1 分 | 0.1 分 | [#46397669864 第 2 次](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46397669864/attempts/2) |
 | 11-30 02:11 | 一鍵安裝腳本 | PR | claude/project-thread-qw5dcs | failure | 0.0 分 | 0.0 分 | [#46397669720](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46397669720/attempts/1) |
 | 11-30 02:11 | 伺服器分發包 | PR | claude/project-thread-qw5dcs | failure | 0.0 分 | 0.0 分 | [#46397669864](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46397669864/attempts/1) |
+| 11-30 02:11 | 桌面端建置 | PR | claude/project-thread-qw5dcs | failure | 0.0 分 | 0.0 分 | [#46397669701](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46397669701/attempts/1) |
 | 11-28 20:37 | 桌面端建置 | PR | claude/project-thread-opq37t | success | 0.2 分 | 0.1 分 | [#46225634489](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46225634489/attempts/1) |
 | 11-28 20:37 | 一鍵安裝腳本 | PR | claude/project-thread-opq37t | success | 0.3 分 | 0.1 分 | [#46225634441](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46225634441/attempts/1) |
 | 11-28 20:37 | CI | PR | claude/project-thread-opq37t | success | 2.9 分 | 0.1 分 | [#46225634435](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46225634435/attempts/1) |
@@ -300,6 +302,4 @@
 | 11-27 20:35 | CI | PR | chore/server-upgrade-0.11.0 | success | 5.3 分 | 0.1 分 | [#46108270832](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46108270832/attempts/1) |
 | 11-27 20:35 | 一鍵安裝腳本 | PR | chore/server-upgrade-0.11.0 | success | 0.2 分 | 0.0 分 | [#46108270775](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46108270775/attempts/1) |
 | 11-27 20:35 | 桌面端建置 | PR | chore/server-upgrade-0.11.0 | success | 0.1 分 | 0.0 分 | [#46108232753](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46108232753/attempts/1) |
-| 11-27 20:35 | 一鍵安裝腳本 | PR | chore/server-upgrade-0.11.0 | success | 0.2 分 | 0.0 分 | [#46108232732](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46108232732/attempts/1) |
-| 11-27 20:35 | CI | PR | chore/server-upgrade-0.11.0 | cancelled | 0.7 分 | 0.1 分 | [#46108232712](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46108232712/attempts/1) |
 
