@@ -12,10 +12,13 @@ from rpa_core.dsl.sources import scenario_digest
 from rpa_core.dsl.yaml_loader import load_yaml
 from rpa_core.i18n import use_locale
 from rpa_core.pack import (
+    FOLDERS_FILE,
     PACK_FILE,
     CompositeManifest,
     CompositeRevisionInfo,
     CompositeVerification,
+    FolderDefinition,
+    FoldersManifest,
     PackManifest,
     PublishedRef,
     RevisionInfo,
@@ -30,9 +33,12 @@ from rpa_core.pack import (
     composite_digest,
     dump_model,
     is_sensitive,
+    read_folders,
     read_pack,
     requirement_problems,
+    resolve_folders,
     workflow_text,
+    write_folders,
     write_model,
 )
 from rpa_core.workflow import Workflow
@@ -562,3 +568,101 @@ def test_revision_attachments(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
     (target / "訂單.xlsx").write_bytes(b"y")
     assert "pack.attachment_bad_name" in codes(folder)
     assert read_pack(folder).scenes["ba-001"].revisions[2].problem == "pack.attachment_invalid"
+
+
+# ---------------------------------------------------------------- 文件夾（2026-11-30）
+
+
+def test_folders_group_scenes_and_only_warn(tmp_path: Path) -> None:
+    folder = make_pack(tmp_path)
+    write_model(folder / "scenes" / "ba-002" / "scene.yaml", SceneManifest(id="ba-002"))
+    add_revision(folder, "ba-002", 1, DEMO / "ba-002.yaml")
+    (folder / FOLDERS_FILE).write_text(
+        """folders:
+  - id: f-reports
+    name: 月報
+    scenes: [ba-001, not-pulled-yet]
+  - id: f-login
+    name: 登入檢查
+    scenes: [ba-001, ba-002]
+  - id: f-reports
+    name: 重複的代號
+    scenes: []
+  - id: f-other
+    name: 月報
+""",
+        encoding="utf-8",
+    )
+
+    pack = read_pack(folder, expected_id="testsite")
+
+    assert pack.ok, pack.issues  # 文件夾的問題都只是提醒
+    layout = pack.folders
+    assert [item.id for item in layout.folders] == ["f-reports", "f-login", "f-other"]
+    assert layout.folder_of == {"ba-001": "f-reports", "ba-002": "f-login"}
+    assert [item.scenes for item in layout.folders] == [["ba-001"], ["ba-002"], []]
+    warnings = {issue.code for issue in pack.issues if issue.severity == "warning"}
+    assert warnings == {
+        "pack.folder_unknown_scene",
+        "pack.folder_scene_twice",
+        "pack.folder_duplicate_id",
+        "pack.folder_duplicate_name",
+    }
+    assert all(issue.path == FOLDERS_FILE for issue in pack.issues)
+    # 寫入時讀原始內容：還沒拉取的場景照樣保留
+    manifest, issues = read_folders(folder)
+    assert issues == []
+    assert manifest is not None
+    assert manifest.folders[0].scenes == ["ba-001", "not-pulled-yet"]
+
+
+def test_broken_folders_file_shows_every_scene_at_the_root(tmp_path: Path) -> None:
+    folder = make_pack(tmp_path)
+    (folder / FOLDERS_FILE).write_text(
+        "folders:\n  - id: Not A Slug\n    name: x\n", encoding="utf-8"
+    )
+
+    pack = read_pack(folder)
+
+    assert pack.ok
+    assert pack.folders.folders == ()
+    assert pack.folders.folder_of == {}
+    assert "pack.folders_ignored" in [issue.code for issue in pack.issues]
+    assert {issue.severity for issue in pack.issues} == {"warning"}
+    manifest, issues = read_folders(folder)
+    assert manifest is None
+    assert issues
+    # 沒有這個檔案＝沒有文件夾
+    (folder / FOLDERS_FILE).unlink()
+    assert read_folders(folder) == (FoldersManifest(), [])
+    assert read_pack(folder).folders.folders == ()
+
+
+def test_write_folders_is_stable_and_removes_an_empty_file(tmp_path: Path) -> None:
+    folder = tmp_path / "pack"
+    folder.mkdir()
+    manifest = FoldersManifest(
+        folders=[
+            FolderDefinition(id="f-b", name="beta", scenes=["s-2", "s-1", "s-2"]),
+            FolderDefinition(id="f-a", name="Alpha", scenes=[]),
+        ]
+    )
+
+    write_folders(folder, manifest)
+
+    text = (folder / FOLDERS_FILE).read_text(encoding="utf-8")
+    assert text.index("Alpha") < text.index("beta")  # 依名稱排序（不分大小寫）
+    saved, _ = read_folders(folder)
+    assert saved is not None
+    assert [item.scenes for item in saved.folders] == [[], ["s-1", "s-2"]]
+    write_folders(folder, FoldersManifest())
+    assert not (folder / FOLDERS_FILE).exists()
+
+
+def test_resolve_folders_hides_unknown_scenes() -> None:
+    manifest = FoldersManifest(folders=[FolderDefinition(id="f-a", name="A", scenes=["a", "gone"])])
+
+    layout = resolve_folders(manifest, {"a", "b"})
+
+    assert layout.folder_of == {"a": "f-a"}
+    assert layout.problems == (("folder_unknown_scene", {"folder": "A", "scene": "gone"}),)

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="translation-source" content="sha256:9af81c865c512b4b">
+<meta name="translation-source" content="sha256:c6192202c99105a4">
 <title>ADR 0015 · Browser RPA Engineering Docs</title>
 <link rel="stylesheet" href="../../design-system/assets/portal.css">
 <link rel="stylesheet" href="../../assets/docs.css">
@@ -23,7 +23,7 @@
   <div class="stack">
     <section class="panel panel-body">
       <dl class="spec-list">
-        <dt>Date</dt><dd class="mono">2026-10-19 (proposed, #40); 2026-10-19 (D1–D11 confirmed by the user); 2026-10-20 (M11 PRs 1–3 merged)</dd>
+        <dt>Date</dt><dd class="mono">2026-10-19 (proposed, #40); 2026-10-19 (D1–D11 confirmed by the user); 2026-10-20 (M11 PRs 1–3 merged); 2026-11-30 (scenario folders, <code>folders.yaml</code>, added)</dd>
         <dt>Scope</dt><dd>rpa-core (<code>rpa_core.pack</code> folder format and checks), rpa-cli (<code>rpa pack check</code>), rpa-server (<code>packs.py</code> loading and records, <code>gitsync.py</code>, migrations 0010–0012, the domain and composite scenario pages); the data folder layout (<code>domains/</code>, <code>git/</code>, <code>work/</code>, <code>workflow-runs/</code>, <code>backups/</code>)</dd>
         <dt>Related</dt><dd><a href="0001-dsl-as-source-of-truth.html">ADR 0001</a> (the DSL is the single source of truth); <a href="0008-sqlite-and-postgresql.html">ADR 0008</a> (database); <a href="0009-scenario-contract.html">ADR 0009</a> (what was validated is what gets published); <a href="0012-remote-workers.html">ADR 0012</a>, <a href="0014-desktop-apps.html">ADR 0014</a> (workers and recorders get their files with each task); design and decisions in the task record <code>handoff/tasks/20261019-data-storage.html</code></dd>
       </dl>
@@ -41,7 +41,7 @@
         <div class="panel-header"><h2>Decision</h2></div>
         <div class="panel-body">
           <ul class="points">
-            <li><strong>Domain folders.</strong> <code>domains/&lt;domain&gt;/</code> holds <code>pack.yaml</code> (name, description, the domains it depends on and where to get them), <code>scenes/</code>, <code>roles/</code> and <code>composites/</code>. Scenarios and composite scenarios follow the same rules: a manifest, immutable revision directories, revision files (hashes) and validation records. The format is in <code>rpa_core.pack</code>; <code>rpa pack check</code> checks a folder without the Portal.</li>
+            <li><strong>Domain folders.</strong> <code>domains/&lt;domain&gt;/</code> holds <code>pack.yaml</code> (name, description, the domains it depends on and where to get them), <code>scenes/</code>, <code>roles/</code> and <code>composites/</code>, plus an optional <code>folders.yaml</code> (folders on the Scenarios page, which only affect what the page shows; 2026-11-30). Scenarios and composite scenarios follow the same rules: a manifest, immutable revision directories, revision files (hashes) and validation records. The format is in <code>rpa_core.pack</code>; <code>rpa pack check</code> checks a folder without the Portal.</li>
             <li><strong>The database is an index.</strong> It is rebuilt from the folder on start, after a pull and on Reload; only per-server settings live only in the database (URL overrides, order, sources, sync state).</li>
             <li><strong>Validation and publication records go into the folder (D3).</strong> Each validation writes a record (who, which server, which worker, result, hash; for composite scenarios also the scenario revision each node ran), and publication is written to <code>scene.yaml</code>/<code>composite.yaml</code>. The publishing gate is “the folder has a passed record with a matching hash”, whichever server validated it.</li>
             <li><strong>Run records stay out of the folder (D4).</strong> Reports and screenshots stay in the server's <code>runs/</code> and <code>workflow-runs/</code>, with a <code>run.json</code> for later review.</li>

@@ -1,11 +1,74 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
-{% block crumb %}{{ domain.name }}{% endblock %}
-{% block description %}{{ domain.description or "" }}{% endblock %}
+{#- 領域頁＝場景管理（2026-11-30 加上文件夾）：根目錄列文件夾與沒分組的場景，文件夾頁列裡面的場景。
+    兩種視圖（圖標＝卡片網格、列表＝表格）與整個領域的場景都渲染在頁面上，不在目前位置的先隱藏；
+    切換視圖、搜尋整個領域、列表裡展開文件夾由 portal.js 的 bindFolders 處理，不必再向伺服器要資料。
+    文件夾的整理（新增、改名、刪除、拖放、移到…）只給能編輯這個領域的帳號（can_edit）。 -#}
+{% set folder = folder | default(none) %}
+{% set folders = folders | default([]) %}
+{% set view = view | default("icons") %}
+{% set can_edit = can_edit | default(false) %}
+{% set folder_names = {} %}{% for tile in folders %}{% set _ = folder_names.update({tile.folder.id: tile.folder.name}) %}{% endfor %}
+{% set here_cards = cards | selectattr("scene.folder_id", "equalto", folder.id if folder else none) | list %}
+{% set base_url = "/domains/" ~ domain.id %}
+
+{% macro folder_icon(cls="folder-icon") -%}
+<svg class="{{ cls }}" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 6.5a2 2 0 0 1 2-2h4.6l2 2h8.4a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2z" fill="#7db7ef"/><path d="M2.5 9h19v8.5a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2z" fill="#a9d0f7"/></svg>
+{%- endmacro %}
+
+{% macro where(scene) -%}
+<span class="scene-where" title="{{ t('folders.where_title') }}">{% if scene.folder_id %}{{ folder_icon() }}{{ folder_names.get(scene.folder_id, scene.folder_id) }}{% else %}{{ t("folders.root") }}{% endif %}</span>
+{%- endmacro %}
+
+{% macro summary(tile) -%}
+<span class="folder-summary">
+{%- if tile.passed %}{{ m.badge("passed", t("folders.summary_passed", count=tile.passed)) }}{% endif -%}
+{%- if tile.failed %}{{ m.badge("failed", t("folders.summary_failed", count=tile.failed)) }}{% endif -%}
+{%- if tile.needs_login %}{{ m.badge("needs_login", t("folders.summary_needs_login", count=tile.needs_login)) }}{% endif -%}
+{%- if tile.unpublished %}{{ m.badge("draft", t("folders.summary_unpublished", count=tile.unpublished)) }}{% endif -%}
+{%- if not tile.cards %}{{ m.badge("none", t("folders.summary_empty")) }}{% endif -%}
+</span>
+{%- endmacro %}
+
+{% macro search_text(scene) -%}
+{{ [scene.name, scene.id, scene.category or "", scene.description or "", folder_names.get(scene.folder_id, "") if scene.folder_id else ""] | join(" ") | lower }}
+{%- endmacro %}
+
+{% macro scene_row(card, order, child, shown) -%}
+{% set scene = card.scene %}{% set last = card.last_run %}
+<tr class="scene-row{% if child %} child-row{% endif %}" data-item="scene" data-id="{{ scene.id }}" data-folder="{{ scene.folder_id or '' }}" data-order="{{ order }}" data-name="{{ scene.name }}" data-category="{{ scene.category or '' }}" data-status="{{ last.status if last else '' }}" data-last="{{ iso(last.created_at) if last else '' }}" data-search="{{ search_text(scene) }}"{% if can_edit %} draggable="true" tabindex="0"{% endif %}{% if not shown %} hidden{% endif %}>
+  {% if can_edit %}<td class="col-check"><input type="checkbox" data-check aria-label="{{ t('folders.select', name=scene.name) }}"></td>{% endif %}
+  <td><div class="row-name">{% if card.display_kind %}{{ m.scene_type(card.display_kind) }}{% endif %}<a href="/scenes/{{ scene.id }}">{{ scene.name }}</a>{{ where(scene) }}</div></td>
+  <td class="numeric hide-narrow">{{ order }}</td>
+  <td class="hide-narrow"><span class="tag">{{ scene.id }}</span></td>
+  <td class="hide-narrow">{{ scene.category or "—" }}</td>
+  <td>{% if last %}<a href="/runs/{{ last.id }}" class="status-link">{{ m.run_badge(last.status) }}</a>{% else %}{{ m.badge("none", t("card.status_none")) }}{% endif %}</td>
+  <td class="hide-narrow">{% if last %}{{ m.time(last.created_at) }}{% else %}—{% endif %}</td>
+  <td class="hide-narrow">{% if scene.published %}v{{ scene.published_number }}{% else %}<span class="muted">{{ t("card.not_published") }}</span>{% endif %}</td>
+  <td class="row-actions">
+    {% if scene.kind == "dsl" %}
+    {% if here_display %}<a class="button" href="/scenes/{{ scene.id }}/debug" title="{{ t('card.step_debug_title') }}" data-action="debug">{{ t("card.debug") }}</a>{% else %}{{ m.no_display(t("card.debug")) }}{% endif %}
+    {% else %}
+    <a class="button" href="/scenes/{{ scene.id }}/run?purpose=validation" title="{{ t('card.debug_title', number=scene.latest_number) }}" data-action="debug">{{ t("card.debug") }}</a>
+    {% endif %}
+    {% if scene.published %}<a class="button primary" href="/scenes/{{ scene.id }}/run?purpose=execution" data-action="run">{{ t("card.run") }}</a>{% endif %}
+  </td>
+</tr>
+{%- endmacro %}
+
+{% block crumb %}{% if folder %}<a href="{{ base_url }}" data-drop-root title="{{ t('folders.drop_root') if can_edit else domain.name }}">{{ domain.name }}</a> › <span class="crumb-folder">{{ folder_icon() }}{{ folder.name }}</span>{% elif can_edit %}<a href="{{ base_url }}" data-drop-root title="{{ t('folders.drop_root') }}">{{ domain.name }}</a>{% else %}{{ domain.name }}{% endif %}{% endblock %}
+{# 文件夾頁的場景數在工具列，不重複放在標題下 #}
+{% block description %}{% if not folder %}{{ domain.description or "" }}{% endif %}{% endblock %}
 {% block actions %}
-<span class="muted count">{{ t("domain.count", count=cards | length) }}</span>
+<span class="muted count" id="scene-count">{% if folder %}{{ t("domain.count", count=here_cards | length) }}{% else %}{{ t("domain.count", count=cards | length) }}{% if folders %} · {{ t("folders.count", count=folders | length) }}{% endif %}{% endif %}</span>
+<label class="scene-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="scene-search" placeholder="{{ t('folders.search') }}" aria-label="{{ t('folders.search') }}" autocomplete="off"></label>
+<div class="segmented view-switch" role="group" aria-label="{{ t('folders.view') }}">
+  <button type="button" data-view="icons" class="{% if view == 'icons' %}active{% endif %}" aria-pressed="{{ 'true' if view == 'icons' else 'false' }}" title="{{ t('folders.view_icons') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>{{ t("folders.view_icons") }}</span></button>
+  <button type="button" data-view="list" class="{% if view == 'list' %}active{% endif %}" aria-pressed="{{ 'true' if view == 'list' else 'false' }}" title="{{ t('folders.view_list') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span>{{ t("folders.view_list") }}</span></button>
+</div>
+{% if can_edit and not folder %}<button class="button" type="button" data-action="new-folder">{{ t("folders.new") }}</button>{% endif %}
 {% if can_import %}<button class="button" data-action="import" data-domain="{{ domain.id }}">{{ t("scenes.import") }}</button>{% endif %}
-<button class="button" data-action="new-scene" data-domain="{{ domain.id }}">{{ t("scenes.new") }}</button>
+<button class="button" data-action="new-scene" data-domain="{{ domain.id }}"{% if folder %} data-folder="{{ folder.id }}"{% endif %}>{{ t("scenes.new") }}</button>
 <button class="button" data-action="reload-domain" data-domain="{{ domain.id }}" title="{{ t('domain.reload_title') }}">{{ t("domain.reload") }}</button>
 <a class="button" href="/domains/{{ domain.id }}/sync" title="{{ t('domain.sync_title') }}">{% if sync.source %}{{ m.badge(sync.state, t("sync.state_" + sync.state)) }}{% else %}{{ t("domain.sync") }}{% endif %}</a>
 {% if menu_shown("admin") %}<a class="button" href="/domains">{{ t("domain.manage") }} {{ m.arrow() }}</a>{% endif %}
@@ -19,17 +82,36 @@
   </ul>
 </details>
 {% endif %}
-{% if cards %}
-<div class="card-grid scene-grid" id="cards">
+<section class="scene-browser" id="scene-browser" data-domain="{{ domain.id }}" data-folder="{{ folder.id if folder else '' }}" data-view="{{ view }}"{% if can_edit %} data-editable{% endif %}>
+<div class="selection-bar" id="selection-bar" role="toolbar" hidden></div>
+<div class="card-grid scene-grid" id="cards"{% if view != "icons" %} hidden{% endif %}>
+  {% if not folder %}
+  {% for tile in folders %}
+  {% set item = tile.folder %}
+  <article class="panel panel-body folder-card" data-item="folder" data-id="{{ item.id }}" data-name="{{ item.name }}" data-count="{{ tile.cards | length }}"{% if can_edit %} tabindex="0"{% endif %}>
+    <div class="scene-card-corners"><span class="scene-type folder">{{ folder_icon() }}{{ t("folders.kind") }}</span>{% if can_edit %}<button class="icon-btn more-btn" type="button" data-more aria-label="{{ t('folders.more') }}" title="{{ t('folders.more') }}">⋯</button>{% endif %}</div>
+    <a class="folder-art" href="{{ base_url }}/folders/{{ item.id }}" tabindex="-1" aria-hidden="true">
+      <svg viewBox="0 0 150 112" aria-hidden="true"><path d="M8 22a7 7 0 0 1 7-7h36l9 9h75a7 7 0 0 1 7 7v66a7 7 0 0 1-7 7H15a7 7 0 0 1-7-7z" fill="#7db7ef"/><path d="M8 34h134v63a7 7 0 0 1-7 7H15a7 7 0 0 1-7-7z" fill="#a9d0f7"/></svg>
+      <span class="folder-thumbs">{% for preview in tile.previews %}{% if preview.screenshot_run %}<img src="/runs/{{ preview.screenshot_run }}/files/screenshot.png" alt="" loading="lazy">{% else %}<i></i>{% endif %}{% endfor %}</span>
+    </a>
+    <div class="folder-meta">
+      <div class="folder-title"><h2><a href="{{ base_url }}/folders/{{ item.id }}" data-folder-name>{{ item.name }}</a></h2><span class="muted">{{ t("folders.scene_count", count=tile.cards | length) }}</span></div>
+      {{ summary(tile) }}
+    </div>
+  </article>
+  {% endfor %}
+  {% endif %}
   {% for card in cards %}
   {% set scene = card.scene %}
   {% set last = card.last_run %}
-  <article class="panel panel-body scene-card" data-scene="{{ scene.id }}">
-    <div class="scene-card-corners"><span class="scene-ordinal" title="{{ t('card.creation_order') }}">{{ loop.index }}</span>{% if card.display_kind %}{{ m.scene_type(card.display_kind) }}{% endif %}</div>
+  {% set shown = (scene.folder_id == folder.id) if folder else not scene.folder_id %}
+  <article class="panel panel-body scene-card" data-scene="{{ scene.id }}" data-item="scene" data-id="{{ scene.id }}" data-folder="{{ scene.folder_id or '' }}" data-search="{{ search_text(scene) }}"{% if can_edit %} draggable="true" tabindex="0"{% endif %}{% if not shown %} hidden{% endif %}>
+    <div class="scene-card-corners"><span class="scene-ordinal" title="{{ t('card.creation_order') }}">{{ loop.index }}</span><span class="corner-end">{% if card.display_kind %}{{ m.scene_type(card.display_kind) }}{% endif %}{% if can_edit %}<button class="icon-btn more-btn" type="button" data-more aria-label="{{ t('folders.more') }}" title="{{ t('folders.more') }}">⋯</button>{% endif %}</span></div>
     <div class="scene-card-head">
       <h2><a href="/scenes/{{ scene.id }}">{{ scene.name }}</a></h2>
       <span class="chip" data-tag title="{{ t('card.tag_title') }}">{{ scene.category or t("card.tag_" + scene.kind) }}</span>
     </div>
+    {{ where(scene) }}
     <div class="scene-card-body">
       {% if card.screenshot_run %}
       <a class="shot" href="/runs/{{ card.screenshot_run }}" title="{{ t('card.screenshot_title') }}"><img src="/runs/{{ card.screenshot_run }}/files/screenshot.png" alt="{{ t('card.screenshot_alt', name=scene.name) }}" loading="lazy"></a>
@@ -64,9 +146,53 @@
   </article>
   {% endfor %}
 </div>
-{% else %}
-<div class="panel empty">{{ t("domain.empty") }}</div>
+{% if view == "list" or cards or folders %}
+<div class="panel scene-list" id="scene-list"{% if view != "list" %} hidden{% endif %}>
+  <div class="table-scroll"><table class="scene-table">
+    <thead><tr>
+      {% if can_edit %}<th class="col-check"><span class="visually-hidden">{{ t("folders.col_name") }}</span></th>{% endif %}
+      <th><button type="button" class="sort-btn" data-sort="name">{{ t("folders.col_name") }}</button></th>
+      <th class="numeric hide-narrow"><button type="button" class="sort-btn" data-sort="order">{{ t("folders.col_order") }}</button></th>
+      <th class="hide-narrow">{{ t("folders.col_id") }}</th>
+      <th class="hide-narrow"><button type="button" class="sort-btn" data-sort="category">{{ t("folders.col_category") }}</button></th>
+      <th><button type="button" class="sort-btn" data-sort="status">{{ t("folders.col_status") }}</button></th>
+      <th class="hide-narrow"><button type="button" class="sort-btn" data-sort="last">{{ t("folders.col_last") }}</button></th>
+      <th class="hide-narrow">{{ t("folders.col_published") }}</th>
+      <th>{{ t("folders.col_actions") }}</th>
+    </tr></thead>
+    <tbody>
+    {% set ordinals = {} %}{% for card in cards %}{% set _ = ordinals.update({card.scene.id: loop.index}) %}{% endfor %}
+    {% if not folder %}
+    {% for tile in folders %}
+    {% set item = tile.folder %}
+      <tr class="folder-row" data-item="folder" data-id="{{ item.id }}" data-name="{{ item.name }}" data-count="{{ tile.cards | length }}"{% if can_edit %} tabindex="0"{% endif %}>
+        {% if can_edit %}<td class="col-check"><input type="checkbox" data-check aria-label="{{ t('folders.select', name=item.name) }}"></td>{% endif %}
+        <td><div class="row-name"><button class="row-toggle" type="button" data-toggle aria-expanded="false" aria-label="{{ t('folders.toggle') }}" title="{{ t('folders.toggle') }}"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1.5 7 5 3 8.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>{{ folder_icon() }}<a href="{{ base_url }}/folders/{{ item.id }}" data-folder-name>{{ item.name }}</a></div></td>
+        <td class="numeric hide-narrow">—</td>
+        <td class="hide-narrow muted">{{ t("folders.scene_count", count=tile.cards | length) }}</td>
+        <td class="hide-narrow">—</td>
+        <td>{{ summary(tile) }}</td>
+        <td class="hide-narrow">—</td>
+        <td class="hide-narrow">—</td>
+        <td class="row-actions">{% if can_edit %}<button class="icon-btn more-btn" type="button" data-more aria-label="{{ t('folders.more') }}" title="{{ t('folders.more') }}">⋯</button>{% endif %}</td>
+      </tr>
+      {% for card in tile.cards %}{{ scene_row(card, ordinals[card.scene.id], true, false) }}{% endfor %}
+    {% endfor %}
+    {% for card in cards if not card.scene.folder_id %}{{ scene_row(card, ordinals[card.scene.id], false, true) }}{% endfor %}
+    {% else %}
+    {% for card in cards %}{{ scene_row(card, ordinals[card.scene.id], false, card.scene.folder_id == folder.id) }}{% endfor %}
+    {% endif %}
+    </tbody>
+  </table></div>
+</div>
 {% endif %}
+{% if folder %}
+<div class="panel empty" id="browser-empty"{% if here_cards %} hidden{% endif %}>{{ t("folders.empty") if can_edit else t("folders.empty_readonly") }}</div>
+{% else %}
+<div class="panel empty" id="browser-empty"{% if cards or folders %} hidden{% endif %}>{{ t("domain.empty") }}</div>
+{% endif %}
+<div class="panel empty" id="browser-no-match" hidden>{{ t("folders.no_match") }}</div>
+</section>
 {% set members = members | default([]) %}{% set member_roles = member_roles | default([]) %}{% set can_manage = can_manage | default(false) %}
 <section class="panel" id="members" data-domain="{{ domain.id }}">
   <div class="panel-header"><h2>{{ t("members.title") }}<span class="count">{{ members | length }}</span></h2><span class="muted">{{ t("members.hint") }}</span></div>
@@ -100,4 +226,7 @@
   <label>{{ t("scenes.new_category") }}<input name="category" maxlength="100"></label>
   <p class="form-error" role="alert"></p>
 </template>
+<template id="folder-icon">{{ folder_icon() }}</template>
+{% set folder_data = [] %}{% for tile in folders %}{% set _ = folder_data.append({"id": tile.folder.id, "name": tile.folder.name, "count": tile.cards | length}) %}{% endfor %}
+<script type="application/json" id="folder-data">{{ folder_data | tojson }}</script>
 {% endblock %}

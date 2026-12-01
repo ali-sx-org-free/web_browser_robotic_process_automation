@@ -113,7 +113,7 @@ fieldset.choice.inline{display:flex;flex-wrap:wrap;gap:4px 20px}
 .run-layout{align-items:start}
 .screenshot.fit{width:100%;max-height:560px;object-fit:cover;object-position:top}
 /* 場景頁的執行設定：一列 */
-.settings-domain{flex:0 1 260px!important}
+.settings-domain,.settings-folder{flex:0 1 260px!important}
 .settings-url{flex:2 1 320px!important}
 /* 入參、出參兩張表並排：一樣寬（出參的取值比較長） */
 .two-col.spec-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -676,3 +676,90 @@ details.creport-node.anchor-hit{animation:anchor-hit 1.6s ease-out}
 .auth-language a[aria-current]{font-weight:650;text-decoration:none;color:inherit}
 .user-menu{display:inline-flex;align-items:center;gap:6px;font-size:12px}
 .user-menu form{display:inline}
+/* 場景管理的文件夾（2026-11-30）：工具列的搜尋與視圖切換、文件夾卡片、列表視圖、選取、拖放、右鍵選單。
+   領域頁的兩種視圖都在頁面上，portal.js 的 bindFolders 依目前的位置、搜尋與排序顯示其中一部分 */
+.scene-search{display:inline-flex;align-items:center;gap:6px;border:1px solid #dfe6ef;background:#fff;border-radius:6px;padding:0 9px;min-height:30px}
+.scene-search svg{width:14px;height:14px;color:var(--muted);flex:none}
+.scene-search input{border:0;min-height:28px;padding:0;width:150px;background:none;font-size:12px}
+.scene-search input:focus{outline:0}
+.scene-search:focus-within{outline:2px solid #87c1fa;outline-offset:1px}
+.view-switch button{display:inline-flex;align-items:center;gap:5px;color:var(--muted)}
+.view-switch svg{width:14px;height:14px;flex:none}
+.crumb-folder{display:inline-flex;align-items:center;gap:4px;vertical-align:middle}
+.crumb-folder .folder-icon{width:13px;height:13px}
+#crumb a[data-drop-root]{border:1px dashed transparent;border-radius:4px;padding:1px 4px;margin:-2px -4px}
+#crumb a.drop-target{border-color:var(--blue);background:var(--active)}
+.folder-icon{width:16px;height:16px;flex:none}
+.scene-type.folder{background:#eaf4ff;color:#2f6aa3}
+.scene-type.folder .folder-icon{width:14px;height:14px}
+.corner-end{display:inline-flex;align-items:center;gap:4px;min-width:0}
+.more-btn{border-color:transparent;background:none;width:26px;height:24px;font-size:14px;letter-spacing:1px}
+.more-btn:hover,.more-btn[aria-expanded=true]{border-color:#dfe6ef}
+.scene-where{display:none;align-items:center;gap:4px;font-size:11px;color:var(--muted);min-width:0}
+.scene-where .folder-icon{width:13px;height:13px}
+.scene-browser.searching .scene-where{display:inline-flex}
+.selection-bar{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;margin-bottom:10px;padding:6px 12px;border:1px solid #cfe3fa;border-radius:8px;background:var(--active);color:var(--blue-strong);font-size:12px}
+.selection-bar strong{font-weight:600}
+.selection-bar .text-btn{font-weight:600;min-height:24px}
+.selection-bar .grow{flex:1}
+/* 文件夾卡片：和場景卡片同樣大小，大的文件夾圖標裡是前 4 個場景的截圖 */
+.folder-card{display:flex;flex-direction:column;gap:10px;justify-content:space-between}
+.folder-art{position:relative;display:block;width:150px;height:112px;margin:4px auto 0}
+.folder-art svg{position:absolute;inset:0;width:100%;height:100%}
+.folder-thumbs{position:absolute;left:30px;top:44px;width:90px;height:52px;display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:24px;gap:4px}
+.folder-thumbs img,.folder-thumbs i{display:block;width:100%;height:100%;border-radius:3px;background:#fff;object-fit:cover;object-position:top left;box-shadow:0 1px 2px #24334a1f}
+.folder-thumbs i{background:linear-gradient(#cfe0f3 0 0) 5px 5px/45% 4px no-repeat,linear-gradient(#e4ecf5 0 0) 5px 12px/70% 3px no-repeat,#fff}
+.folder-meta{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
+.folder-title{display:grid;gap:2px;min-width:0}
+.folder-title h2{margin:0;font-size:15px;line-height:1.4;font-weight:650;overflow-wrap:anywhere}
+.folder-title h2 a{color:#315b89}
+.folder-title .muted{font-size:12px}
+.folder-summary{display:inline-flex;flex-wrap:wrap;gap:4px}
+/* 選取、拖放 */
+[data-item]{position:relative}
+.scene-grid>[data-item]{transition:border-color .12s,box-shadow .12s}
+.scene-grid>.is-selected{border-color:var(--blue);box-shadow:0 0 0 2px #cfe3fa}
+.scene-grid>.drop-target{border-color:var(--blue);border-style:dashed;background:#f5faff}
+.scene-table tr.is-selected td{background:var(--active)}
+.scene-table tr.drop-target td{background:var(--active);box-shadow:inset 0 1px 0 var(--blue),inset 0 -1px 0 var(--blue)}
+.is-dragging{opacity:.45}
+.scene-browser[data-editable] [data-item]{user-select:none}
+.scene-browser[data-editable] [data-item] input,.scene-browser[data-editable] [data-item] .rename-input{user-select:text}
+[data-item]:focus-visible{outline:3px solid #87c1fa;outline-offset:2px}
+.drag-ghost{position:fixed;top:-100px;left:-100px;background:var(--blue-strong);color:#fff;font-size:12px;padding:4px 10px;border-radius:12px;white-space:nowrap}
+.rename-input{width:100%;min-height:26px;padding:1px 6px;font-size:14px;font-weight:650;border-color:var(--blue)}
+/* 列表視圖：文件夾在上面，可以在原地展開；窄螢幕只留名稱、最近結果與操作 */
+.scene-browser{margin-bottom:12px}
+.scene-table td{vertical-align:middle}
+.scene-table .col-check{width:34px;padding-right:0}
+.scene-table .col-check input{min-height:0;margin:0;vertical-align:middle}
+.sort-btn{border:0;background:none;padding:0;font-size:11px;color:inherit;display:inline-flex;align-items:center;gap:3px}
+th[aria-sort] .sort-btn{color:var(--blue-strong);font-weight:600}
+th[aria-sort=ascending] .sort-btn:after{content:"↑"}
+th[aria-sort=descending] .sort-btn:after{content:"↓"}
+.row-name{display:flex;align-items:center;gap:7px;min-width:0}
+.row-name>a{color:var(--ink);font-weight:550;overflow:hidden;text-overflow:ellipsis}
+.row-name .scene-type{padding:1px 4px;font-size:0;gap:0}
+.row-name .scene-type svg{width:14px;height:14px}
+.child-row .row-name{padding-left:26px}
+.scene-browser.searching .child-row .row-name{padding-left:0}
+.row-toggle{width:18px;height:18px;border:0;background:none;padding:0;display:grid;place-items:center;color:var(--muted);flex:none;transition:transform .12s}
+.row-toggle svg{width:10px;height:10px}
+.row-toggle[aria-expanded=true]{transform:rotate(90deg)}
+.row-actions{white-space:nowrap;text-align:right}
+.row-actions .button{min-height:24px;padding:1px 9px}
+.row-actions .disabled-hint .button{min-height:24px;padding:1px 9px}
+/* 右鍵選單、移到…的選項 */
+.context-menu{position:fixed;z-index:60;min-width:190px;padding:4px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 40px #1b35502e}
+.context-menu button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:5px;padding:6px 10px;font-size:12px}
+.context-menu button:hover,.context-menu button:focus{background:var(--active);color:var(--blue-strong);outline:0}
+.context-menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.context-menu .danger{color:var(--danger)}
+.move-options{display:grid;gap:2px;margin:0;padding:0;border:0}
+.move-options label{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;cursor:pointer;font-size:13px}
+.move-options label:hover{background:var(--active)}
+.move-options input{min-height:0;margin:0}
+.move-options svg{width:16px;height:16px;flex:none}
+#toast .toast-action{border:0;background:none;color:#9fd0ff;font-weight:600;font-size:12px;padding:0 0 0 12px}
+@media(max-width:700px){.scene-search input{width:110px}.view-switch span{display:none}.scene-table .hide-narrow{display:none}.scene-table .row-name>a{white-space:normal;min-width:6em}.scene-table td,.scene-table th{padding-left:8px;padding-right:8px}}
+@media(prefers-reduced-motion:reduce){.row-toggle,.scene-grid>[data-item]{transition:none}}

@@ -641,6 +641,8 @@ def js_messages() -> dict[str, str]:
         "js.batch_rerun_started",
         # ADR 0027 的套件管理頁：js.pkg_ 開頭的都放進來
         *(key for key in t.messages(DEFAULT_LOCALE) if key.startswith("js.pkg_")),
+        # 場景管理的文件夾（2026-11-30）：js.folder_ 開頭的都放進來
+        *(key for key in t.messages(DEFAULT_LOCALE) if key.startswith("js.folder_")),
     )
     return {key.removeprefix("js."): page_t(key) for key in keys}  # 透過錄製端時換掉用詞
 

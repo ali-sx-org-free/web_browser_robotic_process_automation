@@ -24,7 +24,7 @@
         <dt>{{ t("sync.url") }}</dt><dd><code>{{ sync.source.url }}</code></dd>
         <dt>{{ t("sync.branch_directory") }}</dt><dd><code>{{ sync.branch or sync.source.branch or t("sync.branch_default") }}</code> · <code>{{ sync.source.directory }}/</code></dd>
         <dt>{{ t("sync.synced_commit") }}</dt><dd>{% if sync.synced_commit %}<code title="{{ sync.synced_commit }}">{{ sync.synced_commit[:12] }}</code>{% if sync.synced_at %} · <time datetime="{{ sync.synced_at }}">{{ sync.synced_at }}</time>{% endif %}{% else %}{{ t("sync.never") }}{% endif %}</dd>
-        <dt>{{ t("sync.local_changes") }}</dt><dd>{{ t("sync.counts", revisions=sync.counts.revisions, verifications=sync.counts.verifications, publications=sync.counts.publications, others=sync.counts.others) }}</dd>
+        <dt>{{ t("sync.local_changes") }}</dt><dd>{{ t("sync.counts", revisions=sync.counts.revisions, verifications=sync.counts.verifications, publications=sync.counts.publications, folders=sync.counts.folders, others=sync.counts.others) }}</dd>
         <dt>{{ t("sync.remote_commits") }}</dt><dd>{{ sync.remote_commits }}{% if sync.checked_at %}<span class="cell-sub">{{ t("sync.checked_at") }} <time datetime="{{ sync.checked_at }}">{{ sync.checked_at }}</time></span>{% endif %}</dd>
       </dl>
       {% if sync.changes %}

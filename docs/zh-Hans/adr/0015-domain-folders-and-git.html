@@ -23,7 +23,7 @@
   <div class="stack">
     <section class="panel panel-body">
       <dl class="spec-list">
-        <dt>日期</dt><dd class="mono">2026-10-19（提议，#40）；2026-10-19（用户确认 D1～D11）；2026-10-20（M11 PR 1～3 合并）</dd>
+        <dt>日期</dt><dd class="mono">2026-10-19（提议，#40）；2026-10-19（用户确认 D1～D11）；2026-10-20（M11 PR 1～3 合并）；2026-11-30（加上场景管理的文件夹 <code>folders.yaml</code>）</dd>
         <dt>影响范围</dt><dd>rpa-core（<code>rpa_core.pack</code> 文件夹格式与校验）、rpa-cli（<code>rpa pack check</code>）、rpa-server（<code>packs.py</code> 加载与记录、<code>gitsync.py</code>、迁移 0010～0012、领域管理与组合场景页）；文件夹的结构（<code>domains/</code>、<code>git/</code>、<code>work/</code>、<code>workflow-runs/</code>、<code>backups/</code>）</dd>
         <dt>相关</dt><dd><a href="0001-dsl-as-source-of-truth.html">ADR 0001</a>（DSL 是唯一真实来源）；<a href="0008-sqlite-and-postgresql.html">ADR 0008</a>（数据库）；<a href="0009-scenario-contract.html">ADR 0009</a>（验证的就是发布的）；<a href="0012-remote-workers.html">ADR 0012</a>、<a href="0014-desktop-apps.html">ADR 0014</a>（worker 与录制端自带文件）；设计与决定见任务记录 <code>handoff/tasks/20261019-data-storage.html</code></dd>
       </dl>
@@ -41,7 +41,7 @@
         <div class="panel-header"><h2>决策</h2></div>
         <div class="panel-body">
           <ul class="points">
-            <li><strong>领域文件夹。</strong><code>domains/&lt;领域&gt;/</code> 有 <code>pack.yaml</code>（名称、说明、依赖的领域与它们的来源）、<code>scenes/</code>、<code>roles/</code>、<code>composites/</code>。场景与组合场景同一套规则：说明档＋不可变的版本目录＋版本说明档（哈希）＋验证记录。格式在 <code>rpa_core.pack</code>，<code>rpa pack check</code> 不开 Portal 也能校验。</li>
+            <li><strong>领域文件夹。</strong><code>domains/&lt;领域&gt;/</code> 有 <code>pack.yaml</code>（名称、说明、依赖的领域与它们的来源）、<code>scenes/</code>、<code>roles/</code>、<code>composites/</code>，以及选用的 <code>folders.yaml</code>（场景管理的文件夹，只影响页面的显示；2026-11-30）。场景与组合场景同一套规则：说明档＋不可变的版本目录＋版本说明档（哈希）＋验证记录。格式在 <code>rpa_core.pack</code>，<code>rpa pack check</code> 不开 Portal 也能校验。</li>
             <li><strong>数据库是索引。</strong>启动、拉取、按「重新加载」时依文件夹重建；只在数据库的是每台自己的设置（网址覆写、排序、数据源、同步状态）。</li>
             <li><strong>验证与发布记录进文件夹（D3）。</strong>每次验证写一份记录（谁、哪台服务器、哪台 worker、结果、哈希；组合场景另记每个节点跑的场景版本），发布写在 <code>scene.yaml</code>／<code>composite.yaml</code>。发布门槛是「文件夹里有一份哈希相符的通过记录」，不管是哪台服务器验证的。</li>
             <li><strong>运行记录不进文件夹（D4）。</strong>报告、截图留在服务器的 <code>runs/</code>、<code>workflow-runs/</code>，另写 <code>run.json</code> 给之后的回看。</li>

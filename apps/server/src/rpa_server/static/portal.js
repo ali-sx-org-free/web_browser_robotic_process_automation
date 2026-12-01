@@ -216,7 +216,7 @@
             const value = name => qs('[name="' + name + '"]', dialog).value.trim();
             const result = await api('POST', '/api/scenes', {
               id: value('id'), name: value('name'), category: value('category') || null,
-              domainId: newButton.dataset.domain || null,
+              domainId: newButton.dataset.domain || null, folderId: newButton.dataset.folder || null,
             });
             if (!result.ok) {
               qs('.form-error', dialog).textContent = errorMessage(result);
@@ -231,16 +231,681 @@
     }
   }
 
+  // ---------------------------------------------------------------- 場景管理的文件夾（2026-11-30）
+
+  // 領域頁的兩種視圖（圖標、列表）都在頁面上：這裡依目前的位置（根目錄或文件夾）、搜尋與列表排序
+  // 顯示其中一部分，並處理選取、拖放、右鍵選單、移到…、新增、改名與刪除文件夾。
+  // 寫入後重新取一次這一頁，換掉場景區（不整頁重新載入，捲動位置不變），再顯示可以「復原」的提示。
+  const SCENE_VIEW_COOKIE = 'rpa_scene_view';
+  const STATUS_ORDER = {failed: 0, timed_out: 0, needs_login: 1, cancelled: 2, queued: 3, running: 3, passed: 4};
+
+  function bindFolders() {
+    const root = qs('#scene-browser');
+    if (!root) return;
+    const domain = root.dataset.domain;
+    const here = root.dataset.folder || null;
+    const editable = 'editable' in root.dataset;
+    const searchBox = qs('#scene-search');
+    const title = qs('#title');
+    const store = {
+      get(key, fallback) {
+        try { const value = localStorage.getItem(key); return value === null ? fallback : JSON.parse(value); } catch { return fallback; }
+      },
+      set(key, value) {
+        try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* 不能儲存時只在這次有效 */ }
+      },
+    };
+    const openKey = 'rpa-folder-open:' + domain;
+    const expanded = new Set(store.get(openKey, []));
+    let sort = store.get('rpa-scene-sort', {key: 'order', dir: 1});
+    let view = root.dataset.view;
+    let selected = new Set();
+    let anchor = null;
+    let query = '';
+    let dragging = [];
+    let menu = null;
+    let undoTimer;
+    const original = {title: title ? title.textContent : '', count: qs('#scene-count') ? qs('#scene-count').innerHTML : ''};
+
+    const folderApi = id => '/api/domains/' + path(domain) + '/folders' + (id ? '/' + path(id) : '');
+    const folderUrl = id => '/domains/' + path(domain) + '/folders/' + path(id);
+    const keyOf = item => item.dataset.item + ':' + item.dataset.id;
+    const currentView = () => qs(view === 'list' ? '#scene-list' : '#cards', root);
+    const visibleItems = () => {
+      const container = currentView();
+      return container ? qsa('[data-item]', container).filter(item => !item.hidden) : [];
+    };
+    const sceneItems = id => qsa('[data-item="scene"][data-id="' + CSS.escape(id) + '"]', root);
+    const folderOf = id => (sceneItems(id)[0] || {dataset: {}}).dataset.folder || null;
+    const folderData = () => {
+      try { return JSON.parse(qs('#folder-data').textContent); } catch { return []; }
+    };
+    const folderName = id => (folderData().find(item => item.id === id) || {name: id}).name;
+    const selectedScenes = () => [...selected].filter(key => key.startsWith('scene:')).map(key => key.slice(6));
+    const matches = item => item.dataset.search.includes(query);
+
+    // ------------------------------------------------ 顯示
+
+    function sortValue(row) {
+      if (sort.key === 'name') return row.dataset.name.toLowerCase();
+      if (sort.key === 'category') return (row.dataset.category || '￿').toLowerCase();
+      if (sort.key === 'status') return STATUS_ORDER[row.dataset.status] ?? 5;
+      if (sort.key === 'last') return row.dataset.last || '';
+      return Number(row.dataset.order);
+    }
+    function compare(a, b) {
+      const x = sortValue(a);
+      const y = sortValue(b);
+      const result = typeof x === 'number' ? x - y : x.localeCompare(y, document.documentElement.lang || undefined);
+      return (result || Number(a.dataset.order) - Number(b.dataset.order)) * sort.dir;
+    }
+
+    function arrangeRows(searching) {
+      const list = qs('#scene-list', root);
+      if (!list) return;
+      const body = qs('tbody', list);
+      const rows = qsa(':scope > tr', body);
+      const folders = rows.filter(row => row.dataset.item === 'folder');
+      const scenes = rows.filter(row => row.dataset.item === 'scene').sort(compare);
+      const order = [];
+      const place = (row, shown, child) => {
+        row.hidden = !shown;
+        row.classList.toggle('child-row', child);
+        order.push(row);
+      };
+      if (searching) {
+        folders.forEach(row => place(row, false, false));
+        scenes.forEach(row => place(row, matches(row), false));
+      } else if (here) {
+        scenes.forEach(row => place(row, row.dataset.folder === here, false));
+      } else {
+        const known = new Set(folders.map(row => row.dataset.id));
+        folders.forEach(row => {
+          const open = expanded.has(row.dataset.id);
+          place(row, true, false);
+          const toggle = qs('[data-toggle]', row);
+          if (toggle) toggle.setAttribute('aria-expanded', String(open));
+          scenes.filter(scene => scene.dataset.folder === row.dataset.id).forEach(scene => place(scene, open, true));
+        });
+        scenes.filter(scene => !scene.dataset.folder).forEach(scene => place(scene, true, false));
+        scenes.filter(scene => scene.dataset.folder && !known.has(scene.dataset.folder)).forEach(scene => place(scene, false, false));
+      }
+      body.append(...order);
+      qsa('[data-sort]', list).forEach(button => {
+        const cell = button.closest('th');
+        if (button.dataset.sort === sort.key) cell.setAttribute('aria-sort', sort.dir > 0 ? 'ascending' : 'descending');
+        else cell.removeAttribute('aria-sort');
+      });
+    }
+
+    function apply() {
+      const searching = query !== '';
+      root.classList.toggle('searching', searching);
+      const grid = qs('#cards', root);
+      const list = qs('#scene-list', root);
+      if (grid) grid.hidden = view !== 'icons';
+      if (list) list.hidden = view !== 'list';
+      qsa('.view-switch [data-view]').forEach(button => {
+        const on = button.dataset.view === view;
+        button.classList.toggle('active', on);
+        button.setAttribute('aria-pressed', String(on));
+      });
+      if (grid) {
+        qsa('[data-item]', grid).forEach(item => {
+          if (item.dataset.item === 'folder') item.hidden = searching;
+          else item.hidden = searching ? !matches(item) : (here ? item.dataset.folder !== here : Boolean(item.dataset.folder));
+        });
+      }
+      arrangeRows(searching);
+      const shown = visibleItems();
+      qs('#browser-no-match', root).hidden = !(searching && shown.length === 0);
+      qs('#browser-empty', root).hidden = searching || shown.length > 0;
+      const count = qs('#scene-count');
+      if (title) title.textContent = searching ? fill(messages.folder_search_title, {query: searchBox.value.trim()}) : original.title;
+      if (count) {
+        if (searching) count.textContent = fill(messages.folder_search_count, {count: shown.filter(item => item.dataset.item === 'scene').length});
+        else count.innerHTML = original.count;
+      }
+      const visible = new Set(shown.map(keyOf));
+      selected = new Set([...selected].filter(key => visible.has(key)));
+      paintSelection();
+    }
+
+    function paintSelection() {
+      qsa('[data-item]', root).forEach(item => {
+        const on = selected.has(keyOf(item));
+        item.classList.toggle('is-selected', on);
+        const box = qs('[data-check]', item);
+        if (box) box.checked = on;
+      });
+      const bar = qs('#selection-bar', root);
+      if (!bar) return;
+      bar.hidden = !editable || selected.size === 0;
+      if (bar.hidden) return;
+      bar.innerHTML = '<strong>' + esc(fill(messages.folder_selected, {count: selected.size})) + '</strong>'
+        + '<button class="text-btn" type="button" data-bar="move">' + esc(messages.folder_move) + '</button>'
+        + '<button class="text-btn" type="button" data-bar="new">' + esc(messages.folder_with_selection) + '</button>'
+        + '<span class="grow"></span>'
+        + '<button class="text-btn" type="button" data-bar="clear">' + esc(messages.folder_clear) + '</button>';
+    }
+
+    // 寫入之後：重新取這一頁，換掉場景區、數量與文件夾清單
+    async function refresh() {
+      let html;
+      try {
+        const response = await fetch(location.href, {headers: {Accept: 'text/html'}});
+        if (!response.ok) throw new Error(String(response.status));
+        html = await response.text();
+      } catch {
+        location.reload();
+        return;
+      }
+      const page = new DOMParser().parseFromString(html, 'text/html');
+      const fresh = page.getElementById('scene-browser');
+      if (!fresh) {
+        location.reload();
+        return;
+      }
+      root.innerHTML = fresh.innerHTML;
+      for (const id of ['scene-count', 'description', 'folder-data']) {
+        const next = page.getElementById(id);
+        const now = document.getElementById(id);
+        if (next && now) now.innerHTML = next.innerHTML;
+      }
+      original.count = qs('#scene-count') ? qs('#scene-count').innerHTML : '';
+      selected = new Set();
+      anchor = null;
+      localizeTimes();
+      apply();
+    }
+
+    function undoToast(text, undo) {
+      clearTimeout(undoTimer);
+      toast(text);
+      if (!undo) return;
+      const box = qs('#toast');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'toast-action';
+      button.textContent = messages.folder_undo;
+      button.addEventListener('click', async () => {
+        box.hidden = true;
+        await undo();
+      }, {once: true});
+      box.append(button);
+      clearTimeout(toastTimer); // shell.js 的計時器：有「復原」時多留幾秒
+      undoTimer = setTimeout(() => { box.hidden = true; }, 6000);
+    }
+
+    // ------------------------------------------------ 寫入
+
+    async function moveScenes(ids, folderId) {
+      const scenes = ids.filter(id => folderOf(id) !== folderId);
+      if (!scenes.length) return;
+      const result = await api('POST', '/api/domains/' + path(domain) + '/scenes/move', {sceneIds: scenes, folderId});
+      if (!result.ok) return toast(errorMessage(result));
+      const previous = result.data.previous || {};
+      await refresh();
+      const text = folderId
+        ? fill(messages.folder_moved, {count: scenes.length, name: folderName(folderId)})
+        : fill(messages.folder_moved_root, {count: scenes.length});
+      undoToast(text, async () => {
+        const groups = new Map();
+        for (const [scene, folder] of Object.entries(previous)) groups.set(folder || '', [...(groups.get(folder || '') || []), scene]);
+        for (const [folder, list] of groups) {
+          const back = await api('POST', '/api/domains/' + path(domain) + '/scenes/move', {sceneIds: list, folderId: folder || null});
+          if (!back.ok) return toast(errorMessage(back));
+        }
+        await refresh();
+        toast(messages.folder_undone);
+      });
+    }
+
+    function nameField(dialog, run) {
+      const input = qs('[name="name"]', dialog);
+      input.addEventListener('keydown', event => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          run();
+        }
+      });
+      input.focus();
+      input.select();
+    }
+
+    function newFolder(scenes) {
+      const used = new Set(folderData().map(item => item.name.toLowerCase()));
+      let name = messages.folder_default_name;
+      for (let number = 2; used.has(name.toLowerCase()); number += 1) name = messages.folder_default_name + ' ' + number;
+      const body = '<label>' + esc(messages.folder_name) + '<input type="text" name="name" required maxlength="100" autocomplete="off" value="' + esc(name) + '"></label>'
+        + (scenes.length ? '<p class="hint">' + esc(fill(messages.folder_new_with, {count: scenes.length})) + '</p>' : '')
+        + '<p class="form-error" role="alert"></p>';
+      const run = async () => {
+        const dialog = qs('#dialog-content');
+        const result = await api('POST', folderApi(null), {name: qs('[name="name"]', dialog).value, sceneIds: scenes});
+        if (!result.ok) {
+          qs('.form-error', dialog).textContent = errorMessage(result);
+          return;
+        }
+        $('#dialog').close();
+        await refresh();
+        toast(fill(messages.folder_created, {name: result.data.name}));
+      };
+      modal(messages.folder_new_title, body, {label: messages.folder_create, run});
+      nameField(qs('#dialog-content'), run);
+    }
+
+    function moveDialog(scenes) {
+      if (!scenes.length) return toast(messages.folder_pick_scenes);
+      const current = new Set(scenes.map(id => folderOf(id) || ''));
+      const icon = qs('#folder-icon') ? qs('#folder-icon').innerHTML : '';
+      const home = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 11 12 4l9 7v9H3z"/></svg>';
+      const options = [['', messages.folder_root, home], ...folderData().map(item => [item.id, item.name, icon])];
+      const first = (options.find(([id]) => !current.has(id)) || options[0])[0];
+      const heading = fill(messages.folder_move_title, {count: scenes.length});
+      const body = '<fieldset class="move-options"><legend class="visually-hidden">' + esc(heading) + '</legend>'
+        + options.map(([id, name, mark]) => '<label><input type="radio" name="to" value="' + esc(id) + '"' + (id === first ? ' checked' : '') + '>' + mark
+          + '<span>' + esc(name) + (current.size === 1 && current.has(id) ? ' <span class="muted">' + esc(messages.folder_current) + '</span>' : '') + '</span></label>').join('')
+        + '</fieldset>';
+      modal(heading, body, {
+        label: messages.folder_move_action,
+        run: async () => {
+          const choice = qs('#dialog-content input[name="to"]:checked');
+          if (!choice) return;
+          $('#dialog').close();
+          await moveScenes(scenes, choice.value || null);
+        },
+      });
+      const checked = qs('#dialog-content input[name="to"]:checked');
+      if (checked) checked.focus();
+    }
+
+    function deleteFolder(item) {
+      const id = item.dataset.id;
+      const name = item.dataset.name;
+      const count = Number(item.dataset.count || 0);
+      const body = count ? fill(messages.folder_delete_body, {count}) : messages.folder_delete_empty;
+      confirmDialog(fill(messages.folder_delete_title, {name}), body, messages.folder_delete_action, async () => {
+        const result = await api('DELETE', folderApi(id));
+        $('#dialog').close();
+        if (!result.ok) return toast(errorMessage(result));
+        expanded.delete(id);
+        store.set(openKey, [...expanded]);
+        const moved = result.data.moved || [];
+        await refresh();
+        undoToast(fill(messages.folder_deleted, {name, count: moved.length}), async () => {
+          const again = await api('POST', folderApi(null), {name, sceneIds: moved});
+          if (!again.ok) return toast(errorMessage(again));
+          await refresh();
+          toast(messages.folder_undone);
+        });
+      });
+    }
+
+    function startRename(item) {
+      closeMenu();
+      const link = qs('[data-folder-name]', item);
+      if (!link || qs('.rename-input', item)) return;
+      const id = item.dataset.id;
+      const old = item.dataset.name;
+      const input = document.createElement('input');
+      input.className = 'rename-input';
+      input.maxLength = 100;
+      input.value = old;
+      input.setAttribute('aria-label', messages.folder_name);
+      link.hidden = true;
+      link.after(input);
+      input.focus();
+      input.select();
+      let done = false;
+      const finish = async save => {
+        if (done) return;
+        done = true;
+        const name = input.value.trim();
+        input.remove();
+        link.hidden = false;
+        if (!save || !name || name === old) {
+          item.focus();
+          return;
+        }
+        const result = await api('PATCH', folderApi(id), {name});
+        if (!result.ok) return toast(errorMessage(result));
+        await refresh();
+        undoToast(fill(messages.folder_renamed, {name: result.data.name}), async () => {
+          const back = await api('PATCH', folderApi(id), {name: old});
+          if (!back.ok) return toast(errorMessage(back));
+          await refresh();
+          toast(messages.folder_undone);
+        });
+      };
+      input.addEventListener('keydown', event => {
+        event.stopPropagation();
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          finish(true);
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          finish(false);
+        }
+      });
+      input.addEventListener('blur', () => finish(true));
+      ['click', 'dblclick', 'contextmenu'].forEach(type => input.addEventListener(type, event => event.stopPropagation()));
+    }
+
+    // ------------------------------------------------ 右鍵選單
+
+    function closeMenu() {
+      if (!menu) return;
+      menu.remove();
+      menu = null;
+      qsa('[data-more][aria-expanded="true"]', root).forEach(button => button.setAttribute('aria-expanded', 'false'));
+    }
+
+    function openMenu(item, x, y, opener) {
+      closeMenu();
+      const key = keyOf(item);
+      if (!selected.has(key)) {
+        selected = new Set([key]);
+        anchor = key;
+        paintSelection();
+      }
+      const folder = item.dataset.item === 'folder';
+      const scenes = selectedScenes();
+      const debug = qs('a[data-action="debug"]', item);
+      const run = qs('a[data-action="run"]', item);
+      const entries = folder
+        ? [['open', messages.folder_open], ['rename', messages.folder_rename], null, ['delete', messages.folder_delete, 'danger']]
+        : [
+          ['open', messages.folder_open],
+          ['move', scenes.length > 1 ? fill(messages.folder_move_title, {count: scenes.length}) : messages.folder_move],
+          ...(scenes.some(id => folderOf(id)) ? [['out', messages.folder_move_out]] : []),
+          ['new', messages.folder_with_selection],
+          ...(debug || run ? [null] : []),
+          ...(debug ? [['debug', messages.folder_debug]] : []),
+          ...(run ? [['run', messages.folder_run]] : []),
+        ];
+      menu = document.createElement('div');
+      menu.className = 'context-menu';
+      menu.setAttribute('role', 'menu');
+      menu.innerHTML = entries.map(entry => entry
+        ? '<button type="button" role="menuitem" data-menu="' + entry[0] + '"' + (entry[2] ? ' class="' + entry[2] + '"' : '') + '>' + esc(entry[1]) + '</button>'
+        : '<hr>').join('');
+      document.body.append(menu);
+      const box = menu.getBoundingClientRect();
+      menu.style.left = Math.max(8, Math.min(x, innerWidth - box.width - 8)) + 'px';
+      menu.style.top = Math.max(8, Math.min(y, innerHeight - box.height - 8)) + 'px';
+      if (opener) opener.setAttribute('aria-expanded', 'true');
+      const back = opener || item;
+      menu.addEventListener('click', event => {
+        const action = event.target.closest('[data-menu]')?.dataset.menu;
+        if (!action) return;
+        closeMenu();
+        if (action === 'open') location.href = folder ? folderUrl(item.dataset.id) : '/scenes/' + path(item.dataset.id);
+        else if (action === 'rename') startRename(item);
+        else if (action === 'delete') deleteFolder(item);
+        else if (action === 'move') moveDialog(scenes);
+        else if (action === 'out') moveScenes(scenes, null);
+        else if (action === 'new') newFolder(scenes);
+        else if (action === 'debug') location.href = debug.href;
+        else if (action === 'run') location.href = run.href;
+      });
+      menu.addEventListener('keydown', event => {
+        const buttons = qsa('button', menu);
+        const index = buttons.indexOf(document.activeElement);
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          const step = event.key === 'ArrowDown' ? 1 : -1;
+          buttons[(index + step + buttons.length) % buttons.length].focus();
+        } else if (event.key === 'Escape' || event.key === 'Tab') {
+          event.preventDefault();
+          closeMenu();
+          back.focus();
+        }
+      });
+      qs('button', menu).focus();
+    }
+
+    // ------------------------------------------------ 事件
+
+    root.addEventListener('click', event => {
+      const target = event.target;
+      const sortButton = target.closest('[data-sort]');
+      if (sortButton) {
+        const key = sortButton.dataset.sort;
+        sort = sort.key === key ? {key, dir: -sort.dir} : {key, dir: 1};
+        store.set('rpa-scene-sort', sort);
+        apply();
+        return;
+      }
+      const toggle = target.closest('[data-toggle]');
+      if (toggle) {
+        const id = toggle.closest('[data-item]').dataset.id;
+        if (expanded.has(id)) expanded.delete(id); else expanded.add(id);
+        store.set(openKey, [...expanded]);
+        apply();
+        return;
+      }
+      const more = target.closest('[data-more]');
+      if (more) {
+        const rect = more.getBoundingClientRect();
+        openMenu(more.closest('[data-item]'), rect.left, rect.bottom + 4, more);
+        return;
+      }
+      if (!editable) return;
+      const item = target.closest('[data-item]');
+      const box = target.closest('[data-check]');
+      if (!item) {
+        if (!target.closest('a,button,input,select,label,summary') && !event.metaKey && !event.ctrlKey && !event.shiftKey && selected.size) {
+          selected = new Set();
+          paintSelection();
+        }
+        return;
+      }
+      if (!box && target.closest('a,button,input,select,label,.disabled-hint')) return; // 連結與按鈕照常
+      const key = keyOf(item);
+      if (event.shiftKey && anchor) {
+        const keys = visibleItems().map(keyOf);
+        const from = keys.indexOf(anchor);
+        const to = keys.indexOf(key);
+        if (from >= 0 && to >= 0) keys.slice(Math.min(from, to), Math.max(from, to) + 1).forEach(each => selected.add(each));
+      } else if (event.metaKey || event.ctrlKey || box) {
+        if (selected.has(key)) selected.delete(key); else selected.add(key);
+        anchor = key;
+      } else {
+        selected = new Set([key]);
+        anchor = key;
+      }
+      paintSelection();
+    });
+
+    root.addEventListener('dblclick', event => {
+      if (event.target.closest('a,button,input,select,label')) return;
+      const item = event.target.closest('[data-item]');
+      if (item) location.href = item.dataset.item === 'folder' ? folderUrl(item.dataset.id) : '/scenes/' + path(item.dataset.id);
+    });
+
+    root.addEventListener('contextmenu', event => {
+      if (!editable || event.target.closest('input')) return; // 要在新分頁打開時用中鍵或 ⌘／Ctrl＋點選
+      const item = event.target.closest('[data-item]');
+      if (!item) return;
+      event.preventDefault();
+      openMenu(item, event.clientX, event.clientY, null);
+    });
+
+    root.addEventListener('keydown', event => {
+      const item = event.target.closest('[data-item]');
+      if (!item || event.target !== item) return;
+      const key = keyOf(item);
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        if (editable && item.dataset.item === 'folder' && selected.size === 1 && selected.has(key)) startRename(item);
+        else location.href = item.dataset.item === 'folder' ? folderUrl(item.dataset.id) : '/scenes/' + path(item.dataset.id);
+      } else if (event.key === 'F2' && editable && item.dataset.item === 'folder') {
+        event.preventDefault();
+        startRename(item);
+      } else if (event.key === ' ' && editable) {
+        event.preventDefault();
+        if (selected.has(key)) selected.delete(key); else selected.add(key);
+        anchor = key;
+        paintSelection();
+      } else if (editable && (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'))) {
+        event.preventDefault();
+        const rect = item.getBoundingClientRect();
+        openMenu(item, rect.left + 16, rect.top + 16, null);
+      }
+    });
+
+    // 拖放：把場景（或選取的多個場景）拖到文件夾，或拖到麵包屑的領域名稱移回根目錄
+    const ghost = document.createElement('div');
+    ghost.className = 'drag-ghost';
+    document.body.append(ghost);
+    const clearDrag = () => {
+      dragging = [];
+      qsa('.is-dragging,.drop-target').forEach(element => element.classList.remove('is-dragging', 'drop-target'));
+    };
+    root.addEventListener('dragstart', event => {
+      const item = editable && event.target.closest ? event.target.closest('[data-item="scene"]') : null;
+      if (!item) return;
+      const key = keyOf(item);
+      if (!selected.has(key)) {
+        selected = new Set([key]);
+        anchor = key;
+        paintSelection();
+      }
+      dragging = selectedScenes();
+      const label = qs('h2 a, .row-name > a', item);
+      ghost.textContent = dragging.length > 1 ? fill(messages.folder_drag_count, {count: dragging.length}) : (label ? label.textContent : item.dataset.id);
+      event.dataTransfer.effectAllowed = 'move';
+      try {
+        event.dataTransfer.clearData();
+        event.dataTransfer.setData('text/plain', dragging.join('\n'));
+        event.dataTransfer.setDragImage(ghost, 12, 12);
+      } catch { /* 舊瀏覽器只是沒有拖動圖像 */ }
+      requestAnimationFrame(() => dragging.forEach(id => sceneItems(id).forEach(element => element.classList.add('is-dragging'))));
+    });
+    root.addEventListener('dragend', clearDrag);
+    const dropFolder = event => (event.target.closest ? event.target.closest('[data-item="folder"]') : null);
+    root.addEventListener('dragover', event => {
+      const target = dragging.length ? dropFolder(event) : null;
+      qsa('.drop-target', root).forEach(element => { if (element !== target) element.classList.remove('drop-target'); });
+      if (!target) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+      target.classList.add('drop-target');
+    });
+    root.addEventListener('dragleave', event => {
+      const target = dropFolder(event);
+      if (target && !target.contains(event.relatedTarget)) target.classList.remove('drop-target');
+    });
+    root.addEventListener('drop', event => {
+      const target = dragging.length ? dropFolder(event) : null;
+      if (!target) return;
+      event.preventDefault();
+      const ids = dragging;
+      clearDrag();
+      moveScenes(ids, target.dataset.id);
+    });
+    const crumbRoot = qs('#crumb [data-drop-root]');
+    if (crumbRoot && editable) {
+      crumbRoot.addEventListener('dragover', event => {
+        if (!dragging.length) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        crumbRoot.classList.add('drop-target');
+      });
+      crumbRoot.addEventListener('dragleave', () => crumbRoot.classList.remove('drop-target'));
+      crumbRoot.addEventListener('drop', event => {
+        if (!dragging.length) return;
+        event.preventDefault();
+        const ids = dragging;
+        clearDrag();
+        moveScenes(ids, null);
+      });
+    }
+
+    root.addEventListener('click', event => {
+      const action = event.target.closest('[data-bar]')?.dataset.bar;
+      if (action === 'clear') {
+        selected = new Set();
+        paintSelection();
+      } else if (action === 'move') {
+        moveDialog(selectedScenes());
+      } else if (action === 'new') {
+        const scenes = selectedScenes();
+        if (!scenes.length) return toast(messages.folder_pick_scenes);
+        newFolder(scenes);
+      }
+    });
+
+    const newButton = qs('[data-action="new-folder"]');
+    if (newButton) newButton.addEventListener('click', () => newFolder([]));
+
+    qsa('.view-switch [data-view]').forEach(button => button.addEventListener('click', () => {
+      view = button.dataset.view;
+      document.cookie = SCENE_VIEW_COOKIE + '=' + view + '; path=/; max-age=31536000; samesite=lax';
+      const url = new URL(location.href);
+      if (url.searchParams.has('view')) {
+        url.searchParams.set('view', view);
+        history.replaceState(null, '', url);
+      }
+      apply();
+    }));
+
+    if (searchBox) {
+      searchBox.addEventListener('input', () => {
+        query = searchBox.value.trim().toLowerCase();
+        apply();
+      });
+    }
+
+    document.addEventListener('keydown', event => {
+      if ($('#dialog').open) return;
+      const active = document.activeElement;
+      const typing = active && (/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName) || active.isContentEditable);
+      if (event.key === 'Escape') {
+        if (menu) {
+          closeMenu();
+        } else if (!typing && selected.size) {
+          selected = new Set();
+          paintSelection();
+        }
+      } else if (editable && !typing && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'a') {
+        event.preventDefault();
+        visibleItems().forEach(item => selected.add(keyOf(item)));
+        paintSelection();
+      }
+    });
+    document.addEventListener('click', event => {
+      if (menu && !menu.contains(event.target) && !event.target.closest('[data-more]')) closeMenu();
+    });
+    addEventListener('scroll', closeMenu, {passive: true});
+    addEventListener('resize', closeMenu);
+
+    apply();
+  }
+
   // ---------------------------------------------------------------- 場景詳情
 
   function bindSceneSettings() {
     const form = qs('form[data-action="scene-settings"]');
     if (!form) return;
+    // 文件夾屬於領域：換了領域時文件夾停用，場景放在新領域的根目錄（2026-11-30）
+    const folder = form.elements.namedItem('folderId');
+    const domainSelect = form.elements.namedItem('domainId');
+    if (folder) {
+      domainSelect.addEventListener('change', () => {
+        const same = domainSelect.value === folder.dataset.domain;
+        folder.disabled = !same;
+        if (!same) folder.value = '';
+      });
+    }
     form.addEventListener('submit', async event => {
       event.preventDefault();
       const value = form.elements.namedItem('baseUrl').value.trim();
-      const domain = form.elements.namedItem('domainId').value;
-      const result = await api('PATCH', '/api/scenes/' + path(form.dataset.scene), {baseUrl: value || null, domainId: domain || null});
+      const domain = domainSelect.value;
+      const body = {baseUrl: value || null, domainId: domain || null};
+      if (folder && !folder.disabled) body.folderId = folder.value || null;
+      const result = await api('PATCH', '/api/scenes/' + path(form.dataset.scene), body);
       if (!result.ok) return toast(errorMessage(result));
       flash(messages.saved);
       location.reload();
@@ -4699,6 +5364,7 @@
   bindFilters();
   bindPublish();
   bindScenes();
+  bindFolders();
   bindCompositePublish();
   bindCompositeSettings();
   bindDomains();

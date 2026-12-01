@@ -12,6 +12,8 @@ runs.batch_row（ADR 0024）。M7 收尾：組合場景的批次 batches.workflo
 組合運行記下批次、第幾列與表格給節點的入參 workflow_runs.batch_id、batch_row、inputs。
 M8（ADR 0025）：帳號 users、登入工作階段 login_sessions、領域成員 domain_members、
 稽核紀錄 audit_events（只增不改，前後串成雜湊鏈）。
+場景的文件夾 scene_folders 與場景所在的文件夾 scenes.folder_id（領域資料夾 folders.yaml 的索引，
+2026-11-30）。
 
 M11：場景、版本、角色的定義與驗證、發布紀錄都在領域資料夾（rpa_server.packs）；這幾張表是
 資料夾的**索引**，載入時依資料夾重建。只在資料庫的欄位（網址覆寫、排序、登入檢查的結果）
@@ -117,6 +119,23 @@ class Scene(Base):
     updated_at: Mapped[datetime] = mapped_column(UtcDateTime())
     missing: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     """來源缺失（M11）：領域資料夾裡已經沒有這個場景；清單隱藏、不能執行，執行紀錄照樣保留。"""
+    folder_id: Mapped[str | None] = mapped_column(String(64))
+    """在領域的哪個文件夾（scene_folders.id，和 domain_id 一起看）；None 是領域的根目錄。
+    取自領域資料夾的 folders.yaml，載入時重建（2026-11-30）。"""
+
+
+class SceneFolder(Base):
+    """場景的文件夾（2026-11-30）：領域資料夾 folders.yaml 的索引，載入與整理文件夾時重建。
+
+    代號只在領域裡唯一（網址 /domains/<領域>/folders/<代號>）；放了哪些場景記在 scenes.folder_id。
+    """
+
+    __tablename__ = "scene_folders"
+
+    domain_id: Mapped[str] = mapped_column(ForeignKey("domains.id"), primary_key=True)
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime())
 
 
 class Revision(Base):

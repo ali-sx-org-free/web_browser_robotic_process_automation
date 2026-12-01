@@ -3,7 +3,9 @@
 {#- 場景詳情頁（2026-10-25）：一個場景的落地頁，由上到下 運行設定、腳本、入參與出參、版本、驗證、最近運行。
     卡片的連結都跳到這一頁的區域（#steps、#verify、#inputs、#outputs、#runs），不換頁：錄製端的視窗沒有上一頁。
     完整場景檔另外以外部連結（另開視窗）出現，和兩段腳本分開。 -#}
-{% block crumb %}{% if domain %}<a href="/domains/{{ domain.id }}">{{ domain.name }}</a>{% else %}<a href="/domains">{{ t("nav.domains") }}</a>{% endif %} › {{ scene.id }}{% endblock %}
+{% set folders = folders | default([]) %}
+{% set folder = folders | selectattr("id", "equalto", scene.folder_id) | first if scene.folder_id else none %}
+{% block crumb %}{% if domain %}<a href="/domains/{{ domain.id }}">{{ domain.name }}</a>{% if folder %} › <a href="/domains/{{ domain.id }}/folders/{{ folder.id }}">{{ folder.name }}</a>{% endif %}{% else %}<a href="/domains">{{ t("nav.domains") }}</a>{% endif %} › {{ scene.id }}{% endblock %}
 {% block description %}<span class="tag">{{ scene.id }}</span> {{ scene.category or t("scenes.no_category") }} · {{ t("kind." + scene.kind) }}{% if scene.archived %} · {{ t("scene.archived") }}{% endif %}{% endblock %}
 {% block actions %}
 <a class="button" href="/recording?scene={{ scene.id }}">{{ t("scene.record") }}</a>
@@ -61,6 +63,15 @@
             {% for item in domains %}<option value="{{ item.id }}"{% if item.id == scene.domain_id %} selected{% endif %}>{{ item.name }}</option>{% endfor %}
           </select>
         </label>
+        {#- 文件夾（2026-11-30）：這個領域的文件夾；換了領域時停用，場景放在新領域的根目錄 -#}
+        {% if scene.domain_id %}
+        <label class="field settings-folder">{{ t("scene.folder") }}
+          <select name="folderId" data-domain="{{ scene.domain_id }}" title="{{ t('scene.folder_other_domain') }}">
+            <option value="">{{ t("scene.no_folder") }}</option>
+            {% for item in folders %}<option value="{{ item.id }}"{% if item.id == scene.folder_id %} selected{% endif %}>{{ item.name }}</option>{% endfor %}
+          </select>
+        </label>
+        {% endif %}
         <button class="button" type="submit">{{ t("scene.save_settings") }}</button>
       </div>
       <p class="hint">{{ t("scene.base_url_hint", default=default_base_url or "—") }}</p>
