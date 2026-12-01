@@ -11,7 +11,7 @@
 #   分層更新（ADR 0018）：用臨時金鑰簽一個「下一個提交」的更新檔，在 nohup 啟動的伺服器上執行
 #   bin/rpa update，確認伺服器自己換成新版本；再裝一個故意壞掉的版本，確認自動退回。
 #   臨時金鑰只在不是推版本標籤的建置使用；發布的分發包只信任 rpa_update.keys 的正式公鑰。
-# 推 v版本 標籤時 release.yml 也呼叫這個流程（workflow_call），用它的產物建立草稿 Release。
+# 推 v版本 標籤時 release.yml 也呼叫這個流程（workflow_call），用它的產物建立並發布 Release。
 # 依層建置（2026-10-27 起，docs/develop/ci.html#layered）：同一組輸入（指紋）已經通過就略過、
 # 沿用那次的結果；只改版本號（發布 PR）不算改動。推版本標籤時一律建置。
 name: 伺服器分發包

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="translation-source" content="sha256:d28871df65ff003c">
+<meta name="translation-source" content="sha256:98dc467d553db349">
 <title>Manual acceptance on one computer · Browser RPA Engineering Docs</title>
 <link rel="stylesheet" href="../../design-system/assets/portal.css">
 <link rel="stylesheet" href="../../assets/docs.css">
@@ -20,7 +20,7 @@
   </div>
 
   <div class="stack">
-    <div class="notice">This method checks features and screens. Packaged apps, the network between two computers, workers on Windows and the headless Linux bundle are covered by CI's end-to-end tests and checked again with a draft release before publishing (see <a href="#limits">What this method can't check</a>).</div>
+    <div class="notice">This method checks features and screens. Packaged apps, the network between two computers, workers on Windows and the headless Linux bundle are covered by CI's end-to-end tests and checked again on a real computer with the published release's installers (see <a href="#limits">What this method can't check</a>).</div>
 
     <section class="panel" id="when">
       <div class="panel-header"><h2>When to use it</h2></div>
@@ -132,7 +132,7 @@ uv sync --locked          # required when dependencies changed (M8 added cryptog
       <div class="panel-header"><h2>What this method can't check</h2></div>
       <div class="panel-body prose">
         <ul class="points">
-          <li><strong>Packaged apps.</strong> Installing RPA Recorder and RPA Worker, the first-start download and updates: CI's "Desktop build" runs end-to-end tests on the packaged apps on macOS and Windows, and before publishing, a draft release is installed once on a real computer (<a href="remote-worker.html">Remote workers</a>).</li>
+          <li><strong>Packaged apps.</strong> Installing RPA Recorder and RPA Worker, the first-start download and updates: CI's "Desktop build" runs end-to-end tests on the packaged apps on macOS and Windows, and after publishing, the release's installers are installed once on a real computer (<a href="remote-worker.html">Remote workers</a>; to check before the release goes public, set the repository variable <code>RELEASE_AUTO_PUBLISH</code> to <code>false</code> to keep a draft).</li>
           <li><strong>The network between two computers.</strong> Firewalls, LAN addresses, the external port: see <a href="operations.html">Deployment &amp; operations</a>.</li>
           <li><strong>Headless Linux servers.</strong> Installing and upgrading the bundle is checked by CI's "Server bundle" job on Rocky 8; upgrade production as described in <a href="setup.html#linux-package">Dev environment › Bundle</a>.</li>
         </ul>
