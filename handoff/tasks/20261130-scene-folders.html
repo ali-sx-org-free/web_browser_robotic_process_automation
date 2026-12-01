@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>20261130-scene-folders · 瀏覽器 RPA</title>
+<link rel="stylesheet" href="../../docs/design-system/assets/portal.css">
+<link rel="stylesheet" href="../handoff.css">
+</head>
+<body>
+<main id="main">
+  <nav class="handoff-nav" aria-label="任務紀錄"><a href="../index.html">交接總入口</a><a href="../collaboration.html">共用協作流程</a><a href="index.html">任務索引</a></nav>
+  <div class="heading"><div><h1>20261130-scene-folders：場景管理支援文件夾</h1><p>領域頁可以建文件夾，把多個場景收進去；像 macOS Finder 一樣有「圖標」「列表」兩種視圖，用拖放、右鍵選單或「移到…」整理。文件夾寫在領域資料夾的 <code>folders.yaml</code>，跟著 git 同步；只影響顯示。收入小版本 v0.12.2（<a href="20261130-release-0-12-2.html">發布紀錄</a>）。</p></div></div>
+  <div class="stack">
+    <section class="panel" id="identity">
+      <div class="panel-header"><h2>任務與責任</h2></div>
+      <div class="panel-body"><dl class="spec-list">
+        <dt>任務 ID／更新時間</dt><dd>20261130-scene-folders；2026-11-30 00:30 America/Los_Angeles（PST，UTC−08:00）</dd>
+        <dt>需求來源／驗收條件</dt><dd>使用者 2026-11-29 23:16 America/Los_Angeles（PST，UTC−08:00）在 Claude 專案討論串要求（原文）：「幫我做一個設計，我想在場景管理裏支持文件夾，也就是多個場景可以收斂到1個文件夾。支持類似macos的圖標、列表兩種交互形式。你先設計下沒問題了，然後實作。」Claude 先給設計文件與可點擊的原型（示範資料），使用者 23:55 在決定卡片選「照建議做」。驗收：設計文件「實作計劃與驗證」一節（新增、改名、刪除文件夾；拖進文件夾、拖回領域、移到…；兩種視圖、列表展開與排序；搜尋整個領域；權限；git 同步；三語），附 1440、1280、390 寬的截圖。</dd>
+        <dt>範圍／不包含</dt><dd>範圍：<code>rpa_core.pack</code> 的 <code>folders.yaml</code>（模型、讀寫、校驗，<code>rpa pack check</code> 一起校驗）；遷移 0023（<code>scene_folders</code>、<code>scenes.folder_id</code>）；載入領域時重建索引；<code>FolderService</code>（<code>rpa_server/folders.py</code>）；API 與關卡規則；搬領域時離開文件夾；git 同步把 <code>folders.yaml</code> 算成「文件夾」一類；領域頁兩種視圖、文件夾頁 <code>/domains/{領域}/folders/{文件夾}</code>、場景頁的麵包屑與文件夾選單；三語訊息；管理 Portal 設計頁、ADR 0015。不包含（設計文件「不包含」一節）：多層文件夾、拖動改排列順序、拖到左側的其他領域、組合場景與登入角色放進文件夾、自由試驗場的場景庫與 Agent API 依文件夾分組。</dd>
+        <dt>主責／審閱／接收方</dt><dd>Claude（雲端 session）設計、實作、測試與文件；使用者審閱並合併 PR。部署由 agent-pm 的 worker 做（見 <a href="20261130-release-0-12-2.html#dispatch">release-0-12-2</a>）。</dd>
+        <dt>修改檔案／整合者</dt><dd><code>packages/rpa_core/src/rpa_core/pack.py</code> 與訊息；<code>apps/server/src/rpa_server/</code> 的 <code>folders.py</code>（新）、<code>migrations/versions/0023_scene_folders.py</code>（新）、<code>models.py</code>、<code>packs.py</code>、<code>services.py</code>、<code>domain.py</code>、<code>api.py</code>、<code>gate.py</code>、<code>gitsync.py</code>、<code>pages.py</code>、<code>render.py</code>、<code>templates/domain.html</code>、<code>scene.html</code>、<code>domain_sync.html</code>、<code>static/portal.js</code>、<code>portal-app.css</code>、三語訊息；測試 <code>test_folders.py</code>（新）、<code>test_portal.py</code>、<code>test_migrations.py</code>、<code>packages/rpa_core/tests/test_pack.py</code>；文件 <code>docs/design/portal.html#folders</code>、ADR 0015（三語）；<code>tools/zh-Hans-overrides.json</code>（「文档夹」改回「文件夹」）。Claude 整合。</dd>
+        <dt>狀態</dt><dd>實作與本地檢查完成，PR <a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/49">#49</a>（和版本 0.12.2 一起）等 CI 與使用者審閱。</dd>
+        <dt>分支／PR／base SHA</dt><dd><code>claude/project-thread-qw5dcs</code>（雲端 session 指定的分支名稱），從 origin/main <span class="mono">d450d88</span>（#47，v0.12.1）開；PR <a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/49">#49</a>（和版本號 0.12.2 一起）。</dd>
+        <dt>交接版本／同步狀態</dt><dd>以分支最新 head 為準。</dd>
+        <dt>工作區／環境</dt><dd>Linux 雲端容器，Python 3.13、uv 0.11；Chromium 用容器預裝的 1243 版（Python Playwright 預期 1255，以 <code>PLAYWRIGHT_BROWSERS_PATH</code> 指到預裝的瀏覽器）。Firefox、WebKit 交給 CI。</dd>
+      </dl></div>
+    </section>
+    <section class="panel" id="design">
+      <div class="panel-header"><h2>設計摘要</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>資料：</strong>領域資料夾根目錄的 <code>folders.yaml</code>（<code>folders: [{id, name, scenes}]</code>；代號 <code>f-</code> 加 8 個十六進位字元，改名不變；文件夾依名稱、場景依代號排序，diff 穩定；最後一個文件夾刪掉時刪檔）。資料庫的 <code>scene_folders</code> 與 <code>scenes.folder_id</code> 只是索引，載入領域與每次寫入後依檔案重建。寫入時讀磁碟上目前的檔案再改，保留列了、這台還沒有的場景；檔案格式不對時回 409 <code>folders_invalid</code>，不覆蓋。</li>
+        <li><strong>規則：</strong>一層；一個場景最多在一個文件夾；名稱 1～100 字、同領域不分大小寫不能重複。讀檔時的問題都是提醒（不擋載入與拉取）：列了這個領域沒有的場景 → 不顯示也不刪；同一個場景在兩個文件夾 → 算第一個；代號重複 → 只用第一個；名稱重複 → 提醒；整個檔案讀不到 → 所有場景在根目錄。</li>
+        <li><strong>API（權限：編輯這個領域）：</strong><code>POST /api/domains/{領域}/folders</code>（<code>name</code>、選填 <code>sceneIds</code>）、<code>PATCH</code>／<code>DELETE /api/domains/{領域}/folders/{文件夾}</code>（刪除回移回的場景）、<code>POST /api/domains/{領域}/scenes/move</code>（回每個場景原本的文件夾，給「復原」）；<code>GET /api/domains/{領域}</code> 多 <code>folders</code>，場景多 <code>folderId</code>；<code>POST /api/scenes</code>、<code>PATCH /api/scenes/{場景}</code> 選填 <code>folderId</code>，換領域時自動離開文件夾。</li>
+        <li><strong>頁面：</strong>兩種視圖與整個領域的場景都渲染在頁面上，不在目前位置的先隱藏，切換視圖、搜尋、列表展開不必再向伺服器要資料。視圖記在 Cookie <code>rpa_scene_view</code>（伺服器依它渲染，切換不閃），網址的 <code>?view=</code> 優先；列表的排序與展開記在 localStorage。寫入後重新取一次這一頁換掉場景區（捲動位置不變），再顯示可以「復原」的提示。右鍵選單一律是 Portal 的選單（要在新分頁打開用中鍵或 ⌘／Ctrl＋點選）。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="progress">
+      <div class="panel-header"><h2>進度、決定與下一步</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>已完成：</strong>設計文件與原型（Claude Docs／Artifact，不在倉庫）；上面「範圍」列的全部實作、測試與文件。</li>
+        <li><strong>決定：</strong>文件夾寫進 <code>folders.yaml</code>、一層、圖標視圖保留場景卡片（使用者 23:55 選「照建議做」，已確認，見 <a href="../decisions.html">決定</a>）。實作選擇（Claude）：讀 <code>folders.yaml</code> 的問題一律是提醒；視圖用 Cookie 記；寫入後局部更新頁面而不是整頁重新載入；刪除文件夾的「復原」是用同樣的名稱與場景重新建立（代號會換）。</li>
+        <li><strong>下一個具體動作：</strong>PR 的 CI 通過、使用者審閱合併；正式伺服器升到 v0.12.2 後，使用者在正式環境試文件夾（建、拖、列表、搜尋）並跑一個既有場景。</li>
+        <li><strong>未提交／stash／ignored 產物：</strong>無。開發用的啟動腳本、截圖在 Claude 雲端 session 的 scratchpad，不屬於倉庫。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="validation">
+      <div class="panel-header"><h2>驗證與審閱</h2></div>
+      <div class="table-scroll"><table class="wrap">
+        <thead><tr><th>版本／環境</th><th>命令或步驟</th><th>結果／證據</th><th>未覆蓋範圍</th></tr></thead>
+        <tbody>
+          <tr><td>d450d88＋本分支差異；Linux、Python 3.13</td><td><code>uv run ruff check .</code>、<code>uv run ruff format --check .</code></td><td>通過</td><td>無</td></tr>
+          <tr><td>同上</td><td><code>uv run pyright</code></td><td>0 個錯誤（11 個警告都是桌面端沒有安裝的 webview、pystray，和本次無關）</td><td>無</td></tr>
+          <tr><td>同上</td><td><code>uv run pytest packages/rpa_core/tests/test_pack.py apps/server/tests/test_folders.py apps/server/tests/test_migrations.py apps/server/tests/test_render.py</code></td><td>通過（新增：文件夾的讀取、提醒、寫入；API、索引重建、壞檔不覆蓋、搬領域、頁面、執行者與編輯者的權限；遷移 0023）</td><td>PostgreSQL 的遷移由 CI 跑</td></tr>
+          <tr><td>同上</td><td><code>uv run pytest -m "not browser"</code></td><td id="full-run">2640 個通過、7 個跳過（只在 Windows 或要真的運行環境、<code>ssh-keygen</code>），0 個失敗，7 分 12 秒</td><td>瀏覽器測試另外跑</td></tr>
+          <tr><td>同上；Chromium 1243（容器預裝）</td><td><code>uv run pytest apps/server/tests/test_portal.py -k folders</code></td><td>通過：新增、拖進文件夾與復原、多選後用所選項目新增、右鍵改名、搜尋、文件夾頁拖回領域、列表視圖（Cookie 記住、展開、排序）、刪除文件夾</td><td>Firefox、WebKit 與其他瀏覽器測試交給 CI</td></tr>
+          <tr><td>同上</td><td><code>uv run python tools/i18n.py check</code></td><td>通過</td><td>無</td></tr>
+        </tbody>
+      </table></div>
+      <div class="panel-body"><p>CI：未執行（PR 開了以後回填）。人工驗收：未執行。審閱：使用者未審閱。</p></div>
+    </section>
+    <section class="panel" id="receipt">
+      <div class="panel-header"><h2>接收確認</h2></div>
+      <div class="panel-body"><p>未接收。</p></div>
+    </section>
+    <section class="panel" id="log">
+      <div class="panel-header"><h2>追加紀錄</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li>2026-11-29 23:16～23:29 America/Los_Angeles（PST，UTC−08:00），Claude：讀場景管理的程式碼，寫設計文件與可點擊的原型，列三個要決定的點。</li>
+        <li>2026-11-29 23:55 America/Los_Angeles（PST，UTC−08:00），使用者：選「照建議做」。23:56 問版本並要求 PR review 完成後部署正式環境；Claude 建議小版本 v0.12.2，照 v0.12.2 繼續（使用者 2026-11-30 02:11 在決定卡片選定）。</li>
+        <li>2026-11-30 00:20 America/Los_Angeles（PST，UTC−08:00），Claude：實作、測試與文件完成，版本改成 0.12.2，寫本紀錄與發布紀錄。</li>
+        <li>2026-11-30 00:30 America/Los_Angeles（PST，UTC−08:00），Claude：完整的非瀏覽器測試與 i18n 檢查通過，回填驗證；提交並推送，開 PR。</li>
+      </ul></div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

@@ -5,6 +5,8 @@
 - **伺服器代號**：第一次啟動時產生（UUID），名稱預設是主機名稱，可以改。驗證、發布、版本的紀錄
   都寫上它；M8 有登入之前，操作者名稱也是伺服器的名稱。
 - **寫入**：存檔、發布、封存、搬領域、角色的增刪改都先寫資料夾，再更新資料庫的索引。
+- **文件夾**（2026-11-30）：folders.yaml 的讀寫，以及 scene_folders、scenes.folder_id 這兩個索引的
+  重建（載入時、整理文件夾之後；rpa_server.folders）。
 - **載入**：伺服器啟動時載入全部領域，「重新載入」時載入一個領域。逐項校驗後在一個交易裡更新索引；
   單一項目有問題只略過那一項，問題記在領域的 problems；pack.yaml 不見或代號不同時，整個領域
   保持上一次的索引。代號全域唯一（D8）：另一個領域已經有同一個代號時，後來的那個不載入。
@@ -51,6 +53,8 @@ from rpa_core.pack import (
     CompositeManifest,
     CompositeRevisionInfo,
     CompositeVerification,
+    FolderLayout,
+    FoldersManifest,
     NodeStatus,
     NodeVerification,
     PackIssue,
@@ -73,11 +77,13 @@ from rpa_core.pack import (
     composite_digest,
     parse_timestamp,
     read_composite,
+    read_folders,
     read_model,
     read_pack,
     read_scene,
     timestamp,
     workflow_text,
+    write_folders,
     write_model,
 )
 from rpa_core.workflow import Workflow, parse_workflow
@@ -91,6 +97,7 @@ from rpa_server.models import (
     Role,
     Run,
     Scene,
+    SceneFolder,
     Setting,
     WorkflowRevision,
 )
@@ -354,6 +361,43 @@ class PackStore:
                 source.replace(destination)
             self.storage.place_scene(scene_id, target)
 
+    def folders(self, domain_id: str) -> tuple[FoldersManifest | None, list[PackIssue]]:
+        """領域的 folders.yaml（沒有就是空的）；讀不到或格式不對時是 (None, 問題)。"""
+        return read_folders(self.pack_dir(domain_id))
+
+    def write_folders(self, domain_id: str, manifest: FoldersManifest) -> None:
+        with self.lock:
+            write_folders(self.pack_dir(domain_id), manifest)
+
+    @staticmethod
+    def apply_folders(session: Session, domain_id: str, layout: FolderLayout) -> None:
+        """依整理好的文件夾重建索引：scene_folders 的列與這個領域裡每個場景的 folder_id。"""
+        rows = {
+            row.id: row
+            for row in session.scalars(
+                select(SceneFolder).where(SceneFolder.domain_id == domain_id)
+            )
+        }
+        wanted = {item.id: item for item in layout.folders}
+        for folder_id, row in rows.items():
+            if folder_id not in wanted:
+                session.delete(row)
+        moment = now()
+        for folder_id, item in wanted.items():
+            row = rows.get(folder_id)
+            if row is None:
+                session.add(
+                    SceneFolder(
+                        domain_id=domain_id, id=folder_id, name=item.name, created_at=moment
+                    )
+                )
+            elif row.name != item.name:
+                row.name = item.name
+        for scene in session.scalars(select(Scene).where(Scene.domain_id == domain_id)):
+            folder_id = layout.folder_of.get(scene.id)
+            if scene.folder_id != folder_id:
+                scene.folder_id = folder_id
+
     def scene_entry(self, scene_id: str) -> tuple[SceneEntry | None, list[PackIssue]]:
         """讀取一個場景資料夾（版本、驗證紀錄、發布門檻）。"""
         folder = self.storage.scene_dir(scene_id)
@@ -579,6 +623,8 @@ class PackStore:
                 domain.name = manifest.name[:100]
                 domain.description = manifest.description
                 scenes = self._apply_scenes(session, domain_id, pack.scenes.values(), issues)
+                session.flush()
+                self.apply_folders(session, domain_id, pack.folders)
                 roles = self._apply_roles(session, domain_id, pack.roles.values(), issues)
                 self._apply_composites(session, domain_id, pack.composites.values(), issues)
                 domain.problems = [issue.to_json() for issue in issues]

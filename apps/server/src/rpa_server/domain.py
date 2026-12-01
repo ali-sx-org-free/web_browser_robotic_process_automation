@@ -39,6 +39,7 @@ __all__ = [
     "DependencyStatus",
     "DomainRecord",
     "Engine",
+    "FolderRecord",
     "NodeStatus",
     "ProjectRecord",
     "Purpose",
@@ -196,6 +197,27 @@ class ProjectRecord:
 
 
 @dataclass(frozen=True, slots=True)
+class FolderRecord:
+    """場景的文件夾（2026-11-30）：領域資料夾 folders.yaml 的一個文件夾。"""
+
+    id: str
+    domain_id: str
+    name: str
+    scene_count: int
+    """裡面的場景數（不含封存、來源缺失的）。"""
+    created_at: datetime
+
+    def to_json(self) -> dict[str, object]:
+        return {
+            "id": self.id,
+            "domainId": self.domain_id,
+            "name": self.name,
+            "sceneCount": self.scene_count,
+            "createdAt": _iso(self.created_at),
+        }
+
+
+@dataclass(frozen=True, slots=True)
 class SceneRecord:
     id: str
     name: str
@@ -215,6 +237,8 @@ class SceneRecord:
     updated_at: datetime
     missing: bool = False
     """來源缺失（M11）：領域資料夾裡已經沒有這個場景。"""
+    folder_id: str | None = None
+    """在領域的哪個文件夾；None 是領域的根目錄（2026-11-30）。"""
 
     @property
     def published(self) -> bool:
@@ -234,6 +258,7 @@ class SceneRecord:
             "publishedRevision": self.published_number,
             "archived": self.archived,
             "missing": self.missing,
+            "folderId": self.folder_id,
             "createdAt": _iso(self.created_at),
             "updatedAt": _iso(self.updated_at),
         }

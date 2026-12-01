@@ -153,12 +153,33 @@ class SceneCreate(_Body):
     name: str = Field(max_length=200)
     category: str | None = Field(default=None, max_length=100)
     domain_id: str | None = Field(default=None, max_length=64)
+    folder_id: str | None = Field(default=None, max_length=64)
+    """放進領域的哪個文件夾（在文件夾裡按「新增場景」）；None 是領域的根目錄。"""
 
 
 class SceneUpdate(_Body):
     base_url: str | None = Field(default=None, max_length=2000)
     archived: bool | None = None
     domain_id: str | None = Field(default=None, max_length=64)
+    folder_id: str | None = Field(default=None, max_length=64)
+    """移到場景所在領域的哪個文件夾；None 是根目錄。和 domainId 一起送時是新領域的文件夾。"""
+
+
+class FolderCreate(_Body):
+    name: str = Field(max_length=200)
+    scene_ids: list[str] = Field(default_factory=list[str], max_length=1000)
+    """一起放進去的場景（「用所選項目新增文件夾」）。"""
+
+
+class FolderUpdate(_Body):
+    name: str = Field(max_length=200)
+
+
+class SceneMove(_Body):
+    """把場景移到文件夾：folderId 是 None 時移回領域的根目錄。"""
+
+    scene_ids: list[str] = Field(min_length=1, max_length=1000)
+    folder_id: str | None = Field(default=None, max_length=64)
 
 
 class ImportRequest(_Body):
@@ -603,7 +624,12 @@ def api_router(services: Services) -> APIRouter:
     def get_domain(domain_id: str) -> dict[str, object]:
         domain = services.get_domain(domain_id)
         cards = services.scene_cards(domain_id)
-        return {**domain.to_json(), "scenes": [card.to_json() for card in cards]}
+        folders = services.folders.list_folders(domain_id)
+        return {
+            **domain.to_json(),
+            "folders": [folder.to_json() for folder in folders],
+            "scenes": [card.to_json() for card in cards],
+        }
 
     @router.patch("/domains/{domain_id}")
     def update_domain(domain_id: str, body: DomainUpdate) -> dict[str, object]:
@@ -614,6 +640,29 @@ def api_router(services: Services) -> APIRouter:
     def delete_domain(domain_id: str) -> dict[str, object]:
         services.delete_domain(domain_id)
         return {"deleted": domain_id}
+
+    # ------------------------------------------------------------ 場景的文件夾（2026-11-30）
+
+    @router.post("/domains/{domain_id}/folders", status_code=201)
+    def create_folder(domain_id: str, body: FolderCreate) -> dict[str, object]:
+        """新增文件夾（寫進領域資料夾的 folders.yaml）；sceneIds 的場景一起放進去。"""
+        return services.folders.create_folder(domain_id, body.name, body.scene_ids).to_json()
+
+    @router.patch("/domains/{domain_id}/folders/{folder_id}")
+    def rename_folder(domain_id: str, folder_id: str, body: FolderUpdate) -> dict[str, object]:
+        return services.folders.rename_folder(domain_id, folder_id, body.name).to_json()
+
+    @router.delete("/domains/{domain_id}/folders/{folder_id}")
+    def delete_folder(domain_id: str, folder_id: str) -> dict[str, object]:
+        """刪除文件夾；裡面的場景回到領域的根目錄（場景本身不受影響）。"""
+        moved = services.folders.delete_folder(domain_id, folder_id)
+        return {"deleted": folder_id, "moved": moved}
+
+    @router.post("/domains/{domain_id}/scenes/move")
+    def move_scenes(domain_id: str, body: SceneMove) -> dict[str, object]:
+        """把場景移到文件夾或根目錄；previous 是每個場景原本的文件夾（給「復原」用）。"""
+        previous = services.folders.move_scenes(domain_id, body.scene_ids, body.folder_id)
+        return {"folderId": body.folder_id, "previous": previous}
 
     @router.post("/domains/{domain_id}/reload")
     def reload_domain(domain_id: str) -> dict[str, object]:
@@ -735,7 +784,14 @@ def api_router(services: Services) -> APIRouter:
     def create_scene(body: SceneCreate) -> dict[str, object]:
         # M8：要能編輯放進去的領域（沒指定時放「未分配」，只有系統管理員）
         require("edit", body.domain_id or services.unassigned_domain())
+        if body.folder_id is not None:  # 文件夾不在時不建立場景
+            services.folders.get_folder(
+                body.domain_id or services.unassigned_domain(), body.folder_id
+            )
         scene = services.create_scene(body.id, body.name, body.category, domain_id=body.domain_id)
+        if body.folder_id is not None and scene.domain_id is not None:
+            services.folders.move_scenes(scene.domain_id, [scene.id], body.folder_id)
+            scene = services.get_scene(scene.id)
         return scene.to_json()
 
     @router.post("/scenes/import")
@@ -781,6 +837,11 @@ def api_router(services: Services) -> APIRouter:
             domain_id=body.domain_id if "domain_id" in fields else None,
             clear_domain="domain_id" in fields and not body.domain_id,
         )
+        if "folder_id" in fields and scene.domain_id is not None:
+            require("edit", scene.domain_id)
+            if (body.folder_id or None) != scene.folder_id:
+                services.folders.move_scenes(scene.domain_id, [scene_id], body.folder_id or None)
+                scene = services.get_scene(scene_id)
         return scene.to_json()
 
     # ------------------------------------------------------------ 版本

@@ -4,7 +4,8 @@ import json
 import mimetypes
 import os
 import zipfile
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Annotated, Final, Literal, cast
 from urllib.parse import urlencode, urlsplit
@@ -37,7 +38,16 @@ from rpa_server.batch_table import MAX_BYTES, MAX_ROWS
 from rpa_server.composite_report import build_composite_report, embedded_screenshots
 from rpa_server.config import EXAMPLES_DOMAIN
 from rpa_server.debugging import IDLE_SECONDS
-from rpa_server.domain import ENGINES, TARGETS, DomainRecord, RoleRecord, RunRecord, now
+from rpa_server.domain import (
+    ENGINES,
+    TARGETS,
+    DomainRecord,
+    FolderRecord,
+    RoleRecord,
+    RunRecord,
+    SceneCard,
+    now,
+)
 from rpa_server.errors import ServiceError, not_found
 from rpa_server.gitsync import GitSource
 from rpa_server.i18n import t
@@ -466,6 +476,67 @@ def _file_context(
     }
 
 
+SceneView = Literal["icons", "list"]
+"""場景管理的兩種視圖：圖標（卡片網格）、列表（2026-11-30）。"""
+
+SCENE_VIEW_COOKIE: Final = "rpa_scene_view"
+"""瀏覽器記住的視圖；網址的 ?view= 優先（方便分享連結）。"""
+
+
+def _scene_view(request: Request, view: str | None) -> SceneView:
+    for value in (view, request.cookies.get(SCENE_VIEW_COOKIE)):
+        if value == "list":
+            return "list"
+        if value == "icons":
+            return "icons"
+    return "icons"
+
+
+@dataclass(frozen=True, slots=True)
+class FolderTile:
+    """領域頁上的一個文件夾：裡面的場景卡片（依建立順序）與最近結果的彙總。"""
+
+    folder: FolderRecord
+    cards: tuple[SceneCard, ...]
+
+    def _count(self, *statuses: str) -> int:
+        return sum(
+            1
+            for card in self.cards
+            if card.last_run is not None and card.last_run.status in statuses
+        )
+
+    @property
+    def passed(self) -> int:
+        return self._count("passed")
+
+    @property
+    def failed(self) -> int:
+        return self._count("failed", "timed_out")
+
+    @property
+    def needs_login(self) -> int:
+        return self._count("needs_login")
+
+    @property
+    def unpublished(self) -> int:
+        return sum(1 for card in self.cards if not card.scene.published)
+
+    @property
+    def previews(self) -> tuple[SceneCard, ...]:
+        """文件夾圖標裡的縮圖：前 4 個場景。"""
+        return self.cards[:4]
+
+
+def folder_tiles(folders: Sequence[FolderRecord], cards: Sequence[SceneCard]) -> list[FolderTile]:
+    """把卡片分到文件夾；文件夾依名稱排序（不分大小寫），裡面的場景照卡片原本的順序。"""
+    tiles = [
+        FolderTile(folder, tuple(card for card in cards if card.scene.folder_id == folder.id))
+        for folder in folders
+    ]
+    return sorted(tiles, key=lambda tile: (tile.folder.name.casefold(), tile.folder.id))
+
+
 def page_router(services: Services) -> APIRouter:
     router = APIRouter()
 
@@ -546,25 +617,47 @@ def page_router(services: Services) -> APIRouter:
             server=services.server_info(),
         )
 
-    @router.get("/domains/{domain_id}", include_in_schema=False)
-    def domain(domain_id: str) -> HTMLResponse:
+    def domain_view(
+        request: Request, domain_id: str, folder_id: str | None, view: str | None
+    ) -> HTMLResponse:
+        """領域頁（場景管理）：根目錄列文件夾與沒分組的場景；文件夾頁列裡面的場景（2026-11-30）。
+
+        兩種視圖、整個領域的場景都渲染在頁面上，不在目前位置的先隱藏：切換視圖、搜尋整個領域、
+        列表裡展開文件夾都不必再向伺服器要資料。
+        """
         record = services.get_domain(domain_id)
+        folder = services.folders.get_folder(domain_id, folder_id) if folder_id else None
         examples = services.examples_dir
+        cards = sorted(
+            services.scene_cards(domain_id),
+            key=lambda card: (card.scene.created_at, card.scene.id),
+        )
         return page(
             "domain.html",
             page=domain_page(domain_id),
-            title=record.name,
+            title=folder.name if folder is not None else record.name,
             domain=record,
-            cards=sorted(
-                services.scene_cards(domain_id),
-                key=lambda card: (card.scene.created_at, card.scene.id),
-            ),
+            folder=folder,
+            cards=cards,
+            folders=folder_tiles(services.folders.list_folders(domain_id), cards),
+            view=_scene_view(request, view),
             sync=services.git.status(domain_id),
             can_import=domain_id == EXAMPLES_DOMAIN and examples is not None and examples.is_dir(),
+            can_edit=_can("edit", domain_id),
             members=services.accounts.members(domain_id),
             member_roles=ROLES,
             can_manage=_can("manage", domain_id),
         )
+
+    @router.get("/domains/{domain_id}", include_in_schema=False)
+    def domain(request: Request, domain_id: str, view: str | None = None) -> HTMLResponse:
+        return domain_view(request, domain_id, None, view)
+
+    @router.get("/domains/{domain_id}/folders/{folder_id}", include_in_schema=False)
+    def domain_folder(
+        request: Request, domain_id: str, folder_id: str, view: str | None = None
+    ) -> HTMLResponse:
+        return domain_view(request, domain_id, folder_id, view)
 
     # ------------------------------------------------------------ 帳號（M8，ADR 0025）
 
@@ -637,6 +730,7 @@ def page_router(services: Services) -> APIRouter:
             title=record.name,
             scene=record,
             domain=domain_of(record.domain_id),
+            folders=services.folders.list_folders(record.domain_id) if record.domain_id else [],
             revisions=services.revisions(scene_id),
             verifications=services.verifications(scene_id),
             scenario=scenario,

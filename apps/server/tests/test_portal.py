@@ -1234,3 +1234,96 @@ def test_debug_page_explains_a_failed_version_switch(portal: str, page: Page, si
         "data-revision", "2", timeout=RUN_TIMEOUT_MS
     )
     assert errors == []
+
+
+@pytest.mark.parametrize("portal", [DEMO], indirect=True)
+def test_scene_folders_icons_list_and_drag(portal: str, page: Page) -> None:
+    """場景管理的文件夾（2026-11-30）：新增、拖進文件夾與復原、多選後用所選項目新增、右鍵改名、
+    搜尋整個領域、文件夾頁拖回領域、列表視圖展開與排序、刪除文件夾。"""
+    errors: list[str] = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"{portal}/domains/testsite")
+    browser = page.locator("#scene-browser")
+    cards = page.locator("#cards")
+
+    # 新增文件夾：預填「未命名文件夾」，Enter 送出
+    page.locator('[data-action="new-folder"]').click()
+    name = page.locator('#dialog-content [name="name"]')
+    expect(name).to_have_value("未命名文件夾")
+    name.fill("月報")
+    name.press("Enter")
+    expect(page.locator("#toast")).to_contain_text("已新增文件夾「月報」")
+    folder = cards.locator('[data-item="folder"][data-name="月報"]')
+    expect(folder).to_contain_text("0 個場景")
+
+    # 拖進文件夾：卡片從根目錄消失，文件夾的數量更新；「復原」放回去
+    drag_to(cards.locator('[data-id="ba-003"]'), folder)
+    expect(page.locator("#toast")).to_contain_text("已把 1 個場景移到「月報」")
+    expect(cards.locator('[data-id="ba-003"]')).to_be_hidden()
+    expect(folder).to_contain_text("1 個場景")
+    page.locator("#toast .toast-action").click()
+    expect(page.locator("#toast")).to_contain_text("已復原")
+    expect(cards.locator('[data-id="ba-003"]')).to_be_visible()
+
+    # 多選（⌘／Ctrl＋點選）後用所選項目新增文件夾
+    cards.locator('[data-id="ba-004"] .clamp').click()
+    cards.locator('[data-id="ba-005"] .clamp').click(modifiers=["ControlOrMeta"])
+    expect(page.locator("#selection-bar")).to_contain_text("已選 2 項")
+    page.locator('[data-bar="new"]').click()
+    expect(page.locator("#dialog-content")).to_contain_text("選取的 2 個場景會放進這個文件夾")
+    page.locator('#dialog-content [name="name"]').fill("帳號頁")
+    page.locator("#dialog-action").click()
+    accounts = cards.locator('[data-item="folder"][data-name="帳號頁"]')
+    expect(accounts).to_contain_text("2 個場景")
+    expect(cards.locator('[data-id="ba-004"]')).to_be_hidden()
+
+    # 右鍵改名：Enter 儲存
+    accounts.locator(".folder-art").click(button="right")
+    page.locator('.context-menu [data-menu="rename"]').click()
+    page.locator(".rename-input").fill("帳號檢查")
+    page.locator(".rename-input").press("Enter")
+    expect(page.locator("#toast")).to_contain_text("已改名為「帳號檢查」")
+    accounts = cards.locator('[data-item="folder"][data-name="帳號檢查"]')
+
+    # 搜尋整個領域：文件夾裡的也找得到，標出所在的文件夾；清空回到原本的位置
+    page.locator("#scene-search").fill("主管")
+    expect(page.locator("#title")).to_have_text("搜尋「主管」")
+    expect(cards.locator("[data-item]:visible")).to_have_count(1)
+    expect(cards.locator('[data-id="ba-005"] .scene-where')).to_have_text("帳號檢查")
+    page.locator("#scene-search").fill("")
+    expect(page.locator("#title")).to_have_text("測試網站自動化")
+    expect(browser).not_to_have_class(re.compile("searching"))
+
+    # 文件夾頁：麵包屑「領域 › 文件夾」；把場景拖到領域名稱移回根目錄
+    accounts.locator("h2 a").click()
+    page.wait_for_url(re.compile(r"/domains/testsite/folders/f-[0-9a-f]{8}$"))
+    expect(page.locator("#title")).to_have_text("帳號檢查")
+    expect(cards.locator("[data-item]:visible")).to_have_count(2)
+    drag_to(cards.locator('[data-id="ba-005"]'), page.locator("#crumb [data-drop-root]"))
+    expect(page.locator("#toast")).to_contain_text("已把 1 個場景移回領域根目錄")
+    expect(cards.locator("[data-item]:visible")).to_have_count(1)
+
+    # 列表視圖：記在瀏覽器；文件夾在上面、可以展開；點欄位標題排序
+    page.goto(f"{portal}/domains/testsite")
+    page.locator('.view-switch [data-view="list"]').click()
+    expect(page.locator("#scene-list")).to_be_visible()
+    page.reload()
+    expect(page.locator("#scene-list")).to_be_visible()
+    expect(cards).to_be_hidden()
+    rows = page.locator("#scene-list tbody tr:visible")
+    expect(rows.first).to_have_attribute("data-item", "folder")
+    expect(page.locator('#scene-list tr[data-id="ba-004"]')).to_be_hidden()
+    page.locator('#scene-list tr[data-name="帳號檢查"] [data-toggle]').click()
+    expect(page.locator('#scene-list tr[data-id="ba-004"]')).to_be_visible()
+    expect(page.locator('#scene-list tr[data-id="ba-004"]')).to_have_class(re.compile("child-row"))
+    page.locator('[data-sort="name"]').click()
+    expect(page.locator('#scene-list th[aria-sort="ascending"]')).to_contain_text("名稱")
+
+    # 刪除文件夾：場景回到根目錄；「復原」再建立同名的文件夾
+    page.locator('#scene-list tr[data-name="月報"] [data-more]').click()
+    page.locator('.context-menu [data-menu="delete"]').click()
+    expect(page.locator("#dialog-title")).to_have_text("刪除文件夾「月報」？")
+    page.locator("#dialog-action").click()
+    expect(page.locator("#toast")).to_contain_text("已刪除「月報」")
+    expect(page.locator('#scene-list tr[data-name="月報"]')).to_have_count(0)
+    assert errors == []

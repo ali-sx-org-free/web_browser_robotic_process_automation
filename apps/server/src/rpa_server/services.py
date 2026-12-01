@@ -87,6 +87,7 @@ from rpa_server.domain import (
     scene_display_kind,
 )
 from rpa_server.errors import ServiceError, conflict, invalid, not_found
+from rpa_server.folders import FolderService
 from rpa_server.gate import SESSION_COOKIE
 from rpa_server.gitsync import GitSource, GitSync
 from rpa_server.grants import Grants
@@ -306,6 +307,7 @@ def scene_record(scene: Scene, latest: Revision | None) -> SceneRecord:
         created_at=scene.created_at,
         updated_at=scene.updated_at,
         missing=scene.missing,
+        folder_id=scene.folder_id,
     )
 
 
@@ -463,6 +465,8 @@ class Services:
         self.debug = DebugManager(
             storage, self, self.roles, display=display, locale=locale, hosts=self.recorders
         )
+        self.folders = FolderService(sessions, self.packs)
+        """場景的文件夾：領域資料夾的 folders.yaml，場景管理的顯示用（2026-11-30）。"""
         self.projects = ProjectService(sessions)
         """專案空間的專案：組合場景的分組，只在資料庫（2026-10-23）。"""
         self.workflows = WorkflowService(sessions, self)
@@ -837,6 +841,7 @@ class Services:
                     t("error.domain_has_composites", id=domain_id, count=composites),
                 )
             self.accounts.drop_domain(session, domain_id)  # 成員（M8）一起刪
+            self.folders.drop_domain(session, domain_id)  # 文件夾的索引（資料夾一起刪）
             # 來源缺失的場景、角色、組合場景只剩執行紀錄引用，不再屬於任何領域
             for scene in session.scalars(select(Scene).where(Scene.domain_id == domain_id)):
                 scene.domain_id = None
@@ -1488,10 +1493,13 @@ class Services:
             scene = self._scene(session, scene_id)
             if domain_id is not None and domain_id != scene.domain_id:
                 target = self._domain(session, domain_id).id
+                source = scene.domain_id
                 try:
                     self.packs.move_scene(scene_id, target)
                 except FileExistsError:
                     raise _conflict("scene_exists", t("error.scene_exists", id=scene_id)) from None
+                if source is not None:  # 離開原本領域的文件夾，放在新領域的根目錄
+                    self.folders.detach_scene(session, source, scene_id)
                 scene.domain_id = target
             if clear_base_url:
                 scene.base_url = None
