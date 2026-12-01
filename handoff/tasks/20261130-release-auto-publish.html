@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>20261130-release-auto-publish · 瀏覽器 RPA</title>
+<link rel="stylesheet" href="../../docs/design-system/assets/portal.css">
+<link rel="stylesheet" href="../handoff.css">
+</head>
+<body>
+<main id="main">
+  <nav class="handoff-nav" aria-label="任務紀錄"><a href="../index.html">交接總入口</a><a href="../collaboration.html">共用協作流程</a><a href="index.html">任務索引</a></nav>
+  <div class="heading"><div><h1>20261130-release-auto-publish：發版到升級不再等人</h1><p>發布流程檢查通過就自己發布 Release；agent-pm 的升級任務遇到還沒發布時等待而不是阻擋；發版期間 PM 主動看 hub；worker 用排程常駐。起因是 v0.12.2 的升級任務在 Release 發布前就被放出而阻擋。</p></div></div>
+  <div class="stack">
+    <section class="panel" id="identity">
+      <div class="panel-header"><h2>任務與責任</h2></div>
+      <div class="panel-body"><dl class="spec-list">
+        <dt>任務 ID／更新時間</dt><dd>20261130-release-auto-publish；2026-11-30 23:40 America/Los_Angeles（PST，UTC−08:00）</dd>
+        <dt>需求來源／驗收條件</dt><dd>使用者 2026-11-30 23:22 America/Los_Angeles（PST，UTC−08:00）在 Claude 專案對話（原文）：「爲啥你不能自動解除。非要我來驅動，是分配任務的問題，還是其他什麽問題，這不應該是一個自動化流程嗎，是設計的問題，還是執行的問題。」Claude 回覆原因並提四點改法，23:27（原文）：「按推薦，發佈流程自己發佈。要怎麽做。」驗收：推版本標籤後，檢查都通過就不用任何人按發布；任何一步失敗不發布；可以用設定恢復人工發布；之後的派工照新的規則，不再因為等發布而阻擋。</dd>
+        <dt>範圍／不包含</dt><dd>範圍：<code>.github/workflows/release.yml</code> 加「發布」一步；桌面端設計、CI、驗收三份文件（三種語言）與 <code>tools/release_version.py</code>、<code>server-package.yml</code> 的說明；決定紀錄；本紀錄寫下新的派工範本與 worker 常駐的步驟；回填 v0.12.2 的紀錄。不包含：agent-pm 工具本身；在 worker 的機器上實際設定排程（由 worker 的負責人或 worker 自己照下面的步驟做）。</dd>
+        <dt>主責／審閱／接收方</dt><dd>Claude（專案討論串，agent-pm 的 PM 身分 <code>rpa_new_pm</code>）實作、開 PR。使用者審閱合併。worker <code>devpos-chatgpt-rpa--worker</code> 的負責人設定常駐排程。</dd>
+        <dt>修改檔案／整合者</dt><dd><code>.github/workflows/release.yml</code>、<code>.github/workflows/server-package.yml</code>（註解）、<code>tools/release_version.py</code>（說明）、<code>docs/design/desktop.html</code>、<code>docs/develop/ci.html</code>、<code>docs/develop/acceptance.html</code> 與英文、簡中版本；<code>handoff/decisions.html</code>、本紀錄、任務索引、release-0-12-2 與 scene-folders 紀錄。Claude 整合。</dd>
+        <dt>狀態</dt><dd>待審閱：PR 等 CI 與使用者合併。下一次推版本標籤時才實際跑到新的一步。</dd>
+        <dt>分支／PR／base SHA</dt><dd><code>claude/project-thread-qw5dcs</code>（雲端 session 指定的分支名稱；PR #49 合併後從 main 重開），base origin/main <span class="mono">475769b</span>。</dd>
+        <dt>交接版本／同步狀態</dt><dd>以分支最新 head 為準。</dd>
+        <dt>工作區／環境</dt><dd>Linux 雲端容器，Python 3.13、uv 0.11；GitHub 只能用 REST（<code>gh api</code>）。</dd>
+      </dl></div>
+    </section>
+    <section class="panel" id="cause">
+      <div class="panel-header"><h2>v0.12.2 為什麼卡住</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>直接原因（執行）：</strong>v0.12.1 的順序是「使用者發布 Release → PM 批准打標籤的任務 → 才放出升級任務」。v0.12.2 時 PM 發布 Release 被 GitHub 拒絕，請使用者發布，卻先批准了打標籤的任務，升級任務因此在 Release 還是草稿時就能領；worker 照任務的前提停下來。</li>
+        <li><strong>設計缺口：</strong>①PM 的雲端工作階段不能編輯 Release（GitHub 回 403），發布要多一步人工；②hub 沒有通知 PM 的管道，worker 阻擋或交付後，要等 PM 約好的檢查時間或使用者來問；③worker 是要人叫起來的會話，做完或卡住就下線。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="changes">
+      <div class="panel-header"><h2>發布流程自己發布</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>新的一步「發布」：</strong>在「建立或更新草稿」之後、「刪掉這次執行的產物」之前。走得到這一步代表版本與標籤檢查、桌面端建置與端到端、伺服器分發包、更新檔的簽章都通過。它用 REST 找這個標籤的草稿，比對草稿上已上傳的檔案和這次產生的檔案（名稱與大小，含 <code>SHA256SUMS.txt</code>），一致才把草稿改成已發布；不一致或找不到草稿就失敗，草稿留著。</li>
+        <li><strong>關掉：</strong>倉庫的 Actions 變數 <code>RELEASE_AUTO_PUBLISH</code> 設成 <code>false</code>（Settings › Secrets and variables › Actions › Variables）時跳過這一步，草稿留給維護者確認後按發布。沒設或設成其他值都會自動發布。</li>
+        <li><strong>權限：</strong>這個工作本來就有 <code>contents: write</code>（建立草稿要用），不用改倉庫設定。用 <code>GITHUB_TOKEN</code> 發布不會觸發其他工作流程；目前沒有工作流程監聽 Release 事件。</li>
+        <li><strong>重新執行：</strong>同一個標籤的草稿換掉檔案後照樣發布；已經發布的版本照舊不換檔案（流程失敗），改用新的版本。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="dispatch">
+      <div class="panel-header"><h2>agent-pm 的派工範本（之後的版本照這個寫）</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>打標籤（能力 <code>git-tag</code>）：</strong>前提是版本 PR 已用「Create a merge commit」合併。步驟同 v0.12.2 的 #12，最後一步改成：等發布流程跑完，確認 Release 已由流程發布（不是草稿），summary 寫標籤 SHA、流程網址、Release 網址、附件清單與「從 v上一版 升級」每個目標的升級方式。流程的「發布」一步失敗、Release 留在草稿時 <code>apm block</code> 附錯誤摘要；worker 不自己按發布。驗收：標籤在 main 上且 <code>release_version.py check</code> 通過；流程全部通過；Release 已發布、附件含更新檔與 <code>SHA256SUMS.txt</code>；沒有推其他標籤或改程式。</li>
+        <li><strong>升級正式伺服器（能力 <code>webrpa-incremental-upgrade</code>，依賴打標籤）：</strong>步驟同 v0.12.2 的 #13，前提改成：「Release 還沒發布時不要阻擋：每 5 分鐘再查一次，最多等 6 小時（期間照常 <code>apm heartbeat</code>）；6 小時後還沒發布才 <code>apm block</code>。」其餘（完整備份並驗證、校驗、<code>bin/rpa update</code>、版本與遷移、資料與設定、不寫機密）不變。</li>
+        <li><strong>PM 的順序：</strong>打標籤的任務交付後，PM 核對 Release 已發布與其他驗收，才批准；批准後才解鎖升級任務。</li>
+        <li><strong>PM 主動看 hub：</strong>有任務被領取、待 review 或阻擋時每 30 分鐘看一次（雲端 session 的排程提醒），有交付就 review、有阻擋就處理；任務可以領但沒人領時每 2 小時看一次。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="worker">
+      <div class="panel-header"><h2>worker 常駐（在 worker 的機器上設定）</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>做法：</strong>排程每 10 分鐘跑一次下面的小腳本。手上有沒做完的任務、或 <code>apm list</code> 有能領的任務時，才用 agent 的非互動模式叫起它去「領一個任務」並做完；都沒有就直接結束，不花 agent 的額度。上一次還在跑時跳過。</li>
+        <li><strong>前提：</strong>worker 已照 hub 倉庫 <code>AGENTS.md</code> 的「當 Worker」設定好（<code>apm setup</code>、<code>apm join</code>），agent 跑命令不需要逐次批准、可以連網與 <code>git push</code>。Windows 用 Git Bash。</li>
+        <li><strong>腳本</strong>（例如存成 <code>~/.agent-pm/worker-tick.sh</code>；把 <code>&lt;ROLE_ID&gt;</code>、<code>&lt;WORKDIR&gt;</code>、<code>&lt;AGENT_CMD&gt;</code> 換成實際的值，<code>&lt;AGENT_CMD&gt;</code> 是 agent 的非互動命令，例如 Codex CLI 的 <code>codex exec --full-auto</code> 或 Claude Code 的 <code>claude -p</code>）：
+<pre>#!/usr/bin/env bash
+set -euo pipefail
+export APM_WORKER_ID=&lt;ROLE_ID&gt;
+cd &lt;WORKDIR&gt;
+lock="${TMPDIR:-/tmp}/apm-worker-$APM_WORKER_ID.lock"
+mkdir "$lock" 2&gt;/dev/null || exit 0          # 上一次還在跑
+trap 'rmdir "$lock"' EXIT
+count() { node -e 'let s="";process.stdin.on("data",d=&gt;s+=d).on("end",()=&gt;{const j=JSON.parse(s);console.log(eval(process.argv[1]))})' "$1"; }
+held="$(~/.agent-pm/bin/apm current --json | count 'j.alive ? 1 : 0')"
+ready="$(~/.agent-pm/bin/apm list --json | count 'j.claimable.length')"
+[ "$held" = 0 ] &amp;&amp; [ "$ready" = 0 ] &amp;&amp; exit 0
+&lt;AGENT_CMD&gt; "當 agent-pm 的 Worker（ROLE_ID=$APM_WORKER_ID）：照 hub 倉庫 AGENTS.md 與 agent-pm-worker 的 SKILL.md，手上有任務就續做，沒有就領一個任務並做完。"</pre></li>
+        <li><strong>排程：</strong>Linux／macOS 用 crontab：<code>*/10 * * * * bash ~/.agent-pm/worker-tick.sh &gt;&gt; ~/.agent-pm/worker-tick.log 2&gt;&amp;1</code>。Windows 用工作排程器：<code>schtasks /Create /SC MINUTE /MO 10 /TN apm-worker /TR "\"C:\Program Files\Git\bin\bash.exe\" -lc 'bash ~/.agent-pm/worker-tick.sh &gt;&gt; ~/.agent-pm/worker-tick.log 2&gt;&amp;1'"</code>。電腦要開著、使用者登入（或設成不登入也執行）。</li>
+        <li><strong>注意：</strong>腳本被強制結束時鎖資料夾會留著，刪掉 <code>$TMPDIR/apm-worker-&lt;ROLE_ID&gt;.lock</code> 即可。只在需要時叫起 agent，所以沒有任務時不花額度；有任務時一次只跑一個。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="progress">
+      <div class="panel-header"><h2>進度、決定與下一步</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>已完成：</strong>發布流程的「發布」一步與說明；文件（三種語言）；決定紀錄；本紀錄的派工範本與常駐步驟；v0.12.2 的升級任務已解除阻擋（2026-11-30 23:20）。</li>
+        <li><strong>決定：</strong>四點改法，使用者 23:27 選建議、並指定由發布流程自己發布（已確認，見 <a href="../decisions.html">決定</a>）。實作選擇（Claude）：比對名稱與大小再發布；用倉庫變數 <code>RELEASE_AUTO_PUBLISH=false</code> 關掉；升級任務最多等 6 小時。</li>
+        <li><strong>下一個具體動作：</strong>PR 的 CI 通過後使用者合併；worker 的負責人照上面設定常駐排程；下一個版本（v0.12.3 起）照新的派工範本建任務。</li>
+        <li><strong>未提交／stash／ignored 產物：</strong>無。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="validation">
+      <div class="panel-header"><h2>驗證與審閱</h2></div>
+      <div class="table-scroll"><table class="wrap">
+        <thead><tr><th>版本／環境</th><th>命令或步驟</th><th>結果／證據</th><th>未覆蓋範圍</th></tr></thead>
+        <tbody>
+          <tr><td>475769b＋本分支差異；Linux</td><td>從 <code>release.yml</code> 取出「發布」的指令，<code>bash -n</code>，再用假的 <code>gh</code> 跑三種情況</td><td>語法通過；檔案一致時呼叫 <code>PATCH releases/{id} draft=false</code> 並結束碼 0；少檔案時列出差異、不發布、結束碼 1；找不到草稿時不發布、結束碼 1</td><td>真的發布要等下一次推標籤</td></tr>
+          <tr><td>同上；GitHub REST</td><td>同一個查詢（<code>releases?per_page=100</code> 依標籤篩選、取已上傳附件的名稱與大小）對 v0.12.2</td><td>列出 8 個附件與大小，和 Release 頁面一致</td><td>無</td></tr>
+          <tr><td>同上</td><td><code>uv run python tools/i18n.py sync</code>、<code>stamp</code>、<code>check</code></td><td>簡中更新 3 頁；英文 3 頁已記錄；檢查通過</td><td>無</td></tr>
+          <tr><td>同上</td><td><code>uv run pytest tests/docs tests/ci/test_release_version.py</code></td><td>411 個通過</td><td>無</td></tr>
+        </tbody>
+      </table></div>
+      <div class="panel-body"><p>actionlint：未執行（容器沒有，這次不能另外下載）；工作流程的語法由 PR 的 CI 與下一次發布驗證。CI：未執行（PR 開了以後回填）。審閱：使用者未審閱。</p></div>
+    </section>
+    <section class="panel" id="receipt">
+      <div class="panel-header"><h2>接收確認</h2></div>
+      <div class="panel-body"><p>未接收。</p></div>
+    </section>
+    <section class="panel" id="log">
+      <div class="panel-header"><h2>追加紀錄</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li>2026-11-30 23:20～23:27 America/Los_Angeles（PST，UTC−08:00），Claude：解除 v0.12.2 升級任務的阻擋，回答原因並提四點改法；使用者選建議，指定由發布流程自己發布。</li>
+        <li>2026-11-30 23:40 America/Los_Angeles（PST，UTC−08:00），Claude：實作與文件完成，寫本紀錄，開 PR。</li>
+      </ul></div>
+    </section>
+  </div>
+</main>
+</body>
+</html>
