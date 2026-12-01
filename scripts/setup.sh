@@ -7,6 +7,11 @@
 # 從零開始（還沒下載程式碼，預設下載到 ~/code/web_browser_robotic_process_automation）：
 #   curl -LsSf https://raw.githubusercontent.com/ali-sx-org-free/web_browser_robotic_process_automation/main/scripts/setup.sh | bash
 #
+# 倉庫是私有的時，先設定只能讀這個倉庫的 token（環境變數 RPA_GIT_TOKEN），下載腳本與 clone 都用它：
+#   curl -LsSf -H "Authorization: Bearer $RPA_GIT_TOKEN" -H "Accept: application/vnd.github.raw" \
+#     https://api.github.com/repos/ali-sx-org-free/web_browser_robotic_process_automation/contents/scripts/setup.sh | bash
+# 見 docs/develop/quickstart.html#private。
+#
 # 重複執行是安全的，已經完成的步驟很快就會跳過。選項見 --help。
 # 說明文件：docs/develop/quickstart.html
 #
@@ -60,6 +65,20 @@ warn() {
 run() {
   printf '  %s$ %s%s\n' "$C_DIM" "$*" "$C_RESET"
   "$@"
+}
+
+# 下載程式碼的 git 命令（clone、fetch）。RPA_GIT_TOKEN 有值時用它登入 GitHub（私有倉庫）：
+# 只在這個命令有效的 credential helper 從環境變數讀 token，不寫進 .git/config 或系統的憑證管理，
+# 命令列與輸出也看不到 token；先清空其他 helper，不會改用或存進鑰匙圈。
+# 這段 helper 和 setup-linux.sh、setup.ps1 相同，不用雙引號（PowerShell 5.1 傳給 git 時會弄壞）。
+TOKEN_HELPER='!f() { test $1 = get && echo username=x-access-token && echo password=$RPA_GIT_TOKEN; }; f'
+git_download() {
+  if [ -z "${RPA_GIT_TOKEN:-}" ]; then
+    run git "$@"
+    return
+  fi
+  printf '  %s$ git %s%s\n' "$C_DIM" "${*}（用 RPA_GIT_TOKEN 登入）" "$C_RESET"
+  git -c credential.helper= -c "credential.helper=$TOKEN_HELPER" "$@"
 }
 
 # 已知原因的失敗：說明怎麼處理，然後結束。
@@ -281,12 +300,13 @@ prepare_code() {
       die "$TARGET_DIR 已經存在，而且不是空資料夾。" "用 --dir 指定別的位置，例如：--dir ~/code/rpa"
     fi
     mkdir -p "$(dirname "$TARGET_DIR")"
-    if ! run git clone "$REPO_URL" "$TARGET_DIR"; then
-      die "下載程式碼失敗。" "確認連得到 github.com；公司網路可能需要設定代理（HTTPS_PROXY）。"
+    if ! git_download clone "$REPO_URL" "$TARGET_DIR"; then
+      die "下載程式碼失敗。" "確認連得到 github.com；公司網路可能需要設定代理（HTTPS_PROXY）。" \
+        "倉庫是私有的時要設定 RPA_GIT_TOKEN（docs/develop/quickstart.html#private）。"
     fi
     # CI 指定與下載腳本相同的提交；只作用於新 clone，不切換既有工作區。
     if [ -n "${RPA_GIT_REF:-}" ]; then
-      run git -C "$TARGET_DIR" fetch origin "$RPA_GIT_REF"
+      git_download -C "$TARGET_DIR" fetch origin "$RPA_GIT_REF"
       run git -C "$TARGET_DIR" checkout --detach FETCH_HEAD
     fi
     REPO_DIR="$TARGET_DIR"

@@ -50,6 +50,17 @@ App，裝上這次的程式碼層（更新檔）測試，不重新打包；外�
 每個 workflow 都另外輸出 ``macos``（``true``／``false``），給不在 :data:`GROUPS` 裡的 macOS 工作
 （一鍵安裝腳本的從零開始、每晚的 macOS 程式碼層檢查）判斷。恢復的方法見 docs/develop/ci.html#macos。
 
+四、自架機器跑每晚完整測試（2026-11-30 起）
+--------------------------------------------
+
+倉庫變數（:data:`RUNNER_SWITCHES`）填自架 runner 的標籤時，每晚完整測試矩陣裡那個系統的工作
+改在那台機器跑（``os`` 就是那個標籤，``runs-on`` 直接用它）：``MACOS_NIGHTLY_RUNNER``（例如
+``rpa-macos``）、``LINUX_RUNNER``（``rpa-linux``，Ubuntu 的兩組）、``WINDOWS_RUNNER``
+（``rpa-windows``）。自架機器不計費，所以 macOS 不受 ``ENABLE_MACOS_CI`` 影響，而且每天都跑：
+週日到週五的排程（``--self-hosted-only``）只跑自架機器上的工作，週六的排程才加上其餘 GitHub 代管
+的系統。``LINUX_RUNNER``、``WINDOWS_RUNNER`` 也讓 ci.yml 的測試在自架機器跑（workflow 直接讀變數）。
+設定步驟見 docs/develop/ci.html#self-hosted。
+
 用法（GitHub Actions 裡）::
 
     python3 tools/ci_changes.py --workflow ci.yml [--scope role|full]
@@ -79,10 +90,10 @@ DOCS: Final = ("handoff/*", "docs/*", "*.md")
 ZERO: Final = "0" * 40
 
 NIGHTLY: Final[Sequence[Mapping[str, object]]] = (
-    {"os": "ubuntu-latest", "python": "3.13", "repeat": True},
-    {"os": "macos-latest", "python": "3.13", "repeat": True},
-    {"os": "windows-latest", "python": "3.13", "repeat": True},
-    {"os": "ubuntu-latest", "python": "3.12", "repeat": False},
+    {"system": "ubuntu", "os": "ubuntu-latest", "python": "3.13", "repeat": True},
+    {"system": "macos", "os": "macos-latest", "python": "3.13", "repeat": True},
+    {"system": "windows", "os": "windows-latest", "python": "3.13", "repeat": True},
+    {"system": "ubuntu", "os": "ubuntu-latest", "python": "3.12", "repeat": False},
 )
 
 type Json = Mapping[str, object]
@@ -181,21 +192,36 @@ def decide(
     return Decision("normal", "照常執行")
 
 
-def nightly_matrix(systems: str, extra: int, *, macos: bool = True) -> list[dict[str, object]]:
+def nightly_matrix(
+    systems: str,
+    extra: int,
+    *,
+    macos: bool = True,
+    runners: Mapping[str, str] | None = None,
+    self_hosted_only: bool = False,
+) -> list[dict[str, object]]:
     """每晚完整測試的矩陣：``systems`` 是逗號分隔的 ubuntu／macos／windows（空的是全部）。
 
-    ``macos`` 是 False（macOS 暫停，:func:`macos_enabled`）時拿掉 macOS。
+    - ``runners``：系統 → 自架 runner 的標籤（倉庫變數 :data:`RUNNER_SWITCHES`）。有的話那個系統
+      在自架機器跑（``os`` 就是標籤），不計費；macOS 因此不受 ``macos`` 影響。
+    - ``macos`` 是 False（macOS 暫停，:func:`macos_enabled`）時拿掉 GitHub 代管的 macOS。
+    - ``self_hosted_only``：週日到週五的排程，只留自架機器上的工作。
     """
     wanted = {name.strip() for name in systems.split(",") if name.strip()}
+    labels = {system: label.strip() for system, label in (runners or {}).items()}
     rows: list[dict[str, object]] = []
     for row in NIGHTLY:
-        os_name = str(row["os"]).split("-")[0]
-        if wanted and os_name not in wanted:
+        if wanted and row["system"] not in wanted:
             continue
-        if not macos and is_macos(row["os"]):
+        label = labels.get(str(row["system"]), "")
+        if label:
+            target: object = label
+        elif self_hosted_only or (not macos and is_macos(row["os"])):
             continue
+        else:
+            target = row["os"]
         repeat = extra if row["repeat"] else 0
-        rows.append({"os": row["os"], "python": row["python"], "extra": repeat})
+        rows.append({"os": target, "python": row["python"], "extra": repeat})
     return rows
 
 
@@ -250,6 +276,18 @@ def macos_enabled(
         f"倉庫變數 {MACOS_SWITCH} 不是 true：這次不跑 macOS 的工作（發布照建；"
         "手動觸發明確選 macOS 也照跑）。恢復的方法見 docs/develop/ci.html#macos",
     )
+
+
+RUNNER_SWITCHES: Final[Mapping[str, str]] = {
+    "ubuntu": "LINUX_RUNNER",
+    "macos": "MACOS_NIGHTLY_RUNNER",
+    "windows": "WINDOWS_RUNNER",
+}
+"""系統 → 倉庫變數的名稱：自架 runner 的標籤（例如 ``rpa-linux``），空的是不用自架機器。
+
+nightly.yml 在「執行範圍」那一步用同名的環境變數傳進來（2026-11-30 起，見模組說明第四節）。
+"""
+MAC_RUNNER_SWITCH: Final = RUNNER_SWITCHES["macos"]
 
 
 # ---------------------------------------------------------------- 依層建置：工作與它們的輸入
@@ -775,6 +813,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--nightly", action="store_true", help="另外輸出每晚完整測試的矩陣")
     parser.add_argument("--systems", default="", help="每晚：要跑的系統，逗號分隔；空的是全部")
     parser.add_argument("--extra", default="", help="每晚：瀏覽器測試再跑幾遍（空的是 2）")
+    parser.add_argument(
+        "--self-hosted-only", action="store_true", help="每晚：只跑自架機器上的工作（週日到週五）"
+    )
     parser.add_argument("--targets", default="", help="桌面端建置：只看這些目標，逗號分隔")
     parser.add_argument("--build", default="", help="桌面端建置：auto 或 full；空的依事件決定")
     parser.add_argument("--show", action="store_true", help="只印出每個工作的指紋（本機用）")
@@ -802,10 +843,34 @@ def main(argv: Sequence[str] | None = None) -> int:
         systems=args.systems,
     )
     outputs = {"mode": decision.mode, "macos": "true" if macos.enabled else "false"}
+    lines = [f"::notice title=執行範圍：{decision.mode}::{decision.reason}"]
     if args.nightly:
         extra = int(args.extra) if args.extra.strip() else 2  # 排程沒有手動選項
-        outputs["matrix"] = json.dumps(nightly_matrix(args.systems, extra, macos=macos.enabled))
-    lines = [f"::notice title=執行範圍：{decision.mode}::{decision.reason}"]
+        runners = {
+            system: os.environ.get(name, "").strip() for system, name in RUNNER_SWITCHES.items()
+        }
+        matrix = nightly_matrix(
+            args.systems,
+            extra,
+            macos=macos.enabled,
+            runners=runners,
+            self_hosted_only=args.self_hosted_only,
+        )
+        outputs["matrix"] = json.dumps(matrix)
+        for system, label in runners.items():
+            if label:
+                lines.append(
+                    f"::notice title={system}：自架機器::倉庫變數 {RUNNER_SWITCHES[system]} 是 "
+                    f"{label}：每晚完整測試的 {system} 在這個標籤的自架 runner 上跑"
+                    "（不計費，每天都跑）。見 docs/develop/ci.html#self-hosted"
+                )
+        if args.self_hosted_only:
+            names = "、".join(RUNNER_SWITCHES.values())
+            lines.append(
+                "::notice title=只跑自架機器::週日到週五的排程只跑自架機器上的工作；"
+                "GitHub 代管的系統在週六的排程跑"
+                + ("" if any(runners.values()) else f"。倉庫變數 {names} 都沒設，這次沒有工作")
+            )
     has_macos = args.nightly or any(
         is_macos(job.fields.get("os", ""))
         for jobs in GROUPS.get(args.workflow, {}).values()
