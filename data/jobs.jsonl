@@ -2329,3 +2329,5 @@
 {"attempt": 1, "conclusion": "success", "duration_s": 12.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 46552409975, "workflow": "伺服器分發包"}
 {"attempt": 1, "conclusion": "success", "duration_s": 172.0, "job": "分發包（x64）", "os": "linux", "queue_s": 2.0, "run_id": 46552409975, "workflow": "伺服器分發包"}
 {"attempt": 1, "conclusion": "success", "duration_s": 150.0, "job": "分發包（arm64）", "os": "linux", "queue_s": 5.0, "run_id": 46552409975, "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "執行範圍", "os": "linux", "queue_s": 4.0, "run_id": 46552409958, "workflow": "桌面端建置"}
+{"attempt": 1, "conclusion": "success", "duration_s": 446.0, "job": "RPA Worker（Windows）", "os": "windows", "queue_s": 3.0, "run_id": 46552409958, "workflow": "桌面端建置"}
