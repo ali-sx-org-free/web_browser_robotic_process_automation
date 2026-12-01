@@ -1,6 +1,6 @@
 # CI 運行耗時紀錄
 
-更新：2026-11-30 16:50 America/Los_Angeles（PST，UTC−08:00）。共 524 次運行。
+更新：2026-11-30 17:21 America/Los_Angeles（PST，UTC−08:00）。共 525 次運行。
 
 每次 CI、桌面端建置、一鍵安裝腳本、每晚完整測試、發布結束後，由 `.github/workflows/ci-metrics.yml` 追加到 `data/`；本頁由 `tools/ci_metrics.py report` 產生，不要手改。耗時＝第一個工作建立到最後一個工作結束（含排隊）；機器時間＝各工作實際執行的時間總和。
 規則與背景見 main 的 `docs/develop/ci.html`。
@@ -13,14 +13,14 @@
 | 桌面端建置 | 37（10） | 34（10） | 0.2 分（0.2 分） | 5.8 分（6.4 分） | 0.1 分（0.1 分） | 6／41／27 分（1／11／23 分） |
 | 伺服器分發包 | 42（10） | 40（9） | 0.2 分（0.2 分） | 2.8 分（2.7 分） | 0.1 分（0.1 分） | 83／0／0 分（16／0／0 分） |
 | 一鍵安裝腳本 | 42（15） | 38（15） | 0.2 分（0.3 分） | 32.7 分（34.8 分） | 0.1 分（0.1 分） | 231／302／303 分（230／302／294 分） |
-| 每晚完整測試 | 11（9） | 8（9） | 72.8 分（75.7 分） | 78.1 分（82.4 分） | 0.1 分（0.1 分） | 608／536／530 分（592／546／698 分） |
+| 每晚完整測試 | 12（9） | 8（9） | 69.9 分（75.7 分） | 78.1 分（82.4 分） | 0.1 分（0.1 分） | 674／573／530 分（592／546／698 分） |
 | 發布 | 3（2） | 3（2） | 7.2 分（8.1 分） | 8.2 分（8.3 分） | 0.1 分（0.1 分） | 16／15／33 分（11／11／23 分） |
 
 ## 每天的機器時間（分鐘，洛杉磯日期，最近 14 天）
 
 | 日期 | 運行次數 | Linux | Windows | macOS | 合計 |
 |---|---|---|---|---|---|
-| 2026-11-30 | 15 | 66 | 18 | 0 | 84 |
+| 2026-11-30 | 16 | 131 | 55 | 0 | 187 |
 | 2026-11-28 | 31 | 180 | 142 | 131 | 453 |
 | 2026-11-27 | 96 | 428 | 186 | 251 | 865 |
 | 2026-11-26 | 23 | 192 | 159 | 139 | 490 |
@@ -141,37 +141,37 @@
 
 ### 每晚完整測試 · test-results-ubuntu-latest-3.12/pass-1.xml
 
-最近一次：2026-11-28 17:18 America/Los_Angeles（PST，UTC−08:00），合計 1214 秒。
+最近一次：2026-11-30 16:42 America/Los_Angeles（PST，UTC−08:00），合計 1647 秒。
 
 | 秒 | 測試數 | 檔案 |
 |---|---|---|
-| 117.0（87.8） | 21 | `packages/rpa_runner/tests/test_video_browser.py` |
-| 110.1（107.4） | 16 | `apps/server/tests/test_portal.py` |
-| 71.7（70.2） | 6 | `apps/server/tests/test_workflow_flow.py` |
-| 62.6（60.8） | 16 | `packages/rpa_runner/tests/test_login.py` |
-| 57.8（57.8） | 23 | `packages/rpa_runner/tests/test_debug.py` |
-| 55.5（54.2） | 27 | `packages/rpa_runner/tests/test_flow_browser.py` |
-| 47.8（47.1） | 9 | `apps/server/tests/test_production_flow.py` |
-| 44.6（43.8） | 20 | `packages/rpa_runner/tests/test_call_browser.py` |
-| 41.2（43.0） | 5 | `apps/server/tests/test_remote_worker_flow.py` |
-| 37.1（37.0） | 20 | `packages/rpa_runner/tests/test_run.py` |
+| 148.0（107.4） | 16 | `apps/server/tests/test_portal.py` |
+| 140.7（87.8） | 21 | `packages/rpa_runner/tests/test_video_browser.py` |
+| 105.4（70.2） | 6 | `apps/server/tests/test_workflow_flow.py` |
+| 98.9（60.8） | 16 | `packages/rpa_runner/tests/test_login.py` |
+| 79.4（54.2） | 27 | `packages/rpa_runner/tests/test_flow_browser.py` |
+| 79.0（57.8） | 23 | `packages/rpa_runner/tests/test_debug.py` |
+| 71.0（47.1） | 9 | `apps/server/tests/test_production_flow.py` |
+| 67.2（43.0） | 5 | `apps/server/tests/test_remote_worker_flow.py` |
+| 62.5（43.8） | 20 | `packages/rpa_runner/tests/test_call_browser.py` |
+| 53.1（37.0） | 20 | `packages/rpa_runner/tests/test_run.py` |
 
 ### 每晚完整測試 · test-results-ubuntu-latest-3.13/pass-1.xml
 
-最近一次：2026-11-28 17:18 America/Los_Angeles（PST，UTC−08:00），合計 1429 秒。
+最近一次：2026-11-30 16:42 America/Los_Angeles（PST，UTC−08:00），合計 1410 秒。
 
 | 秒 | 測試數 | 檔案 |
 |---|---|---|
-| 124.4（94.3） | 21 | `packages/rpa_runner/tests/test_video_browser.py` |
-| 124.0（121.5） | 16 | `apps/server/tests/test_portal.py` |
-| 84.4（82.7） | 6 | `apps/server/tests/test_workflow_flow.py` |
-| 76.5（75.6） | 16 | `packages/rpa_runner/tests/test_login.py` |
-| 67.1（66.3） | 23 | `packages/rpa_runner/tests/test_debug.py` |
-| 65.7（62.7） | 27 | `packages/rpa_runner/tests/test_flow_browser.py` |
-| 56.1（55.0） | 9 | `apps/server/tests/test_production_flow.py` |
-| 51.4（49.3） | 5 | `apps/server/tests/test_remote_worker_flow.py` |
-| 51.3（48.4） | 20 | `packages/rpa_runner/tests/test_call_browser.py` |
-| 43.6（43.3） | 20 | `packages/rpa_runner/tests/test_run.py` |
+| 126.2（94.3） | 21 | `packages/rpa_runner/tests/test_video_browser.py` |
+| 125.4（121.5） | 16 | `apps/server/tests/test_portal.py` |
+| 89.4（82.7） | 6 | `apps/server/tests/test_workflow_flow.py` |
+| 76.2（75.6） | 16 | `packages/rpa_runner/tests/test_login.py` |
+| 70.3（66.3） | 23 | `packages/rpa_runner/tests/test_debug.py` |
+| 66.3（63.5） | 27 | `packages/rpa_runner/tests/test_flow_browser.py` |
+| 58.3（55.0） | 9 | `apps/server/tests/test_production_flow.py` |
+| 54.0（49.3） | 5 | `apps/server/tests/test_remote_worker_flow.py` |
+| 51.6（48.4） | 20 | `packages/rpa_runner/tests/test_call_browser.py` |
+| 44.6（43.3） | 20 | `packages/rpa_runner/tests/test_run.py` |
 
 ### 每晚完整測試 · test-results-ubuntu-latest-3.13/pass-2.xml
 
@@ -266,6 +266,7 @@
 | 11-30 16:42 | 伺服器分發包 | PR | claude/project-thread-qcy6rf | success | 0.4 分 | 0.1 分 | [#46547375726](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46547375726/attempts/1) |
 | 11-30 16:42 | 一鍵安裝腳本 | PR | claude/project-thread-qcy6rf | failure | 2.8 分 | 0.1 分 | [#46547375990](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46547375990/attempts/1) |
 | 11-30 16:42 | CI | PR | claude/project-thread-qcy6rf | success | 7.9 分 | 0.1 分 | [#46547375583](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46547375583/attempts/1) |
+| 11-30 16:42 | 每晚完整測試 | PR | claude/project-thread-qcy6rf | cancelled | 37.4 分 | 0.1 分 | [#46547375716](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46547375716/attempts/1) |
 | 11-30 16:28 | 桌面端建置 | 推送 | main | success | 0.2 分 | 0.1 分 | [#46545534767](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46545534767/attempts/1) |
 | 11-30 16:28 | 一鍵安裝腳本 | 推送 | main | success | 0.2 分 | 0.1 分 | [#46545534598](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46545534598/attempts/1) |
 | 11-30 16:28 | CI | 推送 | main | failure | 19.4 分 | 0.1 分 | [#46545534783](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46545534783/attempts/1) |
@@ -301,5 +302,4 @@
 | 11-28 00:50 | CI | PR | claude/project-thread-louap6 | success | 2.9 分 | 0.1 分 | [#46127695264](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46127695264/attempts/1) |
 | 11-28 00:47 | 伺服器分發包 | PR | claude/project-thread-louap6 | success | 0.2 分 | 0.1 分 | [#46127421687](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46127421687/attempts/1) |
 | 11-28 00:47 | 一鍵安裝腳本 | PR | claude/project-thread-louap6 | success | 0.3 分 | 0.1 分 | [#46127421735](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46127421735/attempts/1) |
-| 11-28 00:47 | CI | PR | claude/project-thread-louap6 | success | 3.0 分 | 0.1 分 | [#46127421700](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46127421700/attempts/1) |
 
