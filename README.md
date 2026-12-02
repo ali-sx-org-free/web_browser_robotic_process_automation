@@ -1,13 +1,13 @@
 # CI 運行耗時與費用紀錄
 
-更新：2026-12-01 06:03 America/Los_Angeles（PST，UTC−08:00）。共 1579 次運行。
+更新：2026-12-02 14:01 America/Los_Angeles（PST，UTC−08:00）。共 1627 次運行。
 
 每天由 `.github/workflows/ci-metrics.yml` 把前幾天結束的運行（全部流程）追加到 `data/`；本頁由 `tools/ci_metrics.py report` 產生，不要手改。耗時＝第一個工作建立到最後一個工作結束（含排隊）；機器時間＝各工作實際執行的時間總和；計費分鐘＝每個工作無條件進位到分鐘。
 規則與背景見 main 的 `docs/develop/ci.html`。
 
 ## 費用估算
 
-帳單月 2026-12（UTC，從 2026-11-30 16:00 America/Los_Angeles（PST，UTC−08:00）起）到目前估算 **8.91 美元**，是每月內含 18.00 美元的 50%。近 7 天平均每天 11.17 美元，照這個速度本月約 348.66 美元；內含額度約在 2026-12-02 01:34 America/Los_Angeles（PST，UTC−08:00）用完。
+帳單月 2026-12（UTC，從 2026-11-30 16:00 America/Los_Angeles（PST，UTC−08:00）起）到目前估算 **10.67 美元**，是每月內含 18.00 美元的 59%。近 7 天平均每天 10.08 美元，照這個速度本月約 303.96 美元；內含額度約在 2026-12-03 07:27 America/Los_Angeles（PST，UTC−08:00）用完。
 
 估算＝每個工作的計費分鐘 × 單價（每分鐘美元：Linux 0.006、Linux arm64 0.005、Windows 0.010、macOS 0.062；自架機器與 Dependabot 不計），只算這個倉庫、不含儲存；以官方帳單為準。內含額度是整個組織共用的，用完後若預算是 0，工作會排不到機器，CI 與發布都會停。
 
@@ -16,11 +16,11 @@
 | 機器 | 工作數 | 計費分鐘 | 美元 | 佔比 |
 |---|---|---|---|---|
 | macOS | 198 | 2,988 | 185.26 美元 | 72% |
-| Linux | 2299 | 6,237 | 37.42 美元 | 15% |
-| Windows | 213 | 3,341 | 33.41 美元 | 13% |
-| Linux arm64 | 36 | 45 | 0.23 美元 | 0% |
+| Linux | 2365 | 6,433 | 38.60 美元 | 15% |
+| Windows | 221 | 3,393 | 33.93 美元 | 13% |
+| Linux arm64 | 41 | 58 | 0.29 美元 | 0% |
 | Dependabot（不計費） | 10 | 12 | 0.00 美元 | 0% |
-| 合計 | 2756 | 12,623 | 256.31 美元 | |
+| 合計 | 2835 | 12,884 | 258.07 美元 | |
 
 ### 近 30 天：各流程與觸發
 
@@ -29,26 +29,26 @@
 | 每晚完整測試 | 排程 | 174 | 4,442 | 123.72 美元 | 48% |
 | 一鍵安裝腳本 | 排程 | 183 | 2,322 | 63.40 美元 | 25% |
 | 每晚完整測試 | PR | 33 | 998 | 13.14 美元 | 5% |
-| 桌面端建置 | PR | 173 | 418 | 11.32 美元 | 4% |
-| CI | PR | 503 | 1,304 | 8.87 美元 | 3% |
+| 桌面端建置 | PR | 181 | 439 | 11.49 美元 | 4% |
+| CI | PR | 526 | 1,395 | 9.53 美元 | 4% |
 | 發布 | 推送 | 81 | 250 | 7.77 美元 | 3% |
+| CI | 推送 | 179 | 756 | 4.77 美元 | 2% |
 | 一鍵安裝腳本 | 手動 | 16 | 216 | 4.24 美元 | 2% |
-| CI | 推送 | 170 | 674 | 4.24 美元 | 2% |
-| RPA Python 運行環境 | PR | 218 | 265 | 3.67 美元 | 1% |
+| RPA Python 運行環境 | PR | 230 | 283 | 3.79 美元 | 1% |
 | 運行耗時紀錄 | 流程結束 | 540 | 540 | 3.24 美元 | 1% |
-| 一鍵安裝腳本 | PR | 157 | 212 | 2.60 美元 | 1% |
-| 伺服器分發包 | PR | 213 | 387 | 2.31 美元 | 1% |
+| 一鍵安裝腳本 | PR | 163 | 218 | 2.64 美元 | 1% |
+| 伺服器分發包 | PR | 225 | 413 | 2.46 美元 | 1% |
 | 每晚完整測試 | 手動 | 7 | 59 | 2.29 美元 | 1% |
-| 桌面端建置 | 推送 | 50 | 69 | 1.30 美元 | 1% |
+| 桌面端建置 | 推送 | 52 | 71 | 1.31 美元 | 1% |
 | 桌面端建置 | 手動 | 4 | 20 | 0.87 美元 | 0% |
-| 一鍵安裝腳本 | 推送 | 57 | 70 | 0.73 美元 | 0% |
+| 一鍵安裝腳本 | 推送 | 59 | 72 | 0.74 美元 | 0% |
 | CI | 手動 | 20 | 90 | 0.64 美元 | 0% |
-| RPA Python 運行環境 | 推送 | 54 | 57 | 0.53 美元 | 0% |
+| RPA Python 運行環境 | 推送 | 56 | 59 | 0.54 美元 | 0% |
 | bootstrap | 推送 | 18 | 87 | 0.52 美元 | 0% |
-| 伺服器分發包 | 推送 | 51 | 63 | 0.38 美元 | 0% |
+| 伺服器分發包 | 推送 | 53 | 65 | 0.39 美元 | 0% |
+| 運行耗時紀錄 | 手動 | 5 | 30 | 0.18 美元 | 0% |
 | RPA Python 運行環境 | 手動 | 5 | 8 | 0.17 美元 | 0% |
 | 伺服器分發包 | 手動 | 9 | 22 | 0.13 美元 | 0% |
-| 運行耗時紀錄 | 手動 | 4 | 21 | 0.13 美元 | 0% |
 | bootstrap | 手動 | 2 | 11 | 0.07 美元 | 0% |
 | 運行耗時紀錄 | PR | 2 | 4 | 0.02 美元 | 0% |
 | uv 依賴更新 | 排程 | 2 | 2 | 0.01 美元 | 0% |
@@ -67,7 +67,7 @@
 | 一鍵安裝腳本 | 專案內執行（windows-latest） | Windows | 34 | 21.0 | 7.13 美元 |
 | 桌面端建置 | RPA 錄製端（macOS） | macOS | 21 | 5.4 | 7.07 美元 |
 | 每晚完整測試 | macOS 桌面 App（程式碼層） / RPA Worker（macOS） | macOS | 22 | 4.3 | 5.89 美元 |
-| CI | 測試（Python 3.13） | Linux | 160 | 4.4 | 4.22 美元 |
+| CI | 測試（Python 3.12） | Linux | 166 | 4.6 | 4.60 美元 |
 
 ## 官方帳單（本月）
 
@@ -75,10 +75,11 @@
 
 ## 儲存（產物與快取）
 
-2026-12-01 06:03 America/Los_Angeles（PST，UTC−08:00）：產物 3.31 GB（707 個；方案內含 2 GB，和 Packages 共用、按每小時的用量累計，超過的部分每 GB 每月 0.25 美元），快取 10.74 GB（74 個；每個倉庫 10 GB，超過時 GitHub 清掉最舊的）。
+2026-12-02 14:01 America/Los_Angeles（PST，UTC−08:00）：產物 5.01 GB（748 個；方案內含 2 GB，和 Packages 共用、按每小時的用量累計，超過的部分每 GB 每月 0.25 美元），快取 10.79 GB（70 個；每個倉庫 10 GB，超過時 GitHub 清掉最舊的）。
 
 | 時間（洛杉磯） | 產物 | 快取 |
 |---|---|---|
+| 12-02 14:01 | 5.01 GB | 10.79 GB |
 | 12-01 06:03 | 3.31 GB | 10.74 GB |
 | 12-01 04:51 | 3.31 GB | 10.74 GB |
 | 12-01 03:40 | 3.31 GB | 10.74 GB |
@@ -89,38 +90,39 @@
 
 | 產物 | 大小 |
 |---|---|
-| `server-linux-x64` | 996 MB |
-| `server-linux-arm64` | 928 MB |
-| `worker-windows-latest` | 550 MB |
-| `python-runtime-linux-x86_64` | 250 MB |
-| `python-runtime-linux-aarch64` | 228 MB |
-| `python-runtime-windows-x86_64` | 176 MB |
-| `worker-macos-15` | 171 MB |
-| `pytest-report-3.13` | 3 MB |
-| `pytest-report-3.12` | 3 MB |
+| `server-linux-x64` | 1.59 GB |
+| `server-linux-arm64` | 1.48 GB |
+| `worker-windows-latest` | 825 MB |
+| `python-runtime-linux-x86_64` | 417 MB |
+| `python-runtime-linux-aarch64` | 381 MB |
+| `python-runtime-windows-x86_64` | 293 MB |
+| `pytest-report-3.13` | 4 MB |
+| `pytest-report-3.12` | 4 MB |
 | `test-results-windows-latest-3.13` | 1 MB |
+| `test-results-ubuntu-latest-3.13` | 1 MB |
 
 ## 各流程：近 7 天（前 7 天）
 
 | 流程 | 次數 | 通過 | 耗時中位數 | 耗時 P90 | 最長排隊中位數 | 機器時間（Linux／Windows／macOS） | 估算費用 |
 |---|---|---|---|---|---|---|---|
-| 每晚完整測試 | 14（9） | 7（9） | 69.9 分（74.5 分） | 87.9 分（82.4 分） | 0.1 分（0.1 分） | 753／693／448 分（600／535／693 分） | 39.95 美元（52.80 美元） |
-| 一鍵安裝腳本 | 71（15） | 62（14） | 0.2 分（0.3 分） | 3.7 分（34.8 分） | 0.1 分（0.1 分） | 252／317／263 分（230／298／295 分） | 22.00 美元（23.39 美元） |
-| CI | 65（9） | 36（7） | 5.4 分（5.2 分） | 11.2 分（8.8 分） | 0.1 分（0.1 分） | 598／157／0 分（85／13／0 分） | 6.08 美元（0.80 美元） |
+| 每晚完整測試 | 14（9） | 6（9） | 66.2 分（73.9 分） | 87.9 分（75.9 分） | 0.1 分（0.1 分） | 686／631／366 分（583／533／685 分） | 33.75 美元（52.06 美元） |
+| 一鍵安裝腳本 | 78（15） | 67（14） | 0.2 分（0.3 分） | 3.0 分（33.5 分） | 0.1 分（0.1 分） | 225／276／222 分（225／293／294 分） | 18.89 美元（23.18 美元） |
+| CI | 73（9） | 38（7） | 5.5 分（5.2 分） | 11.4 分（8.8 分） | 0.1 分（0.1 分） | 720／192／0 分（85／13／0 分） | 7.26 美元（0.80 美元） |
 | 發布 | 4（1） | 4（1） | 7.7 分（8.3 分） | 9.1 分（8.3 分） | 0.1 分（0.1 分） | 23／22／44 分（6／6／11 分） | 3.45 美元（0.86 美元） |
-| 桌面端建置 | 63（9） | 57（9） | 0.2 分（0.2 分） | 3.4 分（6.4 分） | 0.1 分（0.1 分） | 9／51／27 分（1／11／23 分） | 2.86 美元（1.79 美元） |
-| RPA Python 運行環境 | 64（8） | 58（7） | 0.2 分（0.2 分） | 1.6 分（0.3 分） | 0.1 分（0.1 分） | 32／16／6 分（3／1／1 分） | 1.41 美元（0.15 美元） |
-| 運行耗時紀錄 | 214（44） | 204（44） | 0.2 分（0.2 分） | 0.3 分（0.2 分） | 0.0 分（0.1 分） | 55／0／0 分（7／0／0 分） | 1.34 美元（0.26 美元） |
-| 伺服器分發包 | 65（9） | 58（8） | 0.2 分（0.2 分） | 2.9 分（2.7 分） | 0.1 分（0.1 分） | 108／0／0 分（16／0／0 分） | 1.11 美元（0.17 美元） |
+| 桌面端建置 | 71（9） | 63（9） | 0.2 分（0.2 分） | 5.1 分（6.4 分） | 0.1 分（0.1 分） | 15／61／27 分（1／11／23 分） | 3.04 美元（1.79 美元） |
+| RPA Python 運行環境 | 72（8） | 64（7） | 0.2 分（0.2 分） | 1.6 分（0.3 分） | 0.1 分（0.1 分） | 39／19／6 分（3／1／1 分） | 1.55 美元（0.15 美元） |
+| 運行耗時紀錄 | 213（44） | 203（44） | 0.2 分（0.2 分） | 0.3 分（0.2 分） | 0.0 分（0.1 分） | 62／0／0 分（7／0／0 分） | 1.38 美元（0.26 美元） |
+| 伺服器分發包 | 73（9） | 64（8） | 0.2 分（0.2 分） | 3.0 分（2.7 分） | 0.1 分（0.1 分） | 126／0／0 分（16／0／0 分） | 1.27 美元（0.17 美元） |
 | Dependabot | 5（1） | 5（1） | 0.9 分（0.9 分） | 1.6 分（0.9 分） | 0.1 分（0.1 分） | 5／0／0 分（1／0／0 分） | 0.00 美元（0.00 美元） |
-| bootstrap | 53（5） | 0（0） | 0.0 分（0.0 分） | 0.0 分（0.0 分） | 0.0 分（0.0 分） | 0／0／0 分（0／0／0 分） | 0.00 美元（0.00 美元） |
+| bootstrap | 59（5） | 0（0） | 0.0 分（0.0 分） | 0.0 分（0.0 分） | 0.0 分（0.0 分） | 0／0／0 分（0／0／0 分） | 0.00 美元（0.00 美元） |
 | uv 依賴更新 | 1（1） | 0（1） | 0.0 分（0.4 分） | 0.0 分（0.4 分） | 0.0 分（0.0 分） | 0／0／0 分（0／0／0 分） | 0.00 美元（0.01 美元） |
 
 ## 每天的機器時間（分鐘，洛杉磯日期，最近 14 天）
 
 | 日期 | 運行次數 | Linux | Windows | macOS | 合計 | 估算費用 |
 |---|---|---|---|---|---|---|
-| 2026-12-01 | 27 | 118 | 50 | 0 | 168 | 1.39 美元 |
+| 2026-12-02 | 30 | 132 | 40 | 0 | 172 | 1.38 美元 |
+| 2026-12-01 | 45 | 148 | 59 | 0 | 207 | 1.77 美元 |
 | 2026-11-30 | 114 | 450 | 348 | 11 | 809 | 7.52 美元 |
 | 2026-11-29 | 7 | 2 | 0 | 0 | 2 | 0.00 美元 |
 | 2026-11-28 | 92 | 203 | 144 | 132 | 479 | 11.74 美元 |
@@ -134,60 +136,59 @@
 | 2026-11-20 | 70 | 189 | 114 | 141 | 445 | 11.77 美元 |
 | 2026-11-19 | 4 | 105 | 110 | 127 | 342 | 9.86 美元 |
 | 2026-11-18 | 4 | 112 | 113 | 131 | 356 | 10.17 美元 |
-| 2026-11-17 | 4 | 117 | 111 | 133 | 361 | 10.31 美元 |
 
 ## 最慢的測試檔案（每份報告最近一次，括號是近 7 次的中位數）
 
 ### CI · pytest-report-3.12/pytest-report.xml
 
-最近一次：2026-12-01 03:46 America/Los_Angeles（PST，UTC−08:00），合計 4755 秒。
+最近一次：2026-12-02 11:06 America/Los_Angeles（PST，UTC−08:00），合計 968 秒。
 
 | 秒 | 測試數 | 檔案 |
 |---|---|---|
-| 434.5（394.7） | 17 | `apps/server/tests/test_portal.py` |
-| 302.5（288.8） | 6 | `apps/server/tests/test_workflow_flow.py` |
-| 288.6（257.6） | 16 | `packages/rpa_runner/tests/test_login.py` |
-| 270.2（248.1） | 21 | `packages/rpa_runner/tests/test_video_browser.py` |
-| 208.7（185.5） | 23 | `packages/rpa_runner/tests/test_debug.py` |
-| 208.7（191.2） | 9 | `apps/server/tests/test_production_flow.py` |
-| 208.6（197.8） | 27 | `packages/rpa_runner/tests/test_flow_browser.py` |
-| 200.2（186.2） | 5 | `apps/server/tests/test_remote_worker_flow.py` |
-| 152.8（138.7） | 20 | `packages/rpa_runner/tests/test_call_browser.py` |
-| 122.5（65.3） | 21 | `apps/server/tests/test_workflow_api.py` |
+| 66.3（66.3） | 30 | `apps/server/tests/test_production_api.py` |
+| 59.7（59.7） | 21 | `apps/server/tests/test_workflow_api.py` |
+| 58.9（58.9） | 29 | `apps/server/tests/test_api.py` |
+| 52.8（52.8） | 22 | `apps/server/tests/test_remote_worker_api.py` |
+| 47.7（47.7） | 12 | `apps/server/tests/test_gitsync.py` |
+| 35.2（35.2） | 8 | `apps/server/tests/test_batches_api.py` |
+| 33.9（33.9） | 13 | `apps/server/tests/test_replay.py` |
+| 31.9（31.9） | 10 | `apps/server/tests/test_videos.py` |
+| 31.8（31.8） | 20 | `apps/server/tests/test_recorder_api.py` |
+| 30.2（30.2） | 8 | `apps/server/tests/test_composite_replay.py` |
 
 ### CI · pytest-report-3.13/pytest-report.xml
 
-最近一次：2026-12-01 03:46 America/Los_Angeles（PST，UTC−08:00），合計 1585 秒。
+最近一次：2026-12-02 11:06 America/Los_Angeles（PST，UTC−08:00），合計 1869 秒。
 
 | 秒 | 測試數 | 檔案 |
 |---|---|---|
-| 169.8（168.2） | 14 | `apps/server/tests/test_portal.py` |
-| 81.7（82.8） | 3 | `apps/server/tests/test_workflow_flow.py` |
-| 59.5（54.2） | 3 | `apps/server/tests/test_remote_worker_flow.py` |
-| 59.2（60.2） | 4 | `apps/server/tests/test_replay_flow.py` |
-| 58.2（49.1） | 5 | `apps/server/tests/test_production_flow.py` |
-| 57.1（57.4） | 30 | `apps/server/tests/test_production_api.py` |
-| 53.6（51.6） | 12 | `packages/rpa_runner/tests/test_debug.py` |
-| 51.1（50.5） | 12 | `apps/server/tests/test_gitsync.py` |
-| 50.4（50.5） | 29 | `apps/server/tests/test_api.py` |
-| 44.8（46.1） | 21 | `apps/server/tests/test_workflow_api.py` |
+| 210.2（167.0） | 14 | `apps/server/tests/test_portal.py` |
+| 96.3（78.0） | 3 | `apps/server/tests/test_workflow_flow.py` |
+| 74.5（57.2） | 3 | `apps/server/tests/test_remote_worker_flow.py` |
+| 67.6（60.5） | 4 | `apps/server/tests/test_replay_flow.py` |
+| 63.9（59.5） | 30 | `apps/server/tests/test_production_api.py` |
+| 62.0（51.6） | 12 | `packages/rpa_runner/tests/test_debug.py` |
+| 60.5（48.4） | 12 | `apps/server/tests/test_gitsync.py` |
+| 59.1（48.5） | 5 | `apps/server/tests/test_production_flow.py` |
+| 58.7（49.6） | 21 | `apps/server/tests/test_workflow_api.py` |
+| 58.5（50.4） | 29 | `apps/server/tests/test_api.py` |
 
 ### CI · pytest-report-windows/pytest-report.xml
 
-最近一次：2026-12-01 01:08 America/Los_Angeles（PST，UTC−08:00），合計 4331 秒。
+最近一次：2026-12-02 11:06 America/Los_Angeles（PST，UTC−08:00），合計 1426 秒。
 
 | 秒 | 測試數 | 檔案 |
 |---|---|---|
-| 480.8（327.1） | 16 | `packages\rpa_runner\tests\test_login.py` |
-| 480.8（327.1） | 16 | `packages\rpa_runner\tests\test_login.py` |
-| 417.8（244.6） | 21 | `packages\rpa_runner\tests\test_video_browser.py` |
-| 417.8（244.6） | 21 | `packages\rpa_runner\tests\test_video_browser.py` |
-| 315.6（245.5） | 27 | `packages\rpa_runner\tests\test_flow_browser.py` |
-| 315.6（245.5） | 27 | `packages\rpa_runner\tests\test_flow_browser.py` |
-| 269.0（214.4） | 20 | `packages\rpa_runner\tests\test_call_browser.py` |
-| 269.0（214.4） | 20 | `packages\rpa_runner\tests\test_call_browser.py` |
-| 182.6（117.7） | 17 | `packages\rpa_runner\tests\test_upload.py` |
-| 182.6（117.7） | 17 | `packages\rpa_runner\tests\test_upload.py` |
+| 292.5（366.1） | 16 | `packages\rpa_runner\tests\test_login.py` |
+| 241.4（267.6） | 27 | `packages\rpa_runner\tests\test_flow_browser.py` |
+| 227.4（378.3） | 21 | `packages\rpa_runner\tests\test_video_browser.py` |
+| 199.9（238.3） | 20 | `packages\rpa_runner\tests\test_call_browser.py` |
+| 124.1（137.3） | 20 | `packages\rpa_runner\tests\test_run.py` |
+| 117.7（117.7） | 17 | `packages\rpa_runner\tests\test_upload.py` |
+| 71.3（81.0） | 10 | `packages\rpa_runner\tests\test_frames.py` |
+| 68.6（76.7） | 8 | `packages\rpa_runner\tests\test_tabs.py` |
+| 39.7（51.8） | 2 | `packages\rpa_runner\tests\test_download_browser.py` |
+| 27.7（31.3） | 1 | `packages\rpa_runner\tests\test_profiles.py` |
 
 ### 每晚完整測試 · test-results-macos-latest-3.13/pass-1.xml
 
@@ -363,44 +364,44 @@
 
 | 開始（洛杉磯） | 流程 | 觸發 | 分支 | 結果 | 耗時 | 最長排隊 | 運行 |
 |---|---|---|---|---|---|---|---|
-| 12-01 04:45 | 運行耗時紀錄 | 手動 | main | success | 6.0 分 | 0.1 分 | [#46649257112](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46649257112/attempts/1) |
-| 12-01 03:46 | RPA Python 運行環境 | 推送 | main | success | 0.2 分 | 0.1 分 | [#46639632940](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46639632940/attempts/1) |
-| 12-01 03:46 | 伺服器分發包 | 推送 | main | success | 0.2 分 | 0.1 分 | [#46639633119](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46639633119/attempts/1) |
-| 12-01 03:46 | 一鍵安裝腳本 | 推送 | main | success | 0.2 分 | 0.1 分 | [#46639632441](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46639632441/attempts/1) |
-| 12-01 03:46 | 桌面端建置 | 推送 | main | success | 0.2 分 | 0.1 分 | [#46639632624](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46639632624/attempts/1) |
-| 12-01 03:46 | CI | 推送 | main | failure | 21.8 分 | 0.1 分 | [#46639632957](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46639632957/attempts/1) |
-| 12-01 03:35 | 運行耗時紀錄 | 手動 | main | success | 5.2 分 | 0.1 分 | [#46637878673](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46637878673/attempts/1) |
-| 12-01 02:47 | CI | PR | claude/project-thread-qw5dcs | success | 5.2 分 | 0.1 分 | [#46630112201](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46630112201/attempts/1) |
-| 12-01 02:47 | RPA Python 運行環境 | PR | claude/project-thread-qw5dcs | success | 0.2 分 | 0.1 分 | [#46630112102](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46630112102/attempts/1) |
-| 12-01 02:47 | 一鍵安裝腳本 | PR | claude/project-thread-qw5dcs | success | 0.2 分 | 0.1 分 | [#46630111978](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46630111978/attempts/1) |
-| 12-01 02:47 | 桌面端建置 | PR | claude/project-thread-qw5dcs | success | 0.2 分 | 0.1 分 | [#46630111974](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46630111974/attempts/1) |
-| 12-01 02:47 | 伺服器分發包 | PR | claude/project-thread-qw5dcs | success | 0.3 分 | 0.1 分 | [#46630111966](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46630111966/attempts/1) |
-| 12-01 02:47 | bootstrap | 推送 | claude/project-thread-qw5dcs | skipped | -0.0 分 | 0.0 分 | [#46630103287](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46630103287/attempts/1) |
-| 12-01 02:28 | 運行耗時紀錄 | 手動 | main | success | 3.6 分 | 0.1 分 | [#46626982864](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46626982864/attempts/1) |
-| 12-01 01:20 | 運行耗時紀錄 | 手動 | main | success | 4.7 分 | 0.1 分 | [#46615409452](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46615409452/attempts/1) |
-| 12-01 01:08 | CI | PR | claude/project-thread-qw5dcs | success | 11.2 分 | 0.1 分 | [#46611836374 第 2 次](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46611836374/attempts/2) |
-| 12-01 00:58 | 桌面端建置 | PR | claude/project-thread-qw5dcs | success | 0.2 分 | 0.1 分 | [#46611836510](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46611836510/attempts/1) |
-| 12-01 00:58 | 伺服器分發包 | PR | claude/project-thread-qw5dcs | success | 3.0 分 | 0.1 分 | [#46611836354](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46611836354/attempts/1) |
-| 12-01 00:58 | RPA Python 運行環境 | PR | claude/project-thread-qw5dcs | success | 0.2 分 | 0.1 分 | [#46611836305](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46611836305/attempts/1) |
-| 12-01 00:58 | 一鍵安裝腳本 | PR | claude/project-thread-qw5dcs | success | 0.2 分 | 0.1 分 | [#46611836487](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46611836487/attempts/1) |
-| 12-01 00:58 | CI | PR | claude/project-thread-qw5dcs | failure | 9.3 分 | 0.1 分 | [#46611836374](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46611836374/attempts/1) |
-| 12-01 00:57 | bootstrap | 推送 | claude/project-thread-qw5dcs | skipped | 0.0 分 | 0.0 分 | [#46611825288](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46611825288/attempts/1) |
-| 12-01 00:54 | 一鍵安裝腳本 | 推送 | main | success | 0.2 分 | 0.0 分 | [#46611247412](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46611247412/attempts/1) |
-| 12-01 00:54 | 伺服器分發包 | 推送 | main | success | 0.2 分 | 0.0 分 | [#46611247284](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46611247284/attempts/1) |
-| 12-01 00:54 | RPA Python 運行環境 | 推送 | main | success | 0.2 分 | 0.0 分 | [#46611247309](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46611247309/attempts/1) |
-| 12-01 00:54 | 桌面端建置 | 推送 | main | success | 0.2 分 | 0.1 分 | [#46611247252](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46611247252/attempts/1) |
-| 12-01 00:54 | CI | 推送 | main | failure | 30.5 分 | 0.1 分 | [#46611247326](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46611247326/attempts/1) |
-| 11-30 23:44 | 運行耗時紀錄 | 流程結束 | main | success | 0.2 分 | 0.0 分 | [#46600859715](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46600859715/attempts/1) |
-| 11-30 23:37 | 運行耗時紀錄 | 流程結束 | main | success | 0.2 分 | 0.0 分 | [#46599863051](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46599863051/attempts/1) |
-| 11-30 23:35 | 運行耗時紀錄 | 流程結束 | main | success | 0.3 分 | 0.1 分 | [#46599650021](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46599650021/attempts/1) |
-| 11-30 23:34 | 運行耗時紀錄 | 流程結束 | main | success | 0.2 分 | 0.1 分 | [#46599461320](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46599461320/attempts/1) |
-| 11-30 23:34 | 運行耗時紀錄 | 流程結束 | main | success | 0.2 分 | 0.0 分 | [#46599460323](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46599460323/attempts/1) |
-| 11-30 23:34 | 一鍵安裝腳本 | PR | claude/project-thread-qw5dcs | success | 0.2 分 | 0.1 分 | [#46599412623](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46599412623/attempts/1) |
-| 11-30 23:34 | 桌面端建置 | PR | claude/project-thread-qw5dcs | success | 0.2 分 | 0.1 分 | [#46599412599](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46599412599/attempts/1) |
-| 11-30 23:34 | 伺服器分發包 | PR | claude/project-thread-qw5dcs | success | 3.1 分 | 0.1 分 | [#46599412597](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46599412597/attempts/1) |
-| 11-30 23:34 | CI | PR | claude/project-thread-qw5dcs | success | 10.4 分 | 0.1 分 | [#46599412608](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46599412608/attempts/1) |
-| 11-30 23:34 | RPA Python 運行環境 | PR | claude/project-thread-qw5dcs | success | 0.2 分 | 0.1 分 | [#46599412633](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46599412633/attempts/1) |
-| 11-30 23:33 | bootstrap | 推送 | claude/project-thread-qw5dcs | skipped | 0.0 分 | 0.0 分 | [#46599374115](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46599374115/attempts/1) |
-| 11-30 23:33 | bootstrap | 推送 | claude/project-thread-qw5dcs | skipped | 0.0 分 | 0.0 分 | [#46599352966](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46599352966/attempts/1) |
-| 11-30 22:17 | 運行耗時紀錄 | 流程結束 | main | success | 0.3 分 | 0.0 分 | [#46589253649](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46589253649/attempts/1) |
+| 12-02 11:11 | 桌面端建置 | PR | claude/project-thread-70yx5u | success | 0.3 分 | 0.1 分 | [#46947390277](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46947390277/attempts/1) |
+| 12-02 11:06 | RPA Python 運行環境 | PR | claude/project-thread-70yx5u | success | 0.2 分 | 0.1 分 | [#46947390266](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46947390266/attempts/1) |
+| 12-02 11:06 | 一鍵安裝腳本 | PR | claude/project-thread-70yx5u | success | 0.4 分 | 0.2 分 | [#46947390170](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46947390170/attempts/1) |
+| 12-02 11:06 | CI | PR | claude/project-thread-70yx5u | success | 10.4 分 | 0.1 分 | [#46947390305](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46947390305/attempts/1) |
+| 12-02 11:06 | 伺服器分發包 | PR | claude/project-thread-70yx5u | success | 3.8 分 | 0.1 分 | [#46947390282](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46947390282/attempts/1) |
+| 12-02 11:06 | bootstrap | 推送 | claude/project-thread-70yx5u | skipped | 0.0 分 | 0.0 分 | [#46947390511](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46947390511/attempts/1) |
+| 12-02 11:06 | 桌面端建置 | PR | claude/project-thread-70yx5u | cancelled | 5.1 分 | 0.1 分 | [#46947373259](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46947373259/attempts/1) |
+| 12-02 11:06 | 伺服器分發包 | PR | claude/project-thread-70yx5u | cancelled | 0.1 分 | 0.1 分 | [#46947373223](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46947373223/attempts/1) |
+| 12-02 11:06 | RPA Python 運行環境 | PR | claude/project-thread-70yx5u | cancelled | 0.1 分 | 0.1 分 | [#46947373213](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46947373213/attempts/1) |
+| 12-02 11:06 | 一鍵安裝腳本 | PR | claude/project-thread-70yx5u | cancelled | 0.1 分 | 0.1 分 | [#46947373402](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46947373402/attempts/1) |
+| 12-02 11:06 | CI | PR | claude/project-thread-70yx5u | cancelled | 0.1 分 | 0.1 分 | [#46947373467](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46947373467/attempts/1) |
+| 12-02 11:06 | bootstrap | 推送 | claude/project-thread-70yx5u | skipped | 0.0 分 | 0.0 分 | [#46947367261](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46947367261/attempts/1) |
+| 12-02 10:38 | 一鍵安裝腳本 | 推送 | main | success | 0.3 分 | 0.1 分 | [#46942437085](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46942437085/attempts/1) |
+| 12-02 10:38 | 伺服器分發包 | 推送 | main | success | 0.2 分 | 0.1 分 | [#46942437107](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46942437107/attempts/1) |
+| 12-02 10:38 | 桌面端建置 | 推送 | main | success | 0.2 分 | 0.1 分 | [#46942437130](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46942437130/attempts/1) |
+| 12-02 10:38 | RPA Python 運行環境 | 推送 | main | success | 0.2 分 | 0.1 分 | [#46942437055](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46942437055/attempts/1) |
+| 12-02 10:38 | CI | 推送 | main | failure | 20.9 分 | 0.1 分 | [#46942437185](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46942437185/attempts/1) |
+| 12-02 08:28 | 桌面端建置 | 推送 | main | success | 0.2 分 | 0.1 分 | [#46925851762](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46925851762/attempts/1) |
+| 12-02 08:28 | 伺服器分發包 | 推送 | main | success | 0.2 分 | 0.1 分 | [#46925851761](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46925851761/attempts/1) |
+| 12-02 08:28 | 一鍵安裝腳本 | 推送 | main | success | 0.2 分 | 0.1 分 | [#46925851707](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46925851707/attempts/1) |
+| 12-02 08:28 | CI | 推送 | main | failure | 25.0 分 | 0.1 分 | [#46925851754](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46925851754/attempts/1) |
+| 12-02 08:28 | RPA Python 運行環境 | 推送 | main | success | 0.3 分 | 0.1 分 | [#46925851766](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46925851766/attempts/1) |
+| 12-02 08:05 | 每晚完整測試 | 排程 | main | skipped | -0.0 分 | 0.0 分 | [#46922272677](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46922272677/attempts/1) |
+| 12-02 06:37 | CI | PR | claude/project-thread-70yx5u | failure | 8.6 分 | 0.1 分 | [#46902399992 第 2 次](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46902399992/attempts/2) |
+| 12-02 06:25 | RPA Python 運行環境 | PR | claude/project-thread-70yx5u | success | 1.9 分 | 0.1 分 | [#46902399743](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46902399743/attempts/1) |
+| 12-02 06:25 | 桌面端建置 | PR | claude/project-thread-70yx5u | success | 3.3 分 | 0.1 分 | [#46902399742](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46902399742/attempts/1) |
+| 12-02 06:25 | 伺服器分發包 | PR | claude/project-thread-70yx5u | success | 3.0 分 | 0.1 分 | [#46902399728](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46902399728/attempts/1) |
+| 12-02 06:25 | 一鍵安裝腳本 | PR | claude/project-thread-70yx5u | success | 0.2 分 | 0.1 分 | [#46902400505](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46902400505/attempts/1) |
+| 12-02 06:25 | CI | PR | claude/project-thread-70yx5u | failure | 10.9 分 | 0.1 分 | [#46902399992](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46902399992/attempts/1) |
+| 12-02 06:25 | bootstrap | 推送 | claude/project-thread-70yx5u | skipped | -0.0 分 | 0.0 分 | [#46902391261](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46902391261/attempts/1) |
+| 12-01 23:41 | RPA Python 運行環境 | PR | claude/project-thread-70yx5u | success | 1.9 分 | 0.1 分 | [#46834712407](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46834712407/attempts/1) |
+| 12-01 23:41 | 一鍵安裝腳本 | PR | claude/project-thread-70yx5u | success | 0.2 分 | 0.0 分 | [#46834712259](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46834712259/attempts/1) |
+| 12-01 23:41 | 桌面端建置 | PR | claude/project-thread-70yx5u | success | 7.6 分 | 0.1 分 | [#46834712240](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46834712240/attempts/1) |
+| 12-01 23:41 | 伺服器分發包 | PR | claude/project-thread-70yx5u | success | 3.4 分 | 0.1 分 | [#46834712438](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46834712438/attempts/1) |
+| 12-01 23:41 | bootstrap | 推送 | claude/project-thread-70yx5u | skipped | -0.0 分 | 0.0 分 | [#46834704013](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46834704013/attempts/1) |
+| 12-01 23:41 | 一鍵安裝腳本 | PR | claude/project-thread-70yx5u | cancelled | 0.2 分 | 0.1 分 | [#46834683309](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46834683309/attempts/1) |
+| 12-01 23:41 | RPA Python 運行環境 | PR | claude/project-thread-70yx5u | cancelled | 0.3 分 | 0.1 分 | [#46834682384](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46834682384/attempts/1) |
+| 12-01 23:41 | 伺服器分發包 | PR | claude/project-thread-70yx5u | cancelled | 0.2 分 | 0.1 分 | [#46834682322](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46834682322/attempts/1) |
+| 12-01 23:41 | 桌面端建置 | PR | claude/project-thread-70yx5u | cancelled | 0.2 分 | 0.1 分 | [#46834682267](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46834682267/attempts/1) |
+| 12-01 23:41 | CI | PR | claude/project-thread-70yx5u | cancelled | 0.5 分 | 0.1 分 | [#46834682405](https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/46834682405/attempts/1) |
 
