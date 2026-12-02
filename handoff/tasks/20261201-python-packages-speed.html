@@ -21,7 +21,7 @@
         <dt>主責／審閱／接收方</dt><dd>Claude 實作、開 PR；使用者審閱合併。</dd>
         <dt>修改檔案／整合者</dt><dd><code>packages/rpa_runner/src/rpa_runner/pyruntime.py</code>、<code>apps/server/src/rpa_server/pypackages/service.py</code>、<code>finder.py</code>、<code>pages.py</code>、<code>app.py</code>；<code>packages/rpa_runner/tests/test_pyruntime.py</code>、<code>apps/server/tests/test_python_packages.py</code>；<code>docs/adr/0027-python-packages.html</code>（英文、簡中）；本紀錄與任務索引。Claude 整合。</dd>
         <dt>狀態</dt><dd>待審閱：PR 已開，等 CI 與使用者合併。</dd>
-        <dt>分支／PR／base SHA</dt><dd><code>claude/project-thread-70yx5u</code>（雲端 session 指定的分支名稱；從 origin/main@<span class="mono">a4715ff</span> 重開）；PR 見追加紀錄。</dd>
+        <dt>分支／PR／base SHA</dt><dd><code>claude/project-thread-70yx5u</code>（雲端 session 指定的分支名稱；從 origin/main@<span class="mono">a4715ff</span> 重開）；PR <a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/53">#53</a>。</dd>
         <dt>交接版本／同步狀態</dt><dd>以分支最新 head 為準。</dd>
         <dt>工作區／環境</dt><dd>Linux 雲端容器（x86_64），Python 3.13、uv 0.11.32；用 <code>tools/build_python_runtime.py build</code> 建了真的運行環境壓縮檔（79.9 MB）重現。</dd>
       </dl></div>
@@ -62,7 +62,7 @@
     </section>
     <section class="panel" id="log">
       <div class="panel-header"><h2>追加紀錄</h2></div>
-      <div class="panel-body"><ul class="points"><li>2026-12-01 23:30～23:45 America/Los_Angeles（PST，UTC−08:00），Claude：建真的運行環境壓縮檔重現（60 秒），找到原因並修正，補測試，寫 ADR 0027 與本紀錄。</li></ul></div>
+      <div class="panel-body"><ul class="points"><li>2026-12-01 23:30～23:45 America/Los_Angeles（PST，UTC−08:00），Claude：建真的運行環境壓縮檔重現（60 秒），找到原因並修正，補測試，寫 ADR 0027 與本紀錄；推送 <span class="mono">e949c95</span>，開 PR <a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/53">#53</a>。</li></ul></div>
     </section>
   </div>
 </main>
