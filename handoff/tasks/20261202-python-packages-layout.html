@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>20261202-python-packages-layout · 瀏覽器 RPA</title>
+<link rel="stylesheet" href="../../docs/design-system/assets/portal.css">
+<link rel="stylesheet" href="../handoff.css">
+</head>
+<body>
+<main id="main">
+  <nav class="handoff-nav" aria-label="任務紀錄"><a href="../index.html">交接總入口</a><a href="../collaboration.html">共用協作流程</a><a href="index.html">任務索引</a></nav>
+  <div class="heading"><div><h1>20261202-python-packages-layout：整理 Python 套件頁的排版</h1><p>管理後台「Python 套件」頁（ADR 0027）排得更整齊：摘要一列、草稿的檢查步驟一列、差異與下載量並排、表格欄寬固定、裝置的錯誤訊息、查到的套件。只改樣式與版面，不改功能。</p></div></div>
+  <div class="stack">
+    <section class="panel" id="identity">
+      <div class="panel-header"><h2>任務與責任</h2></div>
+      <div class="panel-body"><dl class="spec-list">
+        <dt>任務 ID／更新時間</dt><dd>20261202-python-packages-layout；2026-12-02 10:50 America/Los_Angeles（PST，UTC−08:00）</dd>
+        <dt>需求來源／驗收條件</dt><dd>使用者 2026-12-02 10:37 America/Los_Angeles（PST，UTC−08:00）在 Claude 專案對話（原文）：「調整下新加的python包管理的樣式，展示整齊一些。」驗收：1440、1280、390 寬都對齊整齊、沒有整頁左右捲動；功能不變。</dd>
+        <dt>範圍／不包含</dt><dd>範圍：<code>templates/python_packages.html</code>、<code>static/portal-app.css</code>（頁面自己的一段）、<code>static/portal.js</code>（查到的套件的版面）、語系檔多一個標題「每個平台的下載量」、「每個平台的 wheel」去掉冒號；回填 PR #53 的兩份任務紀錄為已合併。不包含：設計系統的 <code>portal.css</code>（不改）；功能、文字內容；發版。</dd>
+        <dt>主責／審閱／接收方</dt><dd>Claude 實作、開 PR；使用者審閱合併。</dd>
+        <dt>修改檔案／整合者</dt><dd>上述檔案；本紀錄、任務索引、<a href="20261201-python-packages-speed.html">python-packages-speed</a>、<a href="20261202-windows-runtime-rename.html">windows-runtime-rename</a>。Claude 整合。</dd>
+        <dt>狀態</dt><dd>待審閱：PR 待開。</dd>
+        <dt>分支／PR／base SHA</dt><dd><code>claude/project-thread-70yx5u</code>（PR #53 合併後從 origin/main@<span class="mono">b60be04</span> 重開）。</dd>
+        <dt>交接版本／同步狀態</dt><dd>以分支最新 head 為準。</dd>
+        <dt>工作區／環境</dt><dd>Linux 雲端容器，Python 3.13、uv 0.11.32；本機伺服器放了示範資料（草稿檢查沒通過、三台裝置、測速結果）後用 Playwright（Chromium）截圖。</dd>
+      </dl></div>
+    </section>
+    <section class="panel" id="progress">
+      <div class="panel-header"><h2>進度、決定與下一步</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>改了什麼：</strong>目前的版本：套件數與四個平台的大小排成一列（原本 4＋1 兩列），貼齊面板左右；草稿：標題與說明、檢查步驟排成一列（編號、名稱、結果；沒通過的那一步淡紅底），原因與提醒之間有間距、詳細訊息白底；「和套件 #N 比」與新加的「每個平台的下載量」並排，數字靠右；套件清單：版本條件、系統、版本不換行，「不限」「檢查後決定」用一般字灰色，操作靠右，手機上表格左右捲動，不再擠成一字一行；加入套件：輸入框加寬，查到的套件改成一個框，每個平台的 wheel 成格排列；常用套件貼齊面板；裝置：名稱與代號同一列、離線在下一列，平台不換行，錯誤訊息用等寬小字；面板裡的小表格（下載量、缺的模組、依賴、測速結果）加框；發布說明保留換行（原本的 <code>pre-line</code> 沒有定義）。</li>
+        <li><strong>決定：</strong>實作選擇：設計系統的 <code>portal.css</code> 不改，頁面的規則都放在 <code>portal-app.css</code> 最後一段（<code>pkg-</code> 開頭、<code>#python-packages</code> 底下）；沿用 kv-grid、io-list、badge、notice。</li>
+        <li><strong>下一個具體動作：</strong>使用者看前後對照截圖、合併 PR；隨下一個版本發布（只改程式，更新檔即可）。</li>
+        <li><strong>未提交／stash／ignored 產物：</strong>截圖用的示範伺服器與腳本在 session 的 scratchpad；前後對照圖在專案檔案 <code>python-packages-layout/</code>，不屬於倉庫。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="validation">
+      <div class="panel-header"><h2>驗證與審閱</h2></div>
+      <div class="table-scroll"><table class="wrap">
+        <thead><tr><th>版本／環境</th><th>命令或步驟</th><th>結果／證據</th><th>未覆蓋範圍</th></tr></thead>
+        <tbody>
+          <tr><td>本分支；Linux 雲端、Chromium</td><td>示範資料的伺服器，1440、1280、390 寬整頁截圖，再點常用套件查詢一次</td><td>三種寬度都沒有整頁左右捲動、沒有頁面錯誤；查詢結果正常顯示</td><td>Firefox、Safari 沒有截圖</td></tr>
+          <tr><td>本分支</td><td><code>uv run pytest apps/server/tests/test_python_packages_page.py apps/server/tests/test_python_packages.py apps/server/tests/test_static_assets.py tests/i18n tests/docs</code>、<code>tools/i18n.py check</code></td><td>通過；另外 <code>uv run pytest -m "not browser" -n 8</code> 2680 passed、7 skipped，ruff、pyright 0 錯誤，<code>node --check portal.js</code> 通過</td><td>瀏覽器測試沒跑</td></tr>
+        </tbody>
+      </table></div>
+      <div class="panel-body"><p>CI：待 PR；人工驗收：未執行；審閱：未審閱。</p></div>
+    </section>
+    <section class="panel" id="receipt">
+      <div class="panel-header"><h2>接收確認</h2></div>
+      <div class="panel-body"><p>未接收。</p></div>
+    </section>
+    <section class="panel" id="log">
+      <div class="panel-header"><h2>追加紀錄</h2></div>
+      <div class="panel-body"><ul class="points"><li>2026-12-02 10:37～10:50 America/Los_Angeles（PST，UTC−08:00），Claude：用示範資料截圖找出不整齊的地方，改版面與樣式，三種寬度截圖確認，做前後對照圖。</li></ul></div>
+    </section>
+  </div>
+</main>
+</body>
+</html>
