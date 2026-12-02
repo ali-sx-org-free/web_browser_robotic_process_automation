@@ -25,6 +25,7 @@ from rpa_runner.pyruntime import (
     available_versions,
     clean_environment,
     find_archives,
+    install_dir,
     platform_family,
     platform_tag,
     prepare,
@@ -140,6 +141,105 @@ def test_failed_self_check_leaves_nothing_behind(tmp_path: Path, env: dict[str, 
     with pytest.raises(RuntimeUnavailableError):
         prepare("1", environ=env, platform=PLATFORM, check=broken)
     assert [path.name for path in (tmp_path / "cache" / "python").iterdir()] == []
+
+
+def deny_renames(monkeypatch: pytest.MonkeyPatch, prefix: str, times: int | None) -> list[Path]:
+    """名稱以 prefix 開頭的資料夾改名時拋出 PermissionError（Windows 的 WinError 5）。
+
+    前 ``times`` 次拒絕，之後放行；None 一直拒絕。回傳被拒絕的資料夾。
+    """
+    denied: list[Path] = []
+    original = Path.rename
+
+    def rename(self: Path, target: str | os.PathLike[str]) -> Path:
+        if self.name.startswith(prefix) and (times is None or len(denied) < times):
+            denied.append(self)
+            raise PermissionError(13, "Access is denied", str(self))
+        return original(self, target)
+
+    monkeypatch.setattr(Path, "rename", rename)
+    return denied
+
+
+def cache_names(tmp_path: Path) -> list[str]:
+    return sorted(path.name for path in (tmp_path / "cache" / "python").iterdir())
+
+
+def test_extract_retries_when_windows_denies_the_rename(
+    tmp_path: Path, env: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """防毒軟體掃描剛解壓的檔案時，Windows 暫時不讓改名（WinError 5，2026-12-02）：等一下再試。"""
+    make_archive(tmp_path / "archives", "1.0.0")
+    monkeypatch.setattr(pyruntime, "_RETRY_RENAME", True)
+    waits: list[float] = []
+    monkeypatch.setattr(time, "sleep", waits.append)
+    denied = deny_renames(monkeypatch, ".tmp-", times=3)
+
+    prepared = prepare("1", environ=env, platform=PLATFORM, check=no_check)
+
+    assert len(denied) == 3
+    assert waits == [0.2, 0.4, 0.8]
+    assert (prepared.root / ".ready").is_file()
+    assert cache_names(tmp_path) == [f"1.0.0-{PLATFORM}"]
+
+
+def test_runtime_in_use_is_kept_whole(
+    tmp_path: Path, env: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """舊的運行環境還有程序在用（Windows 移不開）：保留原樣、說明原因，不會只刪掉一半。"""
+    make_archive(tmp_path / "archives", "1.0.0")
+    root = prepare("1", environ=env, platform=PLATFORM, check=no_check).root
+    (root / ".ready").write_text("other", encoding="utf-8")  # 和壓縮檔的不同：要重新解壓
+    (root / "python313.dll").write_bytes(b"in use")
+    monkeypatch.setattr(pyruntime, "_RETRY_RENAME", False)
+    denied = deny_renames(monkeypatch, root.name, times=None)
+
+    with pytest.raises(RuntimeUnavailableError, match="in use"):
+        prepare("1", environ=env, platform=PLATFORM, check=no_check)
+
+    assert denied == [root]
+    assert (root / "python313.dll").read_bytes() == b"in use"
+    assert (root / "bin" / "python3").is_file()
+    assert cache_names(tmp_path) == [root.name]  # 這次的暫存資料夾刪掉了
+
+
+def test_old_runtime_is_replaced_and_leftovers_removed(tmp_path: Path, env: dict[str, str]) -> None:
+    make_archive(tmp_path / "archives", "1.0.0")
+    root = prepare("1", environ=env, platform=PLATFORM, check=no_check).root
+    (root / ".ready").write_text("other", encoding="utf-8")
+    (root / "stale.txt").write_text("old", encoding="utf-8")
+    cache = root.parent
+    (cache / f".old-{root.name}-11111111").mkdir()  # 上次換下來沒刪乾淨的
+    stale = cache / f".tmp-{root.name}-22222222"  # 兩天前失敗留下的
+    stale.mkdir()
+    two_days_ago = time.time() - 2 * 86400
+    os.utime(stale, (two_days_ago, two_days_ago))
+    (cache / f".tmp-{root.name}-33333333").mkdir()  # 可能是別的程序還在用的
+
+    again = prepare("1", environ=env, platform=PLATFORM, check=no_check)
+
+    assert not again.reused
+    assert again.root == root
+    assert not (root / "stale.txt").exists()
+    assert cache_names(tmp_path) == [f".tmp-{root.name}-33333333", root.name]
+
+
+def test_install_dir_puts_the_old_folder_back_when_it_cannot_replace_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / "env"
+    target.mkdir()
+    (target / "old.txt").write_text("old", encoding="utf-8")
+    temp = tmp_path / ".tmp-env-1"
+    temp.mkdir()
+    monkeypatch.setattr(pyruntime, "_RETRY_RENAME", False)
+    deny_renames(monkeypatch, ".tmp-", times=None)
+
+    with pytest.raises(PermissionError):
+        install_dir(temp, target)
+
+    assert (target / "old.txt").read_text(encoding="utf-8") == "old"
+    assert sorted(path.name for path in tmp_path.iterdir()) == [".tmp-env-1", "env"]
 
 
 def test_two_processes_wanting_the_same_version_extract_once(
