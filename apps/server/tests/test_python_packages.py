@@ -676,6 +676,83 @@ def test_lookup(sessions: sessionmaker[Session], tmp_path: Path, index: Index) -
     assert error.value.code == "package_not_found"
 
 
+def test_lookup_tries_the_next_source(
+    sessions: sessionmaker[Session], tmp_path: Path, index: Index
+) -> None:
+    """排在前面的來源連不上（或太慢）時換下一個；查不到這個套件就不再試別的。"""
+    service = make_service(sessions, tmp_path, index)
+    down = Source("down", "http://127.0.0.1:9/simple", "http://127.0.0.1:9/packages/")
+    ranked = [down, index.source()]
+    service._ranked = lambda settings, http, test=True: ranked  # pyright: ignore[reportPrivateUsage]
+    found = service.lookup("demo-a")
+    assert (found["name"], found["source"]) == ("demo-a", "custom")
+
+    ranked = [index.source(), down]
+    with pytest.raises(ServiceError) as error:
+        service.lookup("nothing-here")
+    assert error.value.code == "package_not_found"
+
+    ranked = [down]
+    with pytest.raises(ServiceError) as error:
+        service.lookup("demo-a")
+    assert (error.value.status, error.value.code) == (502, "package_unreachable")
+
+
+def test_bundled_runtime_is_read_once(
+    sessions: sessionmaker[Session], tmp_path: Path, index: Index, runtime: PreparedRuntime
+) -> None:
+    """內附運行環境的模組整個程序只找一次（以前每個套件找一次，伺服器重新啟動後第一次打開
+    管理頁要等一分鐘）。"""
+    calls: list[int] = []
+
+    def counted() -> PreparedRuntime:
+        calls.append(1)
+        return runtime
+
+    service = make_service(sessions, tmp_path, index, runtime=counted)
+    assert len(service.current().packages) > 5  # 程式內附的預設套件：好幾個套件
+    service.missing_modules()
+    service.missing_modules()
+    service.lookup("demo-a")
+    assert calls == [1]
+    assert service.top_levels("demo-a", "9.9") == {"demo_a"}
+
+    started = make_service(sessions, tmp_path / "again", index, runtime=counted)
+    started.start().join(10)
+    assert calls == [1, 1]
+    started.missing_modules()
+    assert calls == [1, 1]
+
+
+def test_speed_test_in_background_only_after_start(
+    sessions: sessionmaker[Session], tmp_path: Path, index: Index, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """自動選來源、還沒測過速時，伺服器啟動後打開管理頁或查詢就在背景測速；測試不連網。"""
+    service = make_service(sessions, tmp_path, index)
+    service.save_settings({"source": "auto"})
+    tested = threading.Event()
+    count: list[int] = []
+
+    def fake() -> list[object]:
+        count.append(1)
+        tested.set()
+        return []
+
+    monkeypatch.setattr(service, "speed_test", fake)
+    service.refresh_speed()
+    assert count == []  # 還沒 start：不測
+
+    service.start()
+    service.refresh_speed()
+    assert tested.wait(10)
+    assert count == [1]
+
+    service.save_settings({"source": "custom", "customUrl": index.simple})
+    service.refresh_speed()
+    time.sleep(0.05)
+    assert count == [1]  # 指定來源時不測
+
+
 # ---------------------------------------------------------------- 檢查、發布、回退
 
 

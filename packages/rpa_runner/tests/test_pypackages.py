@@ -18,6 +18,7 @@ from pathlib import Path
 
 import pytest
 
+from rpa_runner import pyruntime
 from rpa_runner.pypackages import (
     ENVS,
     WHEELS,
@@ -255,6 +256,36 @@ def test_import_check_failure_discards_env(
     # 不檢查時照樣能組（伺服器檢查之外的用法，例如測試）
     prepared = prepare_packages(runtime, packages, fetch=Source(broken), environ=env, check=False)
     assert prepared.python.exists()
+
+
+def test_env_in_use_is_kept_whole(
+    tmp_path: Path,
+    runtime: PreparedRuntime,
+    env: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """要重建的環境還有程序在用（Windows 移不開）：保留原樣、說明原因，這次的暫存資料夾刪掉。"""
+    wheel = make_wheel(tmp_path / "w", "used-pkg", "1.0", {"used_pkg/__init__.py": b""})
+    packages = PackageSet(5, LOCK_B, runtime.platform, (entry(wheel, "used-pkg", "1.0"),))
+    root = prepare_packages(runtime, packages, fetch=Source(wheel), environ=env).root
+    (root / ".ready").write_text("other", encoding="utf-8")  # 不能用了：要重建
+    original = Path.rename
+
+    def rename(self: Path, target: str | os.PathLike[str]) -> Path:
+        if self == root:
+            raise PermissionError(13, "Access is denied", str(self))
+        return original(self, target)
+
+    monkeypatch.setattr(pyruntime, "_RETRY_RENAME", False)
+    monkeypatch.setattr(Path, "rename", rename)
+    with pytest.raises(PackagesUnavailableError, match="in use"):
+        prepare_packages(runtime, packages, fetch=Source(wheel), environ=env)
+
+    assert (root / ".ready").read_text(encoding="utf-8") == "other"
+    assert site_packages(root) is not None
+    envs = Path(env["RPA_CACHE_DIR"]) / "python" / ENVS
+    assert not list(envs.glob(".tmp-*"))
+    assert not list(envs.glob(".old-*"))
 
 
 def test_platform_mismatch(runtime: PreparedRuntime, env: dict[str, str]) -> None:

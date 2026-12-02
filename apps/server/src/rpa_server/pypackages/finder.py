@@ -247,10 +247,12 @@ class _Links(HTMLParser):
             self.links.append({key: value or "" for key, value in attrs})
 
 
-def _files(http: Http, source: Source, key: str) -> tuple[str, list[_File]]:
+def _files(http: Http, source: Source, key: str, timeout: float = 30.0) -> tuple[str, list[_File]]:
     url = f"{source.simple}/{key}/"
     try:
-        with http.open(url, headers={"Accept": f"{SIMPLE_JSON}, text/html;q=0.1"}) as response:
+        with http.open(
+            url, headers={"Accept": f"{SIMPLE_JSON}, text/html;q=0.1"}, timeout=timeout
+        ) as response:
             content_type = str(response.headers.get("Content-Type", ""))
             body = response.read(16 << 20)
     except urllib.error.HTTPError as error:
@@ -363,13 +365,14 @@ def lookup(
     *,
     cooldown_days: int = 7,
     now: datetime | None = None,
+    timeout: float = 30.0,
 ) -> dict[str, object]:
     """查一個套件：最新版本、冷卻期外的版本、每個平台的 wheel 與大小、METADATA。"""
     moment = now or datetime.now(UTC)
     key = normalize(query.strip())
     if not key:
         raise PackageLookupError("not_found")
-    name, files = _files(http, source, key)
+    name, files = _files(http, source, key, timeout)
     by_version: dict[str, list[_File]] = {}
     for item in files:
         parsed = wheel_version(item.filename)
@@ -410,9 +413,9 @@ def lookup(
     )
     if with_metadata is not None:
         with contextlib.suppress(OSError, urllib.error.URLError, DownloadError, ValueError):
-            text = http.read(with_metadata.url + ".metadata", limit=2 << 20).decode(
-                "utf-8", errors="replace"
-            )
+            text = http.read(
+                with_metadata.url + ".metadata", limit=2 << 20, timeout=timeout
+            ).decode("utf-8", errors="replace")
             metadata = parse_metadata(text)
     age = _days_since(uploaded(latest), moment)
     return {

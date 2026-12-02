@@ -11,7 +11,8 @@
    複製（同一個磁碟用硬連結），其他的 wheel 由 ``fetch``（Worker 向伺服器下載）取得、核對
    sha256，存在 ``python/wheels/<sha256>.whl``，再用標準函式庫解開（照 wheel 格式放 purelib、
    platlib、data，不產生命令列程式，不執行套件的程式）。
-3. compileall 編譯，用新的環境 import 每個直接加的套件，寫 ``.ready``，改名成正式的資料夾。
+3. compileall 編譯，用新的環境 import 每個直接加的套件，寫 ``.ready``，換成正式的資料夾
+   （:func:`rpa_runner.pyruntime.install_dir`：Windows 上被拒絕存取時重試）。
    同一份同時只有一個程序在做（和運行環境的解壓共用鎖檔的做法）；失敗就丟掉，下次重來。
 
 保留最近用過的 :data:`KEEP_ENVS` 個環境，其他刪除；``wheels/`` 裡不再被保留的環境用到、超過
@@ -42,6 +43,7 @@ from rpa_runner.pyruntime import (
     PreparedRuntime,
     acquire_lock,
     clean_environment,
+    install_dir,
     python_path,
 )
 
@@ -689,9 +691,13 @@ def prepare_packages(
         try:
             counts = _build(packages, runtime, base, temp, wheels, fetch, progress, check)
             (temp / READY).write_text(expected, encoding="utf-8")
-            if target.exists():
-                shutil.rmtree(target, ignore_errors=True)
-            temp.rename(target)
+            try:
+                install_dir(temp, target)
+            except OSError as error:
+                raise PackagesUnavailableError(
+                    f"{target}: {error} (the folder is in use by another program, "
+                    "or locked by antivirus software)"
+                ) from error
         except BaseException:
             shutil.rmtree(temp, ignore_errors=True)
             raise
@@ -745,6 +751,9 @@ def prune(cache: Path, keep: Sequence[Path] = (), *, now: float | None = None) -
         shutil.rmtree(folder, ignore_errors=True)
         if not folder.exists():
             removed.append(folder)
+    # 換下來沒刪乾淨的舊環境（install_dir）
+    for leftover in envs.glob(".old-*"):
+        shutil.rmtree(leftover, ignore_errors=True)
     # 中斷留下的暫存資料夾與下載到一半的檔案
     for leftover in [*envs.glob(".tmp-*"), *wheels.glob(".*.part")]:
         with contextlib.suppress(OSError):

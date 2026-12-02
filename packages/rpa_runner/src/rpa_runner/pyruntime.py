@@ -8,7 +8,8 @@
 2. 快取資料夾的 ``python/<版本>-<平台>/`` 已經解壓、``.ready`` 記的雜湊和壓縮檔裡的
    ``rpa-runtime.json`` 相同，就直接沿用（只讀兩個小檔案）；
 3. 否則解壓到同一層的暫存資料夾，用新的直譯器做一次自我檢查，寫 ``.ready``，再改名成正式的
-   資料夾。同時要同一版的程序以鎖檔排隊；解壓到一半失敗就丟掉，下次重來。
+   資料夾（:func:`install_dir`：舊的先移開再刪；Windows 上被拒絕存取時重試）。同時要同一版的
+   程序以鎖檔排隊；解壓到一半失敗就丟掉，下次重來。
 
 沒有壓縮檔時，快取裡已經解壓好的同一主版本也可以用（例如開發環境用
 ``tools/build_python_runtime.py --install`` 建的）。環境變數 ``RPA_PYTHON_RUNTIME`` 指向一個
@@ -53,6 +54,7 @@ __all__ = [
     "archive_dirs",
     "available_versions",
     "find_archives",
+    "install_dir",
     "platform_tag",
     "prepare",
     "python_path",
@@ -78,6 +80,12 @@ SCRIPT_LIBRARY_PREFIX: Final = "rpa-script-"
 """快取裡 Runner 的 rpa_script（:func:`script_library`）的資料夾名稱開頭，後面接內容的雜湊。"""
 SCRIPT_LIBRARY_DAYS: Final = 7
 """別的版本的 rpa_script 超過這麼多天沒有更新就刪掉（程式碼層更新後留下的）。"""
+RENAME_SECONDS: Final = 60.0
+"""改名被拒絕存取時最多重試多久（Windows：防毒軟體、索引服務還開著剛寫出的檔案）。"""
+LEFTOVER_SECONDS: Final = 86400.0
+"""中斷或失敗留下的暫存資料夾（``.tmp-``）超過這麼久才刪：還在用的不會被刪掉。"""
+_RETRY_RENAME = os.name == "nt"
+"""只有 Windows 會因為別的程式暫時開著檔案而拒絕改名；其他系統的 PermissionError 不會自己好。"""
 
 
 class RuntimeUnavailableError(Exception):
@@ -230,8 +238,29 @@ def _manifest_digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+_MANIFESTS: dict[tuple[str, int, int], bytes] = {}
+"""讀過的壓縮檔的 rpa-runtime.json，依（路徑、大小、修改時間）。
+
+說明檔在壓縮檔的最後面，讀它要把整個 tar.gz 解壓掃過一次（約 80 MB，2～3 秒）；每次執行
+Python 節點、伺服器每查一個套件都要確認一次運行環境，同一個檔案只讀一次。
+"""
+
+
 def _archive_manifest(archive: Path) -> bytes:
-    """壓縮檔裡 rpa-runtime.json 的內容（不解壓整個檔案）。"""
+    """壓縮檔裡 rpa-runtime.json 的內容（不寫出整個檔案；同一個檔案只讀一次）。"""
+    try:
+        stat = archive.stat()
+    except OSError as error:
+        raise RuntimeUnavailableError(f"{archive.name}: {error}") from error
+    key = (str(archive), stat.st_size, stat.st_mtime_ns)
+    cached = _MANIFESTS.get(key)
+    if cached is None:
+        cached = _read_archive_manifest(archive)
+        _MANIFESTS[key] = cached
+    return cached
+
+
+def _read_archive_manifest(archive: Path) -> bytes:
     try:
         with tarfile.open(archive, "r:gz") as bundle:
             for name in (MANIFEST, f"./{MANIFEST}"):
@@ -293,8 +322,62 @@ def _self_check(root: Path, timeout: float = 60.0) -> None:
         raise RuntimeUnavailableError(f"self check failed: {' '.join(detail)}")
 
 
+def _rename(source: Path, target: Path, wait_seconds: float) -> None:
+    """改名；Windows 上被拒絕存取（WinError 5）時等一下再試。
+
+    防毒軟體與索引服務會掃描剛解壓的 python.exe、DLL，掃描時開著檔案，Windows 就不讓改名
+    它們所在的資料夾（2026-12-02 正式環境的 Windows Worker 準備套件 #2 時遇到）。
+    """
+    end = time.monotonic() + wait_seconds
+    delay = 0.2
+    while True:
+        try:
+            source.rename(target)
+        except PermissionError:
+            if not _RETRY_RENAME or time.monotonic() + delay > end:
+                raise
+            time.sleep(delay)
+            delay = min(delay * 2, 5.0)
+        else:
+            return
+
+
+def install_dir(temp: Path, target: Path, *, wait_seconds: float = RENAME_SECONDS) -> None:
+    """把準備好的暫存資料夾換成 target（運行環境與套件環境共用；呼叫的人拿著 target 的鎖）。
+
+    target 已經存在（舊的、不能用的）時先改名移開，換好之後才刪：不在原地刪，Windows 上還有
+    程序在用它（例如還在跑的 Python 節點）時移不開，就保留原樣、拋出錯誤，不會只刪掉一半。
+    換不成時把移開的放回去。
+    """
+    old: Path | None = None
+    if target.exists():
+        old = target.with_name(f".old-{target.name}-{uuid.uuid4().hex[:8]}")
+        _rename(target, old, wait_seconds)
+    try:
+        _rename(temp, target, wait_seconds)
+    except BaseException:
+        if old is not None:
+            with contextlib.suppress(OSError):
+                old.rename(target)
+        raise
+    if old is not None:
+        shutil.rmtree(old, ignore_errors=True)
+
+
+def _clear_leftovers(target: Path, now: float | None = None) -> None:
+    """刪掉 target 之前換下來沒刪乾淨的（``.old-``）與失敗留下的舊暫存資料夾（``.tmp-``）。"""
+    current = time.time() if now is None else now
+    for path in target.parent.glob(f".old-{target.name}-*"):
+        shutil.rmtree(path, ignore_errors=True)
+    for path in target.parent.glob(f".tmp-{target.name}-*"):
+        with contextlib.suppress(OSError):
+            if current - path.stat().st_mtime > LEFTOVER_SECONDS:
+                shutil.rmtree(path, ignore_errors=True)
+
+
 def _extract(archive: Path, target: Path, manifest: bytes, check: Callable[[Path], None]) -> None:
-    """解壓到 target 旁邊的暫存資料夾、自我檢查、寫 .ready，再改名成 target。"""
+    """解壓到 target 旁邊的暫存資料夾、自我檢查、寫 .ready，再換成 target（install_dir）。"""
+    _clear_leftovers(target)
     temp = target.with_name(f".tmp-{target.name}-{uuid.uuid4().hex[:8]}")
     try:
         with tarfile.open(archive, "r:gz") as bundle:
@@ -304,9 +387,13 @@ def _extract(archive: Path, target: Path, manifest: bytes, check: Callable[[Path
             python.chmod(python.stat().st_mode | 0o111)
         check(temp)
         (temp / READY).write_text(_manifest_digest(manifest), encoding="utf-8")
-        if target.exists():
-            shutil.rmtree(target, ignore_errors=True)
-        temp.rename(target)
+        try:
+            install_dir(temp, target)
+        except OSError as error:
+            raise RuntimeUnavailableError(
+                f"{target}: {error} (the folder is in use by another program, "
+                "or locked by antivirus software)"
+            ) from error
     except BaseException:
         shutil.rmtree(temp, ignore_errors=True)
         raise
@@ -421,7 +508,7 @@ def script_library(environ: Mapping[str, str] | None = None) -> Path:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
         try:
-            temp.rename(root)
+            _rename(temp, root, RENAME_SECONDS)
         except OSError:  # 別的程序剛好也放好了
             if not (root / "rpa_script" / "__main__.py").is_file():
                 raise
