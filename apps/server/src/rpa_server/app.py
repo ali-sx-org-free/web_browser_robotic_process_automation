@@ -145,6 +145,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             services.uploads.start()  # 上傳檔的保留規則：啟動時與每小時清理（M7c）
             services.recorders.start_reaper()
             services.debug.start_reaper()
+            # Python 套件頁與查詢：背景先算好內附運行環境的模組，沒測過速時在背景測速（ADR 0027）
+            services.packages.start()
 
             def pull() -> None:
                 with use_locale(settings.locale):

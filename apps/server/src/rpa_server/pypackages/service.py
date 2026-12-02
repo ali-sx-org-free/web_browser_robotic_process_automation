@@ -33,6 +33,7 @@ from rpa_runner.pypackages import (
     PackageRequest,
     PackageSet,
     PackagesUnavailableError,
+    base_packages,
     normalize,
     prepare_packages,
 )
@@ -94,6 +95,10 @@ LARGE_BYTES: Final = 100 * 1024 * 1024
 """單一套件超過這麼大要再確認（ADR 0027 的大套件先提醒）。"""
 SPEED_SECONDS: Final = 86400.0
 """測速的結果沿用多久。"""
+LOOKUP_SOURCES: Final = 3
+"""查詢時最多試幾個來源（依速度；連不上或太慢就換下一個）。"""
+LOOKUP_TIMEOUT: Final = 15.0
+"""查詢時每個來源最多等幾秒。"""
 WHEEL_GRACE_DAYS: Final = 1.0
 PYPI_API: Final = "https://pypi.org/pypi"
 
@@ -409,6 +414,10 @@ class PackageService:
         self._downloading: set[str] = set()
         self._fetch_locks: dict[str, threading.Lock] = {}
         self._tops: dict[tuple[str, str], set[str]] = {}
+        self._runtime_tops: dict[str, set[str]] | None = None
+        self._speed_thread: threading.Thread | None = None
+        self._background = False
+        """:meth:`start` 之後才在背景測速（測試不連網，不呼叫 start）。"""
         self._same_as_first: dict[int, bool] = {}
         self._closing = threading.Event()
         self._defaults_data: tuple[list[Requirement], str, dict[str, object]] | None = None
@@ -1203,6 +1212,31 @@ class PackageService:
         self._speed = (time.time(), results)
         return results
 
+    def refresh_speed(self) -> None:
+        """自動選來源、沒有 24 小時內的測速結果時，在背景測速（不等它；:meth:`start` 之後才會做）。
+
+        查詢只用排在最前面的來源；沒測過速時那是 PyPI，在國內可能很慢（2026-12-02）。
+        """
+        if not self._background or self.settings().source != "auto":
+            return
+        cached = self._speed
+        if cached is not None and time.time() - cached[0] <= SPEED_SECONDS:
+            return
+        with self._lock:
+            if self._speed_thread is not None and self._speed_thread.is_alive():
+                return
+
+            def run() -> None:
+                try:
+                    self.speed_test()
+                except Exception:  # 背景測速：失敗時照舊用預設的順序
+                    logger.exception("背景測速失敗")
+
+            self._speed_thread = threading.Thread(
+                target=run, name="python-packages-speed", daemon=True
+            )
+            self._speed_thread.start()
+
     def speed_results(self) -> dict[str, object] | None:
         if self._speed is None:
             return None
@@ -1403,9 +1437,24 @@ class PackageService:
         settings = self.settings()
         http = self._http(settings)
         ranked = self._ranked(settings, http, test=False)
-        try:
-            found = lookup(http, ranked[0], name, cooldown_days=settings.cooldown_days)
-        except PackageLookupError as error:
+        self.refresh_speed()  # 自動選來源、還沒測過速時：背景測速，之後的查詢用最快的
+        found: dict[str, object] | None = None
+        failure: PackageLookupError | None = None
+        for source in ranked[:LOOKUP_SOURCES]:
+            try:
+                found = lookup(
+                    http, source, name, cooldown_days=settings.cooldown_days, timeout=LOOKUP_TIMEOUT
+                )
+            except PackageLookupError as error:
+                if error.code != "unreachable":
+                    failure = error
+                    break
+                failure = error  # 連不上或太慢：換下一個來源
+                continue
+            found["source"] = source.id
+            break
+        if found is None:
+            error = failure or PackageLookupError("unreachable")
             if error.code == "not_found":
                 raise not_found(
                     "package_not_found", t("pypackages.error_not_found", name=name)
@@ -1422,39 +1471,28 @@ class PackageService:
         found["inList"] = key in current.direct()
         found["installed"] = current.packages.get(key, {}).get("version")
         found["blocked"] = blocked_reason(key)
-        found["source"] = ranked[0].id
         return found
 
     def _current_tops(self) -> dict[str, set[str]]:
         current = self.current()
-        return {
-            key: self.top_levels(key, str(item.get("version")))
-            for key, item in current.packages.items()
-        }
+        versions = {key: str(item.get("version")) for key, item in current.packages.items()}
+        revisions: list[Revision] | None = None
+        if any((key, version) not in self._tops for key, version in versions.items()):
+            revisions = self.history()[:3]  # 只在有沒算過的套件時讀一次（不是每個套件讀一次）
+        return {key: self.top_levels(key, version, revisions) for key, version in versions.items()}
 
-    def top_levels(self, key: str, version: str) -> set[str]:
+    def top_levels(
+        self, key: str, version: str, revisions: Sequence[Revision] | None = None
+    ) -> set[str]:
         """套件的最上層模組：wheel 庫裡的 wheel、伺服器的內附運行環境，都沒有時用名稱推測。"""
         cached = self._tops.get((key, version))
         if cached is not None:
             return cached
-        found: set[str] = set()
-        for revision in self.history()[:3]:
-            for entries in revision.platforms.values():
-                for item in entries:
-                    if (
-                        normalize(str(item.get("name"))) == key
-                        and str(item.get("version")) == version
-                    ):
-                        path = self._wheel_path(str(item.get("sha256")))
-                        if path.is_file():
-                            with contextlib.suppress(OSError, zipfile.BadZipFile):
-                                found = _wheel_tops(path)[0]
-                    if found:
-                        break
+        found = self._library_tops(
+            key, version, self.history()[:3] if revisions is None else revisions
+        )
         if not found:
-            runtime = self._server_runtime()
-            if runtime is not None:
-                found = _runtime_tops(runtime.root, key)
+            found = set(self._runtime_modules().get(key, ()))
         if not found:
             found = {
                 module for module, package in IMPORT_NAMES.items() if normalize(package) == key
@@ -1462,6 +1500,57 @@ class PackageService:
             found.add(key.replace("-", "_"))
         self._tops[(key, version)] = found
         return found
+
+    def _library_tops(self, key: str, version: str, revisions: Sequence[Revision]) -> set[str]:
+        """wheel 庫裡這個套件、這個版本的 wheel 的最上層模組（沒有時是空的）。"""
+        for revision in revisions:
+            for entries in revision.platforms.values():
+                for item in entries:
+                    if (
+                        normalize(str(item.get("name"))) != key
+                        or str(item.get("version")) != version
+                    ):
+                        continue
+                    path = self._wheel_path(str(item.get("sha256")))
+                    if path.is_file():
+                        with contextlib.suppress(OSError, zipfile.BadZipFile):
+                            found = _wheel_tops(path)[0]
+                            if found:
+                                return found
+        return set()
+
+    def _runtime_modules(self) -> dict[str, set[str]]:
+        """伺服器內附運行環境裡每個套件的最上層模組（套件名稱 → 模組），整個程序只算一次。
+
+        找運行環境要確認它的壓縮檔、讀每個套件的 RECORD；以前每個套件算一次，伺服器重新啟動
+        後第一次打開管理頁或查詢要等一分鐘（2026-12-02）。沒有運行環境時不記下來，之後再找。
+        """
+        cached = self._runtime_tops
+        if cached is not None:
+            return cached
+        runtime = self._server_runtime()
+        if runtime is None:
+            return {}
+        found: dict[str, set[str]] = {}
+        for (name, _version), dist in base_packages(runtime.root).items():
+            found.setdefault(name, _dist_tops(dist.dist_info, dist.files))
+        self._runtime_tops = found
+        return found
+
+    def start(self) -> threading.Thread:
+        """伺服器啟動後的背景工作：先算好內附運行環境的模組（重新啟動後第一次打開管理頁、查詢
+        不用等），之後也可以在背景測速（:meth:`refresh_speed`）。"""
+        self._background = True
+
+        def run() -> None:
+            try:
+                self._runtime_modules()
+            except Exception:  # 只是預先準備：失敗時等用到時再算
+                logger.exception("預先讀取內附運行環境的套件失敗")
+
+        thread = threading.Thread(target=run, name="python-packages-warm", daemon=True)
+        thread.start()
+        return thread
 
     def impact(self, name: str) -> list[dict[str, object]]:
         """用到這個套件的場景（ast 掃描運行環境模式的場景，已發布與草稿）。"""
@@ -1524,24 +1613,20 @@ def suggest_package(module: str) -> str:
     return IMPORT_NAMES.get(top, top.replace("_", "-"))
 
 
-def _runtime_tops(root: Path, key: str) -> set[str]:
-    from rpa_runner.pypackages import base_packages
-
-    for (name, _version), dist in base_packages(root).items():
-        if name != key:
-            continue
-        listed = dist.dist_info / "top_level.txt"
-        if listed.is_file():
+def _dist_tops(dist_info: Path, files: Sequence[str]) -> set[str]:
+    """內附運行環境裡一個套件的最上層模組：top_level.txt，沒有時依 RECORD 列的檔案。"""
+    listed = dist_info / "top_level.txt"
+    if listed.is_file():
+        with contextlib.suppress(OSError):
             return {
                 line.strip()
                 for line in listed.read_text(encoding="utf-8").splitlines()
                 if line.strip().isidentifier()
             }
-        tops: set[str] = set()
-        for relative in dist.files:
-            first = relative.split("/", 1)[0]
-            if first.endswith((".dist-info", ".data")) or first == "__pycache__":
-                continue
-            tops.add(first.split(".", 1)[0] if "/" not in relative else first)
-        return {top for top in tops if top.isidentifier()}
-    return set()
+    tops: set[str] = set()
+    for relative in files:
+        first = relative.split("/", 1)[0]
+        if first.endswith((".dist-info", ".data")) or first == "__pycache__":
+            continue
+        tops.add(first.split(".", 1)[0] if "/" not in relative else first)
+    return {top for top in tops if top.isidentifier()}

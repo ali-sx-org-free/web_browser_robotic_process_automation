@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="translation-source" content="sha256:08e727156dd40fa0">
+<meta name="translation-source" content="sha256:af312693f0ffd166">
 <title>ADR 0027 · Browser RPA Engineering Docs</title>
 <link rel="stylesheet" href="../../design-system/assets/portal.css">
 <link rel="stylesheet" href="../../assets/docs.css">
@@ -233,6 +233,7 @@ Worker: bundled runtime (interpreter + default packages) + missing wheels ─▶
           <li><strong>The check downloads only platforms with devices.</strong> The server's own platform and those of registered Workers; wheels for other platforms are downloaded from the source when a Worker of that platform first asks for them.</li>
           <li><strong>Device readiness.</strong> Ready, preparing, preparation failed (with the reason), still on an older version, not reported yet (an old app or not online yet); Workers report only the state, not a download percentage.</li>
           <li><strong>Old apps.</strong> Besides #1, versions whose lock file hash matches #1 (such as going back to #1) also go to apps without the <code>pythonPackages</code> capability.</li>
+          <li><strong>Speed of the page and lookups (2026-12-01, after v0.12.2).</strong> The page needs each package's modules (to find "modules scenes use that the list lacks"); packages that are not in the wheel library are looked up in the server's bundled runtime. Each package used to check the runtime again, and a check reads through the whole archive of about 80 MB (the manifest is at the end), so the first page load or lookup after a server restart took about a minute (60 seconds when reproduced locally). Now an archive's manifest is read once per file (Workers also save 2–3 seconds on every Python node run), the bundled runtime's modules are worked out once per process, and the server does it in the background at startup. Lookups used only the first source, which is PyPI before any speed test: with automatic source selection, opening the page or looking up a package now starts a speed test in the background (reused for 24 hours), and each source gets at most 15 seconds before the lookup moves on to the next one (up to three).</li>
           <li><strong>Not done yet.</strong> The "the app's bundled default packages have a new version" notice (the "later" item under <a href="#compatibility">Compatibility and upgrading</a>).</li>
           <li><strong>Verification.</strong> Automated tests don't use the network (a fake package source, the local uv); the CI RPA Python runtime job builds a package environment with the real runtime (Windows included) and runs a Python node in it. The admin page was walked through once against the real PyPI in a cloud environment: look up PIL, add python-pptx, check (resolution, wheels for four platforms, downloads, hashes and cooldown, about 6 seconds), publish #2, go back to #1, speed test (the mainland China mirrors were unreachable from there, so only PyPI was measured). Manual acceptance follows <a href="#phases">Phases and verification</a>.</li>
         </ul>

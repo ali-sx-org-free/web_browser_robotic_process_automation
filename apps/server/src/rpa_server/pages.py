@@ -1274,6 +1274,7 @@ def page_router(services: Services) -> APIRouter:
     def python_packages_page() -> HTMLResponse:
         """RPA Python 運行環境的套件（ADR 0027）：清單、找套件、增刪、檢查與發布、歷史、設定。"""
         packages = services.packages
+        packages.refresh_speed()  # 自動選來源、還沒測過速時在背景測速：查詢用最快的來源
         current = packages.current()
         draft = packages.draft()
         view = draft or current

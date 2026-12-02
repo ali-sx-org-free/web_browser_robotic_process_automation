@@ -230,8 +230,29 @@ def _manifest_digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+_MANIFESTS: dict[tuple[str, int, int], bytes] = {}
+"""讀過的壓縮檔的 rpa-runtime.json，依（路徑、大小、修改時間）。
+
+說明檔在壓縮檔的最後面，讀它要把整個 tar.gz 解壓掃過一次（約 80 MB，2～3 秒）；每次執行
+Python 節點、伺服器每查一個套件都要確認一次運行環境，同一個檔案只讀一次。
+"""
+
+
 def _archive_manifest(archive: Path) -> bytes:
-    """壓縮檔裡 rpa-runtime.json 的內容（不解壓整個檔案）。"""
+    """壓縮檔裡 rpa-runtime.json 的內容（不寫出整個檔案；同一個檔案只讀一次）。"""
+    try:
+        stat = archive.stat()
+    except OSError as error:
+        raise RuntimeUnavailableError(f"{archive.name}: {error}") from error
+    key = (str(archive), stat.st_size, stat.st_mtime_ns)
+    cached = _MANIFESTS.get(key)
+    if cached is None:
+        cached = _read_archive_manifest(archive)
+        _MANIFESTS[key] = cached
+    return cached
+
+
+def _read_archive_manifest(archive: Path) -> bytes:
     try:
         with tarfile.open(archive, "r:gz") as bundle:
             for name in (MANIFEST, f"./{MANIFEST}"):

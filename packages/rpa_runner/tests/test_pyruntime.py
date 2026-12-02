@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 
+from rpa_runner import pyruntime
 from rpa_runner.pyruntime import (
     ENV_ARCHIVES,
     ENV_RUNTIME,
@@ -96,6 +97,29 @@ def test_newest_archive_of_the_major_version_wins(tmp_path: Path, env: dict[str,
     ]
     assert prepare("1", environ=env, platform=PLATFORM, check=no_check).version == "1.10.1"
     assert available_versions(env, platform=PLATFORM)[:2] == ["2.0.0", "1.10.1"]
+
+
+def test_archive_manifest_is_read_once(
+    tmp_path: Path, env: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """說明檔在真的壓縮檔最後面，讀一次要掃過整個檔案：同一個檔案只讀一次，換了才重讀。"""
+    archive = make_archive(tmp_path / "archives", "1.0.0")
+    reads: list[Path] = []
+    original = pyruntime._read_archive_manifest  # pyright: ignore[reportPrivateUsage]
+
+    def counted(path: Path) -> bytes:
+        reads.append(path)
+        return original(path)
+
+    monkeypatch.setattr(pyruntime, "_read_archive_manifest", counted)
+    for _ in range(3):
+        assert prepare("1", environ=env, platform=PLATFORM, check=no_check).version == "1.0.0"
+    assert reads == [archive]
+
+    make_archive(tmp_path / "archives", "1.0.0")  # 換成另一個同名的壓縮檔（例如重新安裝）
+    os.utime(archive, ns=(time.time_ns(), time.time_ns() + 1_000_000_000))
+    prepare("1", environ=env, platform=PLATFORM, check=no_check)
+    assert reads == [archive, archive]
 
 
 def test_damaged_runtime_is_extracted_again(tmp_path: Path, env: dict[str, str]) -> None:

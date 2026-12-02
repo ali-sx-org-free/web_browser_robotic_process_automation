@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>20261201-python-packages-speed · 瀏覽器 RPA</title>
+<link rel="stylesheet" href="../../docs/design-system/assets/portal.css">
+<link rel="stylesheet" href="../handoff.css">
+</head>
+<body>
+<main id="main">
+  <nav class="handoff-nav" aria-label="任務紀錄"><a href="../index.html">交接總入口</a><a href="../collaboration.html">共用協作流程</a><a href="index.html">任務索引</a></nav>
+  <div class="heading"><div><h1>20261201-python-packages-speed：Python 套件頁與查詢很慢</h1><p>伺服器重新啟動後第一次打開「Python 套件」頁或查詢要等約一分鐘（每個套件都重讀一次約 80 MB 的運行環境壓縮檔）；查詢只用 PyPI。改成壓縮檔只讀一次、啟動時背景先算好，查詢背景測速並在連不上時換來源。</p></div></div>
+  <div class="stack">
+    <section class="panel" id="identity">
+      <div class="panel-header"><h2>任務與責任</h2></div>
+      <div class="panel-body"><dl class="spec-list">
+        <dt>任務 ID／更新時間</dt><dd>20261201-python-packages-speed；2026-12-01 23:45 America/Los_Angeles（PST，UTC−08:00）</dd>
+        <dt>需求來源／驗收條件</dt><dd>使用者 2026-12-01 23:28 America/Los_Angeles（PST，UTC−08:00）在 Claude 專案對話（正式伺服器 v0.12.2，原文）：「現在我點擊“python包”要反應很長時間。但是最後是能加載出來的，請問是什麽原因。有解決方案嗎。」23:30（原文）：「填入python包名字，然後點擊“查詢”，一直顯示“執行中”，也要等好長時間。」驗收：伺服器重新啟動後打開 Python 套件頁不必等；查詢在 PyPI 慢或連不上時改用較快的來源。</dd>
+        <dt>範圍／不包含</dt><dd>範圍：<code>rpa_runner.pyruntime</code>（壓縮檔說明檔的快取）、<code>rpa_server.pypackages.service</code>（內附運行環境的模組只算一次、背景先算、背景測速、查詢換來源）、<code>finder.lookup</code> 的逾時、<code>pages.py</code>、<code>app.py</code>、測試、ADR 0027「第一期的實作」（三種語言）。不包含：測速結果存進資料庫（仍在記憶體，重新啟動後再測）；發版（另由發版流程處理）。</dd>
+        <dt>主責／審閱／接收方</dt><dd>Claude 實作、開 PR；使用者審閱合併。</dd>
+        <dt>修改檔案／整合者</dt><dd><code>packages/rpa_runner/src/rpa_runner/pyruntime.py</code>、<code>apps/server/src/rpa_server/pypackages/service.py</code>、<code>finder.py</code>、<code>pages.py</code>、<code>app.py</code>；<code>packages/rpa_runner/tests/test_pyruntime.py</code>、<code>apps/server/tests/test_python_packages.py</code>；<code>docs/adr/0027-python-packages.html</code>（英文、簡中）；本紀錄與任務索引。Claude 整合。</dd>
+        <dt>狀態</dt><dd>待審閱：PR 已開，等 CI 與使用者合併。</dd>
+        <dt>分支／PR／base SHA</dt><dd><code>claude/project-thread-70yx5u</code>（雲端 session 指定的分支名稱；從 origin/main@<span class="mono">a4715ff</span> 重開）；PR 見追加紀錄。</dd>
+        <dt>交接版本／同步狀態</dt><dd>以分支最新 head 為準。</dd>
+        <dt>工作區／環境</dt><dd>Linux 雲端容器（x86_64），Python 3.13、uv 0.11.32；用 <code>tools/build_python_runtime.py build</code> 建了真的運行環境壓縮檔（79.9 MB）重現。</dd>
+      </dl></div>
+    </section>
+    <section class="panel" id="cause">
+      <div class="panel-header"><h2>原因</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>頁面。</strong>頁面要列出「場景用到、清單裡沒有的模組」，所以要知道目前每個套件提供哪些模組。不在 wheel 庫裡的套件（預設的 #1 全都是）從伺服器的內附運行環境找：每個套件都呼叫一次 <code>pyruntime.prepare()</code>，而它每次都打開約 80 MB 的 <code>RPA-Python-1.0.0-linux-x86_64.tar.gz</code> 讀 <code>rpa-runtime.json</code>；說明檔是第 8160 個成員、在最後面，要解壓掃過整個檔案（本機約 2～3 秒），再加上每次都讀全部套件的 RECORD。二十幾個套件加起來約一分鐘。結果記在記憶體，所以只有伺服器重新啟動後的第一次慢，之後 0.01 秒；正式伺服器剛升級到 v0.12.2，所以看到的是這個。</li>
+        <li><strong>查詢。</strong>查詢第一次也走上面那段（還沒打開過頁面時）；另外只用排在最前面的來源，自動選來源又還沒測過速時那是 PyPI，在國內可能很慢，逾時是 30 秒。</li>
+        <li><strong>Worker 也受影響。</strong>Worker 每次執行 Python 節點也呼叫 <code>prepare()</code>，每次多花 2～3 秒讀壓縮檔（CI 的紀錄裡沿用運行環境時 <code>preparedMs</code> 約 1800）。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="progress">
+      <div class="panel-header"><h2>進度、決定與下一步</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>已完成：</strong>壓縮檔的說明檔依（路徑、大小、修改時間）只讀一次；內附運行環境每個套件的模組整個程序只算一次，<code>_current_tops</code> 只讀一次發布紀錄；伺服器啟動時（<code>start_worker</code>）在背景先算好；自動選來源、沒有 24 小時內的測速結果時，打開管理頁或查詢就在背景測速；查詢每個來源最多等 15 秒，連不上或太慢就換下一個（最多三個），查不到這個套件時不再試別的。測試：壓縮檔只讀一次、換了檔案才重讀；運行環境只找一次；查詢換來源；背景測速只在 <code>start()</code> 之後、指定來源時不測。ADR 0027 記下。</li>
+        <li><strong>決定：</strong>實作選擇：背景測速只在伺服器真的啟動時（<code>start()</code>）才做，測試不連網；測速結果仍只在記憶體。</li>
+        <li><strong>下一個具體動作：</strong>使用者合併後隨下一個版本發布（只改我們的程式，更新檔即可）。在那之前的暫時做法：伺服器重新啟動後先打開一次 Python 套件頁等它載入，之後就快；在頁面的套件來源按一次「測速」或改成指定清華等鏡像，查詢就不走 PyPI。</li>
+        <li><strong>未提交／stash／ignored 產物：</strong>重現用的運行環境壓縮檔與量測腳本在 <code>dist/runtime/</code>（ignored）與 session 的 scratchpad，不屬於倉庫。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="validation">
+      <div class="panel-header"><h2>驗證與審閱</h2></div>
+      <div class="table-scroll"><table class="wrap">
+        <thead><tr><th>版本／環境</th><th>命令或步驟</th><th>結果／證據</th><th>未覆蓋範圍</th></tr></thead>
+        <tbody>
+          <tr><td>a4715ff（修改前）；Linux 雲端，真的運行環境壓縮檔（<code>RPA_PYTHON_ARCHIVES</code>）、範例領域、不登入</td><td>新的資料夾啟動伺服器，<code>GET /python-packages</code> 三次</td><td>60 秒、0.01 秒、0.01 秒；<code>prepare("1")</code> 沿用時每次 3.2 秒</td><td>正式伺服器的實際時間沒有量</td></tr>
+          <tr><td>本分支</td><td>同上；再加上啟動時的背景預先計算</td><td>沒有預先計算：3.7 秒、0.02 秒、0.01 秒；預先計算後：0.3 秒、0.01 秒、0.01 秒</td><td>同上</td></tr>
+          <tr><td>本分支</td><td>查詢 tabulate、numpy、scikit-learn、PIL（真的 PyPI）</td><td>第一次 3.5 秒（含找運行環境），之後 0.1～0.2 秒</td><td>國內鏡像在這個環境連不上，背景測速與換來源只由自動測試涵蓋</td></tr>
+          <tr><td>本分支</td><td><code>uv run ruff check .</code>、<code>ruff format --check .</code>、<code>pyright</code>、<code>uv run pytest -m "not browser" -n 8</code>、<code>tools/i18n.py check</code></td><td>2675 passed、7 skipped；ruff、pyright 0 錯誤；i18n check 通過</td><td>瀏覽器測試沒跑</td></tr>
+        </tbody>
+      </table></div>
+      <div class="panel-body"><p>CI：待 PR；人工驗收：未執行；審閱：未審閱。</p></div>
+    </section>
+    <section class="panel" id="receipt">
+      <div class="panel-header"><h2>接收確認</h2></div>
+      <div class="panel-body"><p>未接收。</p></div>
+    </section>
+    <section class="panel" id="log">
+      <div class="panel-header"><h2>追加紀錄</h2></div>
+      <div class="panel-body"><ul class="points"><li>2026-12-01 23:30～23:45 America/Los_Angeles（PST，UTC−08:00），Claude：建真的運行環境壓縮檔重現（60 秒），找到原因並修正，補測試，寫 ADR 0027 與本紀錄。</li></ul></div>
+    </section>
+  </div>
+</main>
+</body>
+</html>
