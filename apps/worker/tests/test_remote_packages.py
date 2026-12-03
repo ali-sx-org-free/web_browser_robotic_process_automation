@@ -6,7 +6,7 @@ import hashlib
 import json
 import threading
 import time
-from collections.abc import Callable, Generator
+from collections.abc import Callable, Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from rpa_runner.pypackages import PackageFile, PackageSet, PreparedPackages
-from rpa_runner.pyruntime import PreparedRuntime, RuntimeUnavailableError
+from rpa_runner.pyruntime import LOCK_SECONDS, PreparedRuntime, RuntimeUnavailableError
 from rpa_worker import remote
 from rpa_worker.environment import WorkerInfo
 from rpa_worker.protocol import API_PREFIX, JobPayload
@@ -109,9 +109,18 @@ def ignore(count: int) -> None:
     del count
 
 
-def make_source(url: str, tmp_path: Path) -> RemoteJobSource:
+def make_source(
+    url: str, tmp_path: Path, events: list[tuple[str, object]] | None = None
+) -> RemoteJobSource:
     info = WorkerInfo(name="box", fingerprint="same", runtimes=("1.0.0",), platform="linux-x86_64")
-    return RemoteJobSource(WorkerClient(url, TOKEN, timeout=5), info, tmp_path / "work")
+
+    def notify(event: str, details: Mapping[str, object]) -> None:
+        if events is not None:
+            events.append((event, details.get("revision")))
+
+    return RemoteJobSource(
+        WorkerClient(url, TOKEN, timeout=5), info, tmp_path / "work", notify=notify
+    )
 
 
 def test_payload_carries_the_package_set() -> None:
@@ -177,15 +186,18 @@ def test_idle_worker_prepares_and_reports(tmp_path: Path, monkeypatch: pytest.Mo
             prepared_ms=1,
         )
 
-    def found_runtime(major: str) -> PreparedRuntime:
+    def found_runtime(major: str, *, wait_seconds: float) -> PreparedRuntime:
         assert major == "1"
+        # 上一個被結束的程序留下的鎖檔：等到它過期接手（2026-12-02）
+        assert wait_seconds > LOCK_SECONDS
         return runtime
 
     monkeypatch.setattr(remote, "prepare_runtime", found_runtime)
     monkeypatch.setattr(remote, "prepare_packages", fake_prepare)
     api = Api(claims=[{"pythonPackages": {"runtime": "1", "packages": PACKAGES.to_json()}}])
+    events: list[tuple[str, object]] = []
     with serving(api) as url:
-        source = make_source(url, tmp_path)
+        source = make_source(url, tmp_path, events)
         assert source.claim() is None
         thread = source._preparing  # pyright: ignore[reportPrivateUsage]
         assert thread is not None
@@ -195,16 +207,22 @@ def test_idle_worker_prepares_and_reports(tmp_path: Path, monkeypatch: pytest.Mo
         (3, "preparing"),
         (3, "ready"),
     ]
+    # Worker App 在 packages_preparing 到 packages_ready 之間不重新啟動套用更新
+    assert [item for item in events if item[0].startswith("packages_")] == [
+        ("packages_preparing", 3),
+        ("packages_ready", 3),
+    ]
 
 
 def test_failed_preparation_is_reported(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    def unavailable(major: str) -> PreparedRuntime:
-        raise RuntimeUnavailableError(f"no runtime {major}")
+    def unavailable(major: str, *, wait_seconds: float) -> PreparedRuntime:
+        raise RuntimeUnavailableError(f"no runtime {major} ({wait_seconds:.0f} s)")
 
     monkeypatch.setattr(remote, "prepare_runtime", unavailable)
     api = Api()
+    events: list[tuple[str, object]] = []
     with serving(api) as url:
-        source = make_source(url, tmp_path)
+        source = make_source(url, tmp_path, events)
         source.prefetch({"runtime": "1", "packages": PACKAGES.to_json()})
         source.prefetch({"runtime": "1", "packages": {"revision": "bad"}})  # 格式不對：不理
         thread = source._preparing  # pyright: ignore[reportPrivateUsage]
@@ -215,3 +233,7 @@ def test_failed_preparation_is_reported(tmp_path: Path, monkeypatch: pytest.Monk
             time.sleep(0.01)
     assert api.statuses[-1]["state"] == "failed"
     assert "no runtime 1" in str(api.statuses[-1]["error"])
+    assert [item for item in events if item[0].startswith("packages_")] == [
+        ("packages_preparing", 3),
+        ("packages_failed", 3),
+    ]

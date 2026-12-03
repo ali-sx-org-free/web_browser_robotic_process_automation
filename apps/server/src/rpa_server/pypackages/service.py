@@ -1151,6 +1151,7 @@ class PackageService:
             "progress": progress if isinstance(progress, int | float) else None,
             "error": str(data.get("error") or "")[:500] or None,
             "at": _iso(now()),
+            "reported": time.monotonic(),  # 派工判斷要不要再叫它準備（dispatch._retry_packages）
         }
 
     def device_status(self, worker_id: str) -> dict[str, object] | None:

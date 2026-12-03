@@ -43,7 +43,7 @@ from rpa_runner.pypackages import (
     PackagesUnavailableError,
     prepare_packages,
 )
-from rpa_runner.pyruntime import RuntimeUnavailableError
+from rpa_runner.pyruntime import LOCK_SECONDS, RuntimeUnavailableError
 from rpa_runner.pyruntime import prepare as prepare_runtime
 from rpa_runner.run import RunResult, ScenarioInvalidError, StageName
 from rpa_worker.environment import WorkerInfo
@@ -275,7 +275,8 @@ class RemoteJobSource:
     ``offline``（連不上，含原因）、``claimed``（領到任務）、``reported``（回報了結果）、
     ``abandoned``（管理 Portal 不再接受這次的結果）、``report_failed``（重試到上限仍失敗）、
     ``rejected``（權杖或協定版本被拒，worker 會停止）、``paused``（暫停接任務，見 ``paused``）、
-    ``done``（這台電腦上的執行結束了，不論結果有沒有送達；含 run）。
+    ``done``（這台電腦上的執行結束了，不論結果有沒有送達；含 run）、``packages_preparing`` 到
+    ``packages_ready``／``packages_failed``（閒置時在背景準備 Python 套件，ADR 0027）。
 
     ``paused``（M10.1 的 Worker App）：設定時不再領取新任務，執行中的照常做完並回報；
     不送任何請求，管理 Portal 約一分鐘後顯示離線。清除後重新上線（hello）再領取。
@@ -596,10 +597,15 @@ class RemoteJobSource:
         thread.start()
 
     def _prepare_packages(self, runtime: str, packages: PackageSet) -> None:
+        # App 等這個事件結束（packages_ready、packages_failed）才重新啟動套用更新（2026-12-02）
+        self.notify("packages_preparing", {"revision": packages.revision})
         self.report_packages(packages.revision, "preparing")
         try:
+            # 鎖檔可能是上一個被結束的程序留下的：等到它過期（LOCK_SECONDS）接手，不要先放棄
             prepared = prepare_packages(
-                prepare_runtime(runtime), packages, fetch=self.fetch_package
+                prepare_runtime(runtime, wait_seconds=LOCK_SECONDS + 60),
+                packages,
+                fetch=self.fetch_package,
             )
         except (RuntimeUnavailableError, PackagesUnavailableError) as error:
             self.report_packages(packages.revision, "failed", str(error))
@@ -607,7 +613,9 @@ class RemoteJobSource:
             return
         except Exception as error:  # 準備失敗不影響領取任務
             logger.exception("準備套件 #%s 失敗", packages.revision)
-            self.report_packages(packages.revision, "failed", f"{type(error).__name__}: {error}")
+            message = f"{type(error).__name__}: {error}"
+            self.report_packages(packages.revision, "failed", message)
+            self.notify("packages_failed", {"revision": packages.revision, "error": message})
             return
         self.report_packages(packages.revision, "ready")
         self.notify("packages_ready", {"revision": packages.revision, "reused": prepared.reused})

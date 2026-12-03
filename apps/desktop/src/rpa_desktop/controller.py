@@ -16,7 +16,8 @@
 - 更新（ADR 0018）：上線時在背景問管理 Portal 有沒有新版本，有就下載、裝好
   （:mod:`rpa_desktop.updates`）。視窗版（設了 :attr:`WorkerController.on_update_ready`）暫停領新
   任務，閒置時重新啟動套用；使用者按「繼續接任務」就取消，和 ``--no-window`` 一樣下次啟動時套用。
-  使用者自己暫停時也不重新啟動。
+  使用者自己暫停時也不重新啟動。在背景準備 Python 套件（ADR 0027）時不算閒置，等它做完
+  （2026-12-02：準備到一半重新啟動，管理頁會一直顯示「準備中」）。
 - 外部的動作（配對、下載、接任務……）都經由 :class:`Services`，測試換成替身。
 """
 
@@ -262,6 +263,8 @@ class WorkerController:
         self._declined: str | None = None
         self._claims_paused = False
         self._looping = False
+        self._preparing_packages = False
+        """接任務的迴圈正在背景準備 Python 套件（packages_preparing 到 packages_ready／failed）。"""
 
     # ------------------------------------------------------------ 訂閱
 
@@ -765,6 +768,12 @@ class WorkerController:
         elif event == "done":
             self._finish(str(details.get("run")), "unreported")  # 已經有結果的不會被改
             self._changed()
+        elif event == "packages_preparing":
+            with self._lock:
+                self._preparing_packages = True
+        elif event in ("packages_ready", "packages_failed"):
+            with self._lock:
+                self._preparing_packages = False
         elif event == "rejected":
             status = details.get("status")
             with self._lock:
@@ -829,7 +838,11 @@ class WorkerController:
                 declined = True  # 使用者按了「繼續接任務」
                 break
             with self._lock:
-                idle = self._current is None and (self._claims_paused or not self._looping)
+                idle = (
+                    self._current is None
+                    and not self._preparing_packages
+                    and (self._claims_paused or not self._looping)
+                )
             if idle:
                 logger.info("閒置了：重新啟動套用 %s", version)
                 if restart():

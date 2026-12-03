@@ -6,6 +6,7 @@
 """
 
 import json
+import time
 from collections.abc import Iterator
 from dataclasses import replace
 from typing import cast
@@ -17,6 +18,7 @@ from httpx2 import Client, Response
 
 from rpa_core.dsl.features import FEATURES
 from rpa_server.config import Settings
+from rpa_server.dispatch import HINT_SECONDS, RETRY_FAILED_SECONDS
 from rpa_server.domain import now
 from rpa_server.models import PythonPackageSet, Run, Scene
 from rpa_server.pypackages.service import RUNTIME
@@ -246,6 +248,59 @@ def test_idle_workers_prepare_the_current_set(app: FastAPI, client: Client, remo
     plain = register(client, "plain")
     hello(remote, plain, runtimes=[], **NEW_APP)
     assert claim(remote, plain) is None
+
+
+def report(remote: Client, token: str, revision: int, state: str, error: str = "") -> None:
+    payload: JsonObject = {"revision": revision, "state": state, "error": error}
+    response = remote.post(f"{API}/python-packages/status", json=payload, headers=auth(token))
+    assert response.status_code == 204, response.text
+
+
+def hinted(reply: JsonObject | None) -> bool:
+    return reply is not None and "pythonPackages" in reply
+
+
+def test_unfinished_preparation_is_asked_again(
+    app: FastAPI, client: Client, remote: Client
+) -> None:
+    """「準備中」只在開始時回報一次：準備到一半 App 重新啟動（閒置時套用更新）或回報沒送到時，
+    不能一直停在「準備中」（2026-12-02，正式環境的 Windows Worker）。"""
+    hub = services(app).workers
+    offset = 0.0
+    hub.clock = lambda: time.monotonic() + offset
+    token = register(client, "py-box")
+    hello(remote, token, **NEW_APP)
+    assert hinted(claim(remote, token))
+    report(remote, token, 1, "preparing")
+    assert claim(remote, token) is None  # 還在準備：不再叫
+
+    # App 重新啟動：準備到一半的不算數，報到後馬上再叫
+    hello(remote, token, **NEW_APP)
+    assert hinted(claim(remote, token))
+    report(remote, token, 1, "preparing")
+    assert claim(remote, token) is None
+
+    # 「準備中」太久沒有下文：再叫（還在準備的程序收到時會略過）
+    offset = HINT_SECONDS + 1
+    assert hinted(claim(remote, token))
+    assert claim(remote, token) is None  # 同一版十分鐘內只叫一次
+
+    # 準備失敗：隔一段時間再試；App 重新啟動時馬上試
+    report(remote, token, 1, "failed", "PermissionError: [WinError 5]")
+    assert claim(remote, token) is None
+    offset += RETRY_FAILED_SECONDS + 1
+    assert hinted(claim(remote, token))
+    report(remote, token, 1, "failed", "PermissionError: [WinError 5]")
+    assert claim(remote, token) is None
+    hello(remote, token, **NEW_APP)
+    assert hinted(claim(remote, token))
+
+    # 準備好了就不再叫，重新啟動也一樣
+    report(remote, token, 1, "ready")
+    offset += RETRY_FAILED_SECONDS + 1
+    assert claim(remote, token) is None
+    hello(remote, token, **NEW_APP)
+    assert claim(remote, token) is None
 
 
 def test_workers_download_wheels(app: FastAPI, client: Client, remote: Client) -> None:

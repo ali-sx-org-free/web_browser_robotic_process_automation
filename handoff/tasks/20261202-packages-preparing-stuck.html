@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>20261202-packages-preparing-stuck · 瀏覽器 RPA</title>
+<link rel="stylesheet" href="../../docs/design-system/assets/portal.css">
+<link rel="stylesheet" href="../handoff.css">
+</head>
+<body>
+<main id="main">
+  <nav class="handoff-nav" aria-label="任務紀錄"><a href="../index.html">交接總入口</a><a href="../collaboration.html">共用協作流程</a><a href="index.html">任務索引</a></nav>
+  <div class="heading"><div><h1>20261202-packages-preparing-stuck：套件一直「準備中」</h1><p>正式伺服器升到 v0.12.3 後，Windows Worker 的套件 #2 一直顯示「準備中」。Worker 準備到一半重新啟動套用更新，伺服器之後不再叫它準備。改成重新報到或太久沒有下文時再叫、Worker 準備完才重新啟動、接手過期的鎖檔。</p></div></div>
+  <div class="stack">
+    <section class="panel" id="identity">
+      <div class="panel-header"><h2>任務與責任</h2></div>
+      <div class="panel-body"><dl class="spec-list">
+        <dt>任務 ID／更新時間</dt><dd>20261202-packages-preparing-stuck；2026-12-02 20:35 America/Los_Angeles（PST，UTC−08:00）</dd>
+        <dt>需求來源／驗收條件</dt><dd>使用者 2026-12-02 20:21 America/Los_Angeles（PST，UTC−08:00）在 Claude 專案對話（正式伺服器 v0.12.3，原文）：「爲啥這版一直處於准備中。」附 Python 套件頁「設備的準備狀態（包 #2）」截圖：windows-01（windows-x86_64）準備中，mac-worker 離線。20:26（原文）：「這次改動是不是你沒做測試和回歸啊，怎麽這麽多問題。」驗收：Worker 準備到一半重新啟動或回報沒送到時，不會一直停在「準備中」；準備失敗會自己再試；有重現這個情況的回歸測試。</dd>
+        <dt>範圍／不包含</dt><dd>範圍：<code>rpa_server.dispatch</code>（叫 Worker 準備套件的條件）、<code>pypackages.service</code>（回報時間）、<code>rpa_worker.remote</code>（事件、等鎖檔）、<code>rpa_desktop.controller</code>（準備時不重新啟動）、<code>pyruntime</code>（匯出 <code>LOCK_SECONDS</code>）、測試、ADR 0027（三種語言）。不包含：發版（使用者決定）；在真的 Windows 上重現。</dd>
+        <dt>主責／審閱／接收方</dt><dd>Claude 實作、開 PR；使用者審閱合併、決定是否發 v0.12.4。</dd>
+        <dt>修改檔案／整合者</dt><dd>上述檔案；<code>apps/server/tests/test_python_packages_dispatch.py</code>、<code>apps/worker/tests/test_remote_packages.py</code>、<code>apps/desktop/tests/test_updates.py</code>；本紀錄與任務索引。Claude 整合。</dd>
+        <dt>狀態</dt><dd>待審閱：和 v0.12.3 的紀錄回填在同一個 PR（<a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/57">#57</a>）。</dd>
+        <dt>分支／PR／base SHA</dt><dd><code>claude/project-thread-70yx5u</code>（從 origin/main <span class="mono">4a68210</span>，v0.12.3）；PR #57。</dd>
+        <dt>交接版本／同步狀態</dt><dd>以分支最新 head 為準。</dd>
+        <dt>工作區／環境</dt><dd>Linux 雲端容器，Python 3.13、uv 0.11；讀程式碼推得，沒有正式環境的日誌。</dd>
+      </dl></div>
+    </section>
+    <section class="panel" id="cause">
+      <div class="panel-header"><h2>原因</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>經過。</strong>升級正式伺服器時它重新啟動，裝置的準備狀態只在記憶體裡，所以清空了。還在 0.12.2 的 Windows Worker 閒置時領取，伺服器叫它先準備套件 #2，它回報「準備中」並在背景開始準備（解壓運行環境、下載 wheel，要幾分鐘）。同時它發現伺服器是新版本，下載更新檔後「閒置時重新啟動套用」；背景的準備不算在執行中，所以準備到一半被結束。</li>
+        <li><strong>為什麼一直停著。</strong>伺服器收到過這一版的回報（「準備中」）就不再叫這台 Worker（<code>dispatch._package_hint</code>），而新的程序只在被叫時才準備；「準備中」只在開始時回報一次，所以停在「準備中」直到伺服器下次重新啟動。「準備失敗」也一樣不會再試，也就是說 windows-runtime-rename 紀錄裡「重新打開 Worker App 再準備」的暫時做法其實不會生效。</li>
+        <li><strong>另一個會卡的地方。</strong>被結束的程序留下的鎖檔要十分鐘才算過期，背景準備運行環境只等五分鐘就放棄（「busy」）。</li>
+        <li><strong>從什麼時候開始。</strong>從 ADR 0027 第一期（v0.12.0）就這樣設計，不是 v0.12.3 的改動造成；v0.12.3 的升級第一次讓「伺服器重新啟動」和「Worker 套用更新」同時發生在準備期間。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="progress">
+      <div class="panel-header"><h2>進度、決定與下一步</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>已完成：</strong>伺服器記下每台 Worker 報到（hello）的時間與套件回報的時間：回報之後重新報到過、「準備中」超過十分鐘（<code>HINT_SECONDS</code>）、「準備失敗」超過 30 分鐘（<code>RETRY_FAILED_SECONDS</code>）都再叫（同一版十分鐘內只叫一次，還在準備的程序收到時略過）。Worker 準備開始時通知 <code>packages_preparing</code>，結束時 <code>packages_ready</code>／<code>packages_failed</code>（其他例外也通知）；Worker App 在這之間不算閒置，不重新啟動套用更新。背景準備的運行環境等鎖最多 <code>LOCK_SECONDS</code>＋60 秒，可以接手過期的鎖檔。ADR 0027 記下。</li>
+        <li><strong>決定：</strong>實作選擇（Claude）：狀態仍只在記憶體（伺服器重新啟動時本來就會再叫）；失敗 30 分鐘再試一次，避免一直失敗的機器每十分鐘重做。</li>
+        <li><strong>下一個具體動作：</strong>使用者審閱 PR #57 並決定是否發 v0.12.4。在那之前讓 windows-01 準備好：沒有執行中的運行時重新啟動正式伺服器（<code>sudo systemctl restart rpa-server</code>），伺服器會再叫它準備；重新打開 Worker App 沒有用（伺服器仍記著「準備中」）。</li>
+        <li><strong>未提交／stash／ignored 產物：</strong>無。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="validation">
+      <div class="panel-header"><h2>驗證與審閱</h2></div>
+      <div class="table-scroll"><table class="wrap">
+        <thead><tr><th>版本／環境</th><th>命令或步驟</th><th>結果／證據</th><th>未覆蓋範圍</th></tr></thead>
+        <tbody>
+          <tr><td>4a68210＋本分支；Linux、Python 3.13</td><td>新測試 <code>test_unfinished_preparation_is_asked_again</code>、<code>test_waits_for_python_packages</code> 先對沒改的程式跑</td><td>兩個都失敗（重新報到後沒有再叫；準備中照樣重新啟動），重現了正式環境的情況</td><td>無</td></tr>
+          <tr><td>同上</td><td>同兩個測試，加上 <code>test_remote_packages.py</code>（事件與等鎖的時間）</td><td>通過</td><td>真的 Windows、真的更新重新啟動沒有跑</td></tr>
+          <tr><td>同上</td><td><code>uv run pytest -m "not browser" -n 8</code></td><td>2682 passed、7 skipped</td><td>瀏覽器測試由 CI 跑</td></tr>
+          <tr><td>同上</td><td><code>ruff check</code>、<code>ruff format --check</code>、<code>pyright</code>、<code>tests/docs</code>、<code>tests/i18n</code></td><td>通過；pyright 0 errors、11 warnings（和 main 相同）</td><td>無</td></tr>
+        </tbody>
+      </table></div>
+      <div class="panel-body"><p>CI：待 PR 的最新 head。人工驗收：未執行。審閱：未審閱。</p></div>
+    </section>
+    <section class="panel" id="receipt">
+      <div class="panel-header"><h2>接收確認</h2></div>
+      <div class="panel-body"><p>未接收。</p></div>
+    </section>
+    <section class="panel" id="log">
+      <div class="panel-header"><h2>追加紀錄</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li>2026-12-02 20:21～20:35 America/Los_Angeles（PST，UTC−08:00），Claude：從截圖與程式碼找到原因，修正並補回歸測試（先確認在沒改的程式上失敗），寫 ADR 0027 與本紀錄，推到 PR #57。</li>
+      </ul></div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

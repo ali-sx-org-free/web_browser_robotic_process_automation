@@ -47,6 +47,7 @@ __all__ = [
     "ARCHIVE_PATTERN",
     "ENV_ARCHIVES",
     "ENV_RUNTIME",
+    "LOCK_SECONDS",
     "MANIFEST",
     "PreparedRuntime",
     "RuntimeUnavailableError",

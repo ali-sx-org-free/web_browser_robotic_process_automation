@@ -27,7 +27,7 @@ import shutil
 import threading
 import time
 import uuid
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -84,7 +84,10 @@ REAP_SECONDS: Final = 5.0
 PYTHON_PACKAGES: Final = "pythonPackages"
 """看得懂伺服器管理的套件版本的 App（ADR 0027，rpa_worker.environment.CAPABILITIES）。"""
 HINT_SECONDS: Final = 600.0
-"""叫閒置的 worker 先準備套件環境後，這麼久沒有回報就再叫一次。"""
+"""叫閒置的 worker 先準備套件環境後，這麼久沒有回報就再叫一次；回報「準備中」之後這麼久沒有
+下文（準備的程序被結束、回報沒送到）也再叫一次（2026-12-02）。"""
+RETRY_FAILED_SECONDS: Final = 1800.0
+"""準備失敗的 worker 隔這麼久再叫它試一次（防毒軟體鎖住、別的程序占著鎖這類會自己好的原因）。"""
 _STAGES: Final = frozenset({"input", "login", "runtime", "automation", "verify", "output"})
 _DEFAULT_TARGET: Final = "default_target"
 
@@ -170,6 +173,10 @@ class WorkerHub:
         """worker → 要它刪掉的共用工作資料夾（已經結束的組合運行，ADR 0020）。"""
         self._hinted: dict[str, tuple[int, float]] = {}
         """worker → 上一次叫它先準備的套件版本與時間（ADR 0027）。"""
+        self._hello_at: dict[str, float] = {}
+        """worker → 上一次報到（hello，程序啟動或重新連上）的時間，和套件的回報比先後。"""
+        self.clock: Callable[[], float] = time.monotonic
+        """叫 worker 準備套件用的時鐘（和套件服務記錄回報時間的 time.monotonic 相同；測試換掉）。"""
         self._condition = threading.Condition()
         self._generation = 0
         self._closing = threading.Event()
@@ -523,6 +530,10 @@ class WorkerHub:
                     row.current_run = None
             session.commit()
             name = row.name
+        with self._condition:
+            # 重新啟動的 App 沒有在準備套件：之前「準備中」「準備失敗」的回報不算數，馬上再叫
+            self._hello_at[worker_id] = self.clock()
+            self._hinted.pop(worker_id, None)
         return {
             "worker": worker_id,
             "name": name,
@@ -684,10 +695,14 @@ class WorkerHub:
         if not any(item.split(".", 1)[0] == PACKAGES_RUNTIME for item in capabilities.runtimes):
             return None
         number = packages.current_number()
+        moment = self.clock()
         status = packages.device_status(worker_id)
-        if status is not None and status.get("revision") == number:
+        if (
+            status is not None
+            and status.get("revision") == number
+            and not self._retry_packages(worker_id, status, moment)
+        ):
             return None
-        moment = time.monotonic()
         with self._condition:
             last = self._hinted.get(worker_id)
             if last is not None and last[0] == number and moment - last[1] < HINT_SECONDS:
@@ -697,6 +712,27 @@ class WorkerHub:
         if found is None:
             return None
         return {"runtime": PACKAGES_RUNTIME, "packages": found.to_json()}
+
+    def _retry_packages(self, worker_id: str, status: Mapping[str, object], moment: float) -> bool:
+        """已經回報過目前版本的 worker 要不要再叫它準備（2026-12-02）。
+
+        「準備中」只在準備開始時回報一次：準備到一半 App 重新啟動（例如閒置時套用更新）、被關掉，
+        或最後的回報沒送到時，狀態會一直停在「準備中」，而新的程序只在被叫時才準備。所以回報之後
+        worker 重新報到過、「準備中」超過 :data:`HINT_SECONDS`、「準備失敗」超過
+        :data:`RETRY_FAILED_SECONDS` 都再叫；還在準備的程序收到時會略過（同時只準備一份）。
+        """
+        state = status.get("state")
+        if state == "ready":
+            return False
+        reported = status.get("reported")
+        if not isinstance(reported, float):
+            return True
+        with self._condition:
+            hello = self._hello_at.get(worker_id)
+        if hello is not None and hello > reported:
+            return True
+        wait = RETRY_FAILED_SECONDS if state == "failed" else HINT_SECONDS
+        return moment - reported >= wait
 
     def package_file(self, worker_id: str, sha256: str) -> Path | None:
         """worker 下載套件環境的 wheel（ADR 0027）；同時下載的 worker 太多時回傳 None。"""
