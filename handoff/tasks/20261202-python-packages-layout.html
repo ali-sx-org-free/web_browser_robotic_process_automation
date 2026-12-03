@@ -15,12 +15,12 @@
     <section class="panel" id="identity">
       <div class="panel-header"><h2>任務與責任</h2></div>
       <div class="panel-body"><dl class="spec-list">
-        <dt>任務 ID／更新時間</dt><dd>20261202-python-packages-layout；2026-12-02 10:50 America/Los_Angeles（PST，UTC−08:00）</dd>
+        <dt>任務 ID／更新時間</dt><dd>20261202-python-packages-layout；2026-12-02 17:30 America/Los_Angeles（PST，UTC−08:00）</dd>
         <dt>需求來源／驗收條件</dt><dd>使用者 2026-12-02 10:37 America/Los_Angeles（PST，UTC−08:00）在 Claude 專案對話（原文）：「調整下新加的python包管理的樣式，展示整齊一些。」驗收：1440、1280、390 寬都對齊整齊、沒有整頁左右捲動；功能不變。</dd>
         <dt>範圍／不包含</dt><dd>範圍：<code>templates/python_packages.html</code>、<code>static/portal-app.css</code>（頁面自己的一段）、<code>static/portal.js</code>（查到的套件的版面）、語系檔多一個標題「每個平台的下載量」、「每個平台的 wheel」去掉冒號；回填 PR #53 的兩份任務紀錄為已合併。不包含：設計系統的 <code>portal.css</code>（不改）；功能、文字內容；發版。</dd>
         <dt>主責／審閱／接收方</dt><dd>Claude 實作、開 PR；使用者審閱合併。</dd>
         <dt>修改檔案／整合者</dt><dd>上述檔案；本紀錄、任務索引、<a href="20261201-python-packages-speed.html">python-packages-speed</a>、<a href="20261202-windows-runtime-rename.html">windows-runtime-rename</a>。Claude 整合。</dd>
-        <dt>狀態</dt><dd>待審閱：PR <a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/54">#54</a> 已開，等 CI 與使用者合併。</dd>
+        <dt>狀態</dt><dd>已合併：PR <a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/54">#54</a>（2026-12-02 17:09 America/Los_Angeles，main <span class="mono">158e586</span>），收入 v0.12.3（<a href="20261202-release-0-12-3.html">release-0-12-3</a>）。人工驗收待執行。</dd>
         <dt>分支／PR／base SHA</dt><dd><code>claude/project-thread-70yx5u</code>（PR #53 合併後從 origin/main@<span class="mono">b60be04</span> 重開）；PR <a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/54">#54</a>。</dd>
         <dt>交接版本／同步狀態</dt><dd>以分支最新 head 為準。</dd>
         <dt>工作區／環境</dt><dd>Linux 雲端容器，Python 3.13、uv 0.11.32；本機伺服器放了示範資料（草稿檢查沒通過、三台裝置、測速結果）後用 Playwright（Chromium）截圖。</dd>
@@ -31,7 +31,7 @@
       <div class="panel-body"><ul class="points">
         <li><strong>改了什麼：</strong>目前的版本：套件數與四個平台的大小排成一列（原本 4＋1 兩列），貼齊面板左右；草稿：標題與說明、檢查步驟排成一列（編號、名稱、結果；沒通過的那一步淡紅底），原因與提醒之間有間距、詳細訊息白底；「和套件 #N 比」與新加的「每個平台的下載量」並排，數字靠右；套件清單：版本條件、系統、版本不換行，「不限」「檢查後決定」用一般字灰色，操作靠右，手機上表格左右捲動，不再擠成一字一行；加入套件：輸入框加寬，查到的套件改成一個框，每個平台的 wheel 成格排列；常用套件貼齊面板；裝置：名稱與代號同一列、離線在下一列，平台不換行，錯誤訊息用等寬小字；面板裡的小表格（下載量、缺的模組、依賴、測速結果）加框；發布說明保留換行（原本的 <code>pre-line</code> 沒有定義）。</li>
         <li><strong>決定：</strong>實作選擇：設計系統的 <code>portal.css</code> 不改，頁面的規則都放在 <code>portal-app.css</code> 最後一段（<code>pkg-</code> 開頭、<code>#python-packages</code> 底下）；沿用 kv-grid、io-list、badge、notice。</li>
-        <li><strong>下一個具體動作：</strong>使用者看前後對照截圖、合併 PR；隨下一個版本發布（只改程式，更新檔即可）。</li>
+        <li><strong>下一個具體動作：</strong>v0.12.3 升級正式伺服器後，使用者照驗收文檔看套件頁的排版（桌面與手機寬度）。</li>
         <li><strong>未提交／stash／ignored 產物：</strong>截圖用的示範伺服器與腳本在 session 的 scratchpad；前後對照圖在專案檔案 <code>python-packages-layout/</code>，不屬於倉庫。</li>
       </ul></div>
     </section>
@@ -44,7 +44,7 @@
           <tr><td>本分支</td><td><code>uv run pytest apps/server/tests/test_python_packages_page.py apps/server/tests/test_python_packages.py apps/server/tests/test_static_assets.py tests/i18n tests/docs</code>、<code>tools/i18n.py check</code></td><td>通過；另外 <code>uv run pytest -m "not browser" -n 8</code> 2680 passed、7 skipped，ruff、pyright 0 錯誤，<code>node --check portal.js</code> 通過</td><td>瀏覽器測試沒跑</td></tr>
         </tbody>
       </table></div>
-      <div class="panel-body"><p>CI：待 PR；人工驗收：未執行；審閱：未審閱。</p></div>
+      <div class="panel-body"><p>CI：PR #54 最新 head <span class="mono">105cd4a</span> 全部通過（11 個通過、7 個依層略過）。審閱：使用者看過前後對照圖後合併。人工驗收：未執行。</p></div>
     </section>
     <section class="panel" id="receipt">
       <div class="panel-header"><h2>接收確認</h2></div>
@@ -52,7 +52,7 @@
     </section>
     <section class="panel" id="log">
       <div class="panel-header"><h2>追加紀錄</h2></div>
-      <div class="panel-body"><ul class="points"><li>2026-12-02 10:37～10:50 America/Los_Angeles（PST，UTC−08:00），Claude：用示範資料截圖找出不整齊的地方，改版面與樣式，三種寬度截圖確認，做前後對照圖；推送 <span class="mono">2219750</span>，開 PR <a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/54">#54</a>。</li></ul></div>
+      <div class="panel-body"><ul class="points"><li>2026-12-02 10:37～10:50 America/Los_Angeles（PST，UTC−08:00），Claude：用示範資料截圖找出不整齊的地方，改版面與樣式，三種寬度截圖確認，做前後對照圖；推送 <span class="mono">2219750</span>，開 PR <a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/54">#54</a>。</li><li>2026-12-02 17:09 America/Los_Angeles（PST，UTC−08:00），使用者：合併 PR #54（merge commit <span class="mono">158e586</span>）。17:11 要求打標籤、部署正式環境並給驗收文檔，見 <a href="20261202-release-0-12-3.html">release-0-12-3</a>。</li></ul></div>
     </section>
   </div>
 </main>

@@ -20,7 +20,7 @@
         <dt>範圍／不包含</dt><dd>範圍：<code>.github/workflows/release.yml</code> 加「發布」一步；桌面端設計、CI、驗收三份文件（三種語言）與 <code>tools/release_version.py</code>、<code>server-package.yml</code> 的說明；決定紀錄；本紀錄寫下新的派工範本與 worker 常駐的步驟；回填 v0.12.2 的紀錄。不包含：agent-pm 工具本身；在 worker 的機器上實際設定排程（由 worker 的負責人或 worker 自己照下面的步驟做）。</dd>
         <dt>主責／審閱／接收方</dt><dd>Claude（專案討論串，agent-pm 的 PM 身分 <code>rpa_new_pm</code>）實作、開 PR。使用者審閱合併。worker <code>devpos-chatgpt-rpa--worker</code> 的負責人設定常駐排程。</dd>
         <dt>修改檔案／整合者</dt><dd><code>.github/workflows/release.yml</code>、<code>.github/workflows/server-package.yml</code>（註解）、<code>tools/release_version.py</code>（說明）、<code>docs/design/desktop.html</code>、<code>docs/develop/ci.html</code>、<code>docs/develop/acceptance.html</code> 與英文、簡中版本；<code>handoff/decisions.html</code>、本紀錄、任務索引、release-0-12-2 與 scene-folders 紀錄。Claude 整合。</dd>
-        <dt>狀態</dt><dd>待審閱：PR 等 CI 與使用者合併。下一次推版本標籤時才實際跑到新的一步。</dd>
+        <dt>狀態</dt><dd>已合併：PR <a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/51">#51</a>（2026-12-01 03:46 America/Los_Angeles，main <span class="mono">a4715ff</span>）。第一次實際跑到新的一步是 v0.12.3（<a href="20261202-release-0-12-3.html">release-0-12-3</a>）。</dd>
         <dt>分支／PR／base SHA</dt><dd><code>claude/project-thread-qw5dcs</code>（雲端 session 指定的分支名稱；PR #49 合併後從 main 重開），base origin/main <span class="mono">475769b</span>。</dd>
         <dt>交接版本／同步狀態</dt><dd>以分支最新 head 為準。</dd>
         <dt>工作區／環境</dt><dd>Linux 雲端容器，Python 3.13、uv 0.11；GitHub 只能用 REST（<code>gh api</code>）。</dd>
