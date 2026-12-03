@@ -20,7 +20,7 @@
         <dt>範圍／不包含</dt><dd>範圍：<code>rpa_runner.pyruntime</code>（壓縮檔說明檔的快取）、<code>rpa_server.pypackages.service</code>（內附運行環境的模組只算一次、背景先算、背景測速、查詢換來源）、<code>finder.lookup</code> 的逾時、<code>pages.py</code>、<code>app.py</code>、測試、ADR 0027「第一期的實作」（三種語言）。不包含：測速結果存進資料庫（仍在記憶體，重新啟動後再測）；發版（另由發版流程處理）。</dd>
         <dt>主責／審閱／接收方</dt><dd>Claude 實作、開 PR；使用者審閱合併。</dd>
         <dt>修改檔案／整合者</dt><dd><code>packages/rpa_runner/src/rpa_runner/pyruntime.py</code>、<code>apps/server/src/rpa_server/pypackages/service.py</code>、<code>finder.py</code>、<code>pages.py</code>、<code>app.py</code>；<code>packages/rpa_runner/tests/test_pyruntime.py</code>、<code>apps/server/tests/test_python_packages.py</code>；<code>docs/adr/0027-python-packages.html</code>（英文、簡中）；本紀錄與任務索引。Claude 整合。</dd>
-        <dt>狀態</dt><dd>已合併：PR <a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/53">#53</a> 在 2026-12-02 10:36 America/Los_Angeles（PST，UTC−08:00）合併（main <span class="mono">b60be04</span>）；等下一個版本發布。</dd>
+        <dt>狀態</dt><dd>已合併：PR <a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/53">#53</a> 在 2026-12-02 10:36 America/Los_Angeles（PST，UTC−08:00）合併（main <span class="mono">b60be04</span>）；收入 v0.12.3，2026-12-02 18:14 America/Los_Angeles 正式伺服器已用更新檔升級（<a href="20261202-release-0-12-3.html">release-0-12-3</a>）。人工驗收待執行。</dd>
         <dt>分支／PR／base SHA</dt><dd><code>claude/project-thread-70yx5u</code>（雲端 session 指定的分支名稱；從 origin/main@<span class="mono">a4715ff</span> 重開）；PR <a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/53">#53</a>。</dd>
         <dt>交接版本／同步狀態</dt><dd>以分支最新 head 為準。</dd>
         <dt>工作區／環境</dt><dd>Linux 雲端容器（x86_64），Python 3.13、uv 0.11.32；用 <code>tools/build_python_runtime.py build</code> 建了真的運行環境壓縮檔（79.9 MB）重現。</dd>
@@ -39,7 +39,7 @@
       <div class="panel-body"><ul class="points">
         <li><strong>已完成：</strong>壓縮檔的說明檔依（路徑、大小、修改時間）只讀一次；內附運行環境每個套件的模組整個程序只算一次，<code>_current_tops</code> 只讀一次發布紀錄；伺服器啟動時（<code>start_worker</code>）在背景先算好；自動選來源、沒有 24 小時內的測速結果時，打開管理頁或查詢就在背景測速；查詢每個來源最多等 15 秒，連不上或太慢就換下一個（最多三個），查不到這個套件時不再試別的。測試：壓縮檔只讀一次、換了檔案才重讀；運行環境只找一次；查詢換來源；背景測速只在 <code>start()</code> 之後、指定來源時不測。ADR 0027 記下。</li>
         <li><strong>決定：</strong>實作選擇：背景測速只在伺服器真的啟動時（<code>start()</code>）才做，測試不連網；測速結果仍只在記憶體。</li>
-        <li><strong>下一個具體動作：</strong>使用者合併後隨下一個版本發布（只改我們的程式，更新檔即可）。在那之前的暫時做法：伺服器重新啟動後先打開一次 Python 套件頁等它載入，之後就快；在頁面的套件來源按一次「測速」或改成指定清華等鏡像，查詢就不走 PyPI。</li>
+        <li><strong>下一個具體動作：</strong>v0.12.3 已升級正式伺服器，使用者照驗收文檔驗：伺服器重新啟動後第一次打開 Python 套件頁 5 秒內出現，查詢幾秒內有結果，自動來源有測速結果。（發布前的暫時做法，留作紀錄：伺服器重新啟動後先打開一次 Python 套件頁等它載入，之後就快；在頁面的套件來源按一次「測速」或改成指定清華等鏡像，查詢就不走 PyPI。）</li>
         <li><strong>未提交／stash／ignored 產物：</strong>重現用的運行環境壓縮檔與量測腳本在 <code>dist/runtime/</code>（ignored）與 session 的 scratchpad，不屬於倉庫。</li>
       </ul></div>
     </section>

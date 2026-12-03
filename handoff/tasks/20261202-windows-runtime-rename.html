@@ -20,7 +20,7 @@
         <dt>範圍／不包含</dt><dd>範圍：<code>rpa_runner.pyruntime</code>（<code>install_dir</code>、解壓）、<code>rpa_runner.pypackages</code>（套件環境換資料夾、清理）、測試、ADR 0027「第一期的實作」（三種語言）。不包含：運行環境說明檔的 <code>commit</code> 欄位造成的重新解壓（同一版運行環境換了建置的提交時會重新解壓；目前的版本沒有換）；發版。</dd>
         <dt>主責／審閱／接收方</dt><dd>Claude 實作；使用者審閱合併、在 Windows Worker 上驗收。</dd>
         <dt>修改檔案／整合者</dt><dd><code>packages/rpa_runner/src/rpa_runner/pyruntime.py</code>、<code>pypackages.py</code>；<code>packages/rpa_runner/tests/test_pyruntime.py</code>、<code>test_pypackages.py</code>；<code>docs/adr/0027-python-packages.html</code>（英文、簡中）；本紀錄與任務索引。Claude 整合。</dd>
-        <dt>狀態</dt><dd>已合併：PR <a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/53">#53</a> 在 2026-12-02 10:36 America/Los_Angeles（PST，UTC−08:00）合併（main <span class="mono">b60be04</span>）；等下一個版本發布。</dd>
+        <dt>狀態</dt><dd>已合併：PR <a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/53">#53</a> 在 2026-12-02 10:36 America/Los_Angeles（PST，UTC−08:00）合併（main <span class="mono">b60be04</span>）；收入 v0.12.3，2026-12-02 18:14 America/Los_Angeles 正式伺服器已用更新檔升級（<a href="20261202-release-0-12-3.html">release-0-12-3</a>）。人工驗收待執行。</dd>
         <dt>分支／PR／base SHA</dt><dd><code>claude/project-thread-70yx5u</code>（從 origin/main@<span class="mono">a4715ff</span>）；PR <a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/53">#53</a>。</dd>
         <dt>交接版本／同步狀態</dt><dd>以分支最新 head 為準。</dd>
         <dt>工作區／環境</dt><dd>Linux 雲端容器，Python 3.13、uv 0.11.32；Windows 的行為以測試模擬（改名時拋出 PermissionError），沒有在 Windows 上重現。</dd>
@@ -39,7 +39,7 @@
       <div class="panel-body"><ul class="points">
         <li><strong>已完成：</strong><code>pyruntime.install_dir(temp, target)</code>：改名被拒絕存取時（只在 Windows）每次等 0.2 秒起加倍、最多 5 秒，共最多一分鐘；target 已存在時先改名成 <code>.old-…</code>，換好才刪，移不開就保留原樣，換不成時放回去。運行環境解壓與套件環境都用它，失敗時拋出 <code>RuntimeUnavailableError</code>／<code>PackagesUnavailableError</code>，訊息說明「資料夾正被別的程式使用或被防毒軟體鎖住」；解壓前刪掉之前留下的 <code>.old-</code> 與超過一天的 <code>.tmp-</code>，套件環境的清理也刪 <code>.old-</code>。Runner 的 <code>rpa_script</code> 放到快取時也重試。測試：重試、在用時保留原樣、換掉舊的並清理、換不成時放回、套件環境在用時保留原樣。ADR 0027 記下。</li>
         <li><strong>決定：</strong>實作選擇：只在 Windows 重試（其他系統的 PermissionError 不會自己好）；運行環境資料夾的名稱不變（套件環境的 venv 記著它的路徑）。</li>
-        <li><strong>下一個具體動作：</strong>使用者合併 PR #53 後隨下一版發布（只改我們的程式，Worker 從伺服器自動更新）。在那之前的暫時做法（Windows Worker 那台電腦）：結束 Worker App；工作管理員結束路徑在 <code>%LOCALAPPDATA%\rpa\cache\python\</code> 下的 python.exe；刪掉 <code>%LOCALAPPDATA%\rpa\cache\python\</code> 裡的 <code>1.0.0-windows-x86_64</code>、所有 <code>.tmp-1.0.0-windows-x86_64-*</code> 與 <code>.1.0.0-windows-x86_64.lock</code>（刪不掉時 Windows 會說是哪個程式在用；還是不行就重新開機再刪）；有防毒軟體（Defender、360、火絨等）時把 <code>%LOCALAPPDATA%\rpa\cache</code> 加到排除清單；再開 Worker App，閒置時會重新準備，頁面顯示已就緒。</li>
+        <li><strong>下一個具體動作：</strong>v0.12.3 已升級正式伺服器；Windows Worker 自動更新到 0.12.3 後，使用者照驗收文檔看「裝置的準備狀態（套件 #2）」變成已準備好，並在它上面跑一個用 Python 節點的場景。仍失敗時（訊息會說資料夾正被別的程式使用或被防毒軟體鎖住）照下面的做法。發布前的暫時做法（Windows Worker 那台電腦）：結束 Worker App；工作管理員結束路徑在 <code>%LOCALAPPDATA%\rpa\cache\python\</code> 下的 python.exe；刪掉 <code>%LOCALAPPDATA%\rpa\cache\python\</code> 裡的 <code>1.0.0-windows-x86_64</code>、所有 <code>.tmp-1.0.0-windows-x86_64-*</code> 與 <code>.1.0.0-windows-x86_64.lock</code>（刪不掉時 Windows 會說是哪個程式在用；還是不行就重新開機再刪）；有防毒軟體（Defender、360、火絨等）時把 <code>%LOCALAPPDATA%\rpa\cache</code> 加到排除清單；再開 Worker App，閒置時會重新準備，頁面顯示已就緒。</li>
         <li><strong>未提交／stash／ignored 產物：</strong>無。</li>
       </ul></div>
     </section>
