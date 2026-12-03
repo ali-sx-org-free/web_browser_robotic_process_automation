@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>20261202-release-0-12-3 · 瀏覽器 RPA</title>
+<link rel="stylesheet" href="../../docs/design-system/assets/portal.css">
+<link rel="stylesheet" href="../handoff.css">
+</head>
+<body>
+<main id="main">
+  <nav class="handoff-nav" aria-label="任務紀錄"><a href="../index.html">交接總入口</a><a href="../collaboration.html">共用協作流程</a><a href="index.html">任務索引</a></nav>
+  <div class="heading"><div><h1>20261202-release-0-12-3：發布 v0.12.3</h1><p>把 Python 套件頁的速度、Windows Worker 換資料夾被拒與套件頁排版三個修正發布為修訂版 v0.12.3。Python、第三方套件與附帶的運行環境都沒變，沒有資料庫遷移，從 v0.12.2 只要更新檔。第一次照「發版到升級不再等人」的新流程：發布流程自己發布 Release，打標籤與更新正式伺服器派給 agent-pm 的 worker。</p></div></div>
+  <div class="stack">
+    <section class="panel" id="identity">
+      <div class="panel-header"><h2>任務與責任</h2></div>
+      <div class="panel-body"><dl class="spec-list">
+        <dt>任務 ID／更新時間</dt><dd>20261202-release-0-12-3；2026-12-02 17:30 America/Los_Angeles（PST，UTC−08:00）</dd>
+        <dt>需求來源／驗收條件</dt><dd>使用者 2026-12-02 17:11 America/Los_Angeles（PST，UTC−08:00）在 Claude 專案討論串（原文）：「打tag 部署生產環境 給出驗收文檔。」（PR #54 合併之後）。版本由 Claude 決定為修訂版 v0.12.3（理由：只有修正與排版，沒有新功能、沒有遷移、沒有換 Python 與第三方套件，從 v0.12.2 只要更新檔）。驗收：版本一致、版本 PR 的 CI 通過並合併；標籤 v0.12.3 位於 main、發布流程通過並自己發布 Release、「從 v0.12.2 升級」顯示只要更新檔；正式伺服器用更新檔升到 0.12.3，遷移維持 0023，資料保留；交付驗收文檔。</dd>
+        <dt>範圍／不包含</dt><dd>範圍：版本號（<code>tools/release_version.py bump 0.12.3</code>）、本紀錄、任務索引、<a href="20261202-python-packages-layout.html">python-packages-layout</a> 紀錄回填合併；agent-pm 的派工與 review；給使用者的驗收文檔（Claude Docs，不在倉庫）。不包含：文檔站對齊 v0.12.3；Worker 機器上的排程設定。</dd>
+        <dt>主責／審閱／接收方</dt><dd>Claude（專案討論串，agent-pm 的 PM 身分 <code>rpa_new_pm</code>）準備版本差異與本紀錄、開版本 PR，CI 通過後合併（使用者這次直接要求打標籤並部署，版本 PR 只改版本號與紀錄），在 hub 派工、review 並照自動審批的決定批准。worker <code>devpos-chatgpt-rpa--worker</code> 推標籤、更新正式伺服器。使用者照驗收文檔人工驗收。PR 合併不代表線上環境已升級。</dd>
+        <dt>修改檔案／整合者</dt><dd>九個套件的 <code>pyproject.toml</code>、<code>uv.lock</code>（只有工作區套件的版本）；本紀錄、任務索引、python-packages-layout 紀錄。Claude 整合。</dd>
+        <dt>狀態</dt><dd>進行中：版本 PR 等 CI。</dd>
+        <dt>分支／PR／base SHA</dt><dd><code>claude/project-thread-70yx5u</code>（雲端 session 指定的分支名稱；PR #54 合併後從 main 重開），base origin/main <span class="mono">158e586</span>。</dd>
+        <dt>交接版本／同步狀態</dt><dd>以分支最新 head 為準。</dd>
+        <dt>工作區／環境</dt><dd>Linux 雲端容器，Python 3.13、uv 0.11；GitHub 只能用 REST（<code>gh api</code>）。跨平台安裝包由 GitHub Actions 建置。</dd>
+      </dl></div>
+    </section>
+    <section class="panel" id="changes">
+      <div class="panel-header"><h2>發布內容與升級</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>和 v0.12.2（標籤指向 <span class="mono">475769b</span>）的差異：</strong>PR #50～#54。會進安裝包的只有 #53、#54；#50、#51、#52 只改 CI、發布流程、一鍵安裝腳本與文件。</li>
+        <li><strong>Python 套件頁與查詢的速度（#53，伺服器）：</strong>伺服器重新啟動後第一次打開「Python 套件」約要一分鐘、查詢一直顯示「執行中」。運行環境壓縮檔的內容只讀一次、啟動後在背景先算好；查詢在背景測速並換到較快的來源（<a href="20261201-python-packages-speed.html">任務紀錄</a>）。</li>
+        <li><strong>Windows Worker 換資料夾被拒（#53，Worker）：</strong>準備套件 #2 時出現 <code>WinError 5</code>（存取被拒）。換運行環境與套件環境的資料夾被拒時重試一分鐘，舊資料夾先移開再刪，還有程式在用時保留原樣並說明原因（<a href="20261202-windows-runtime-rename.html">任務紀錄</a>）。</li>
+        <li><strong>Python 套件頁的排版（#54，Portal）：</strong>摘要與檢查步驟一列、差異與每個平台的下載量並排、表格欄寬一致、查到的套件分區顯示（<a href="20261202-python-packages-layout.html">任務紀錄</a>）。</li>
+        <li><strong>升級時要注意（從 v0.12.2）：</strong>沒有改 Python、第三方套件或 <code>runtimes/</code>，<code>uv.lock</code> 只有工作區套件的版本號；沒有資料庫遷移（仍是 0023）。<code>.github/</code>、<code>tools/</code> 的改動是 CI 與發布流程，不進安裝包的運行環境。運行環境代號應該和 v0.12.2 相同，以發布流程比較的結果（Release 說明的「從 v0.12.2 升級」）為準。伺服器用 <code>bin/rpa update RPA-Update-0.12.3.zip</code>；Worker 與錄製端從伺服器自動更新。</li>
+        <li><strong>這次 Worker 要更新才有修正：</strong><code>WinError 5</code> 的修正在 Worker 端（<code>rpa_runner</code>）。正式伺服器升級後，Windows Worker 要先自動更新到 0.12.3（裝置頁看得到），再準備套件 #2；還沒更新的 Worker 照常執行，只是仍是舊的換資料夾方式。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="dispatch">
+      <div class="panel-header"><h2>agent-pm 派工</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>hub：</strong>私有倉庫 <code>ali-sx-org-free/projects_site_v01</code>，讀寫一律用 <code>apm</code>（0.2.3）。</li>
+        <li><strong>項目：</strong><code>release-0-12-3</code>（代碼倉庫本倉庫、base main、批准時不合併 PR、contributor <code>boyuanfeework</code>）。建立時並行數 0（暫停派工），版本 PR 合併後才打開，避免標籤早於版本號。</li>
+        <li><strong>任務（照 <a href="20261130-release-auto-publish.html#dispatch">新的派工範本</a>）：</strong>打 v0.12.3 標籤，等發布流程自己發布 Release（能力 <code>git-tag</code>；流程沒發布就阻擋，worker 不按發布）→ 用更新檔把正式伺服器升到 v0.12.3（能力 <code>webrpa-incremental-upgrade</code>，依賴前一個；Release 還沒發布時每 5 分鐘再看、最多等 6 小時；完整備份並驗證、<code>bin/rpa update</code>、確認版本 0.12.3、遷移仍是 0023、資料與設定保留）。三個修正的功能驗收需要 Portal 登入與 Windows Worker，這個 worker 沒有，寫進驗收文檔給使用者。</li>
+        <li><strong>審批：</strong>照 2026-11-28 18:49、18:50 使用者的決定（自動審批），兩個任務都由 Claude 逐條核對驗收標準與證據後批准；打標籤的任務要確認 Release 已由流程發布才批准，之後才解鎖升級任務。發版期間每 30 分鐘看一次 hub。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="progress">
+      <div class="panel-header"><h2>進度、決定與下一步</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>已完成：</strong><code>python3 tools/release_version.py bump 0.12.3</code>，<code>check v0.12.3</code> 一致；本紀錄。</li>
+        <li><strong>決定：</strong>打標籤並部署正式環境（使用者 17:11，已確認）。實作選擇（Claude）：修訂版 v0.12.3；版本 PR 的 CI 通過由 Claude 合併；項目建好先暫停派工；驗收文檔用 Claude Docs。</li>
+        <li><strong>下一個具體動作：</strong>版本 PR 的 CI 通過後合併，<code>apm project set release-0-12-3 --max-parallel 1</code> 打開派工。</li>
+        <li><strong>未提交／stash／ignored 產物：</strong>無。派工計劃 JSON 在 Claude 雲端 session 的 scratchpad，不屬於倉庫；內容以 hub 上的 Issue 為準。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="validation">
+      <div class="panel-header"><h2>驗證與審閱</h2></div>
+      <div class="table-scroll"><table class="wrap">
+        <thead><tr><th>版本／環境</th><th>命令或步驟</th><th>結果／證據</th><th>未覆蓋範圍</th></tr></thead>
+        <tbody>
+          <tr><td>158e586＋本分支差異；Linux、Python 3.13</td><td><code>python3 tools/release_version.py check v0.12.3</code></td><td>版本一致：v0.12.3</td><td>無</td></tr>
+          <tr><td>475769b（v0.12.2）～158e586</td><td><code>git diff v0.12.2 origin/main -- uv.lock pyproject.toml runtimes .github tools scripts</code>；<code>apps/server/src/rpa_server/migrations/versions</code></td><td>沒有 Python、第三方套件、<code>runtimes/</code> 或遷移的改動；<code>.github/</code>、<code>tools/</code>、<code>scripts/</code> 是 CI、發布流程與一鍵安裝腳本</td><td>運行環境代號由發布流程比較</td></tr>
+        </tbody>
+      </table></div>
+      <div class="panel-body"><p>CI：未執行（PR 開了以後回填）。發布流程：未執行。升級正式伺服器：未執行。人工驗收：未執行。</p></div>
+    </section>
+    <section class="panel" id="receipt">
+      <div class="panel-header"><h2>接收確認</h2></div>
+      <div class="panel-body"><p>未接收。</p></div>
+    </section>
+    <section class="panel" id="log">
+      <div class="panel-header"><h2>追加紀錄</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li>2026-12-02 17:11 America/Los_Angeles（PST，UTC−08:00），使用者：「打tag 部署生產環境 給出驗收文檔。」</li>
+        <li>2026-12-02 17:15～17:30 America/Los_Angeles（PST，UTC−08:00），Claude：<code>apm status</code> 沒有進行中的項目；比對 v0.12.2 之後的改動，bump 0.12.3，寫本紀錄，回填 python-packages-layout 已合併，開版本 PR；用 <code>apm project create</code> 建項目與兩個任務，並行數 0。</li>
+      </ul></div>
+    </section>
+  </div>
+</main>
+</body>
+</html>
