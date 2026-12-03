@@ -20,7 +20,7 @@
         <dt>範圍／不包含</dt><dd>範圍：<code>rpa_server.dispatch</code>（叫 Worker 準備套件的條件）、<code>pypackages.service</code>（回報時間）、<code>rpa_worker.remote</code>（事件、等鎖檔）、<code>rpa_desktop.controller</code>（準備時不重新啟動）、<code>pyruntime</code>（匯出 <code>LOCK_SECONDS</code>）、測試、ADR 0027（三種語言）。不包含：發版（使用者決定）；在真的 Windows 上重現。</dd>
         <dt>主責／審閱／接收方</dt><dd>Claude 實作、開 PR；使用者審閱合併、決定是否發 v0.12.4。</dd>
         <dt>修改檔案／整合者</dt><dd>上述檔案；<code>apps/server/tests/test_python_packages_dispatch.py</code>、<code>apps/worker/tests/test_remote_packages.py</code>、<code>apps/desktop/tests/test_updates.py</code>；本紀錄與任務索引。Claude 整合。</dd>
-        <dt>狀態</dt><dd>待審閱：和 v0.12.3 的紀錄回填在同一個 PR（<a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/57">#57</a>）。</dd>
+        <dt>狀態</dt><dd>收入 v0.12.4（<a href="20261202-release-0-12-4.html">release-0-12-4</a>，使用者 20:46 在決定卡片選發布）；和 v0.12.3 的紀錄回填、版本號在同一個 PR（<a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/57">#57</a>）。</dd>
         <dt>分支／PR／base SHA</dt><dd><code>claude/project-thread-70yx5u</code>（從 origin/main <span class="mono">4a68210</span>，v0.12.3）；PR #57。</dd>
         <dt>交接版本／同步狀態</dt><dd>以分支最新 head 為準。</dd>
         <dt>工作區／環境</dt><dd>Linux 雲端容器，Python 3.13、uv 0.11；讀程式碼推得，沒有正式環境的日誌。</dd>
@@ -40,7 +40,7 @@
       <div class="panel-body"><ul class="points">
         <li><strong>已完成：</strong>伺服器記下每台 Worker 報到（hello）的時間與套件回報的時間：回報之後重新報到過、「準備中」超過十分鐘（<code>HINT_SECONDS</code>）、「準備失敗」超過 30 分鐘（<code>RETRY_FAILED_SECONDS</code>）都再叫（同一版十分鐘內只叫一次，還在準備的程序收到時略過）。Worker 準備開始時通知 <code>packages_preparing</code>，結束時 <code>packages_ready</code>／<code>packages_failed</code>（其他例外也通知）；Worker App 在這之間不算閒置，不重新啟動套用更新。背景準備的運行環境等鎖最多 <code>LOCK_SECONDS</code>＋60 秒，可以接手過期的鎖檔。ADR 0027 記下。</li>
         <li><strong>決定：</strong>實作選擇（Claude）：狀態仍只在記憶體（伺服器重新啟動時本來就會再叫）；失敗 30 分鐘再試一次，避免一直失敗的機器每十分鐘重做。</li>
-        <li><strong>下一個具體動作：</strong>使用者審閱 PR #57 並決定是否發 v0.12.4。在那之前讓 windows-01 準備好：沒有執行中的運行時重新啟動正式伺服器（<code>sudo systemctl restart rpa-server</code>），伺服器會再叫它準備；重新打開 Worker App 沒有用（伺服器仍記著「準備中」）。</li>
+        <li><strong>下一個具體動作：</strong>v0.12.4 升級正式伺服器後，在 Python 套件頁確認 windows-01 的套件 #2 變成已準備好（或顯示明確的失敗原因）。發布前的暫時做法：沒有執行中的運行時重新啟動正式伺服器（<code>sudo systemctl restart rpa-server</code>），伺服器會再叫它準備；重新打開 Worker App 沒有用（伺服器仍記著「準備中」）。</li>
         <li><strong>未提交／stash／ignored 產物：</strong>無。</li>
       </ul></div>
     </section>
