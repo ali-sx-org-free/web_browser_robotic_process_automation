@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>20261202-release-0-12-4 · 瀏覽器 RPA</title>
+<link rel="stylesheet" href="../../docs/design-system/assets/portal.css">
+<link rel="stylesheet" href="../handoff.css">
+</head>
+<body>
+<main id="main">
+  <nav class="handoff-nav" aria-label="任務紀錄"><a href="../index.html">交接總入口</a><a href="../collaboration.html">共用協作流程</a><a href="index.html">任務索引</a></nav>
+  <div class="heading"><div><h1>20261202-release-0-12-4：發布 v0.12.4</h1><p>把「套件一直準備中」的修正發布為修訂版 v0.12.4。沒有換 Python 與第三方套件、沒有遷移，從 v0.12.3 只要更新檔。照 v0.12.3 的流程：發布流程自己發布 Release，打標籤與更新正式伺服器派給 agent-pm 的 worker。</p></div></div>
+  <div class="stack">
+    <section class="panel" id="identity">
+      <div class="panel-header"><h2>任務與責任</h2></div>
+      <div class="panel-body"><dl class="spec-list">
+        <dt>任務 ID／更新時間</dt><dd>20261202-release-0-12-4；2026-12-02 22:10 America/Los_Angeles（PST，UTC−08:00）</dd>
+        <dt>需求來源／驗收條件</dt><dd>使用者 2026-12-02 20:46 America/Los_Angeles（PST，UTC−08:00） 在 Claude 專案討論串的決定卡片「要把這個修正發成 v0.12.4 部署到正式環境嗎？」選「CI 通過就發 v0.12.4」（Claude 建議）。驗收：版本一致、PR #57 的 CI 通過並合併；標籤 v0.12.4 位於 main、發布流程通過並自己發布 Release、「從 v0.12.3 升級」只要更新檔；正式伺服器用更新檔升到 0.12.4，遷移維持 0023，資料保留；windows-01 的套件 #2 不再停在「準備中」。</dd>
+        <dt>範圍／不包含</dt><dd>範圍：版本號（<code>tools/release_version.py bump 0.12.4</code>）、本紀錄、任務索引；agent-pm 的派工與 review。修正本身見 <a href="20261202-packages-preparing-stuck.html">packages-preparing-stuck</a>，和版本號在同一個 PR。不包含：文檔站對齊。</dd>
+        <dt>主責／審閱／接收方</dt><dd>Claude（agent-pm 的 PM 身分 <code>rpa_new_pm</code>）準備版本與本紀錄，CI 通過後合併 PR #57（使用者在決定卡片選了發布），派工、review 並照自動審批的決定批准。worker <code>devpos-chatgpt-rpa--worker</code> 推標籤、更新正式伺服器。使用者在 Python 套件頁確認 windows-01。</dd>
+        <dt>修改檔案／整合者</dt><dd>九個套件的 <code>pyproject.toml</code>、<code>uv.lock</code>（只有工作區套件的版本）；本紀錄、任務索引、packages-preparing-stuck。Claude 整合。</dd>
+        <dt>狀態</dt><dd>進行中：PR <a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/57">#57</a> 等 CI。</dd>
+        <dt>分支／PR／base SHA</dt><dd><code>claude/project-thread-70yx5u</code>（從 origin/main <span class="mono">4a68210</span>，v0.12.3）；PR #57。</dd>
+        <dt>交接版本／同步狀態</dt><dd>以分支最新 head 為準。</dd>
+        <dt>工作區／環境</dt><dd>Linux 雲端容器，Python 3.13、uv 0.11；GitHub 只能用 REST（<code>gh api</code>）。</dd>
+      </dl></div>
+    </section>
+    <section class="panel" id="changes">
+      <div class="panel-header"><h2>發布內容與升級</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>和 v0.12.3（標籤指向 <span class="mono">4a68210</span>）的差異：</strong>PR #57：套件一直「準備中」的修正（伺服器、Worker、Worker App）與交接紀錄。</li>
+        <li><strong>升級時要注意（從 v0.12.3）：</strong>沒有改 Python、第三方套件、<code>runtimes/</code>、<code>.github/</code> 或遷移（仍是 0023）。伺服器用 <code>bin/rpa update RPA-Update-0.12.4.zip</code>；Worker 與錄製端從伺服器自動更新。</li>
+        <li><strong>這次升級時 windows-01 會怎樣：</strong>伺服器重新啟動後會再叫它準備套件 #2；它還是 0.12.3，套用 0.12.4 時可能又在準備到一半重新啟動，但新的伺服器會在它重新報到後馬上再叫，0.12.4 的 Worker 會等上一個程序的鎖檔過期（最多約十分鐘）接手。所以升級後 15～20 分鐘內應該變成「已準備好」或顯示明確的失敗原因。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="dispatch">
+      <div class="panel-header"><h2>agent-pm 派工</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>hub：</strong>私有倉庫 <code>ali-sx-org-free/projects_site_v01</code>，讀寫一律用 <code>apm</code>（0.2.3）。項目 <code>release-0-12-4</code>（代碼倉庫本倉庫、base main、批准時不合併 PR、contributor <code>boyuanfeework</code>），PR 合併後才打開派工。</li>
+        <li><strong>任務：</strong>照 v0.12.3 的兩個任務（<a href="20261202-release-0-12-3.html#dispatch">release-0-12-3</a>），版本換成 0.12.4、上一版換成 v0.12.3、遷移仍是 0023。</li>
+        <li><strong>審批：</strong>照自動審批的決定，Claude 逐條核對後批准；確認 Release 已由流程發布才批准打標籤的任務。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="progress">
+      <div class="panel-header"><h2>進度、決定與下一步</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>已完成：</strong><code>python3 tools/release_version.py bump 0.12.4</code>，<code>check v0.12.4</code> 一致；本紀錄。</li>
+        <li><strong>決定：</strong>發 v0.12.4（使用者 20:46 在決定卡片選定，已確認）。實作選擇（Claude）：修正與版本號在同一個 PR，合併一次就能打標籤。</li>
+        <li><strong>下一個具體動作：</strong>PR #57 的 CI 通過後合併，建 agent-pm 項目並打開派工。</li>
+        <li><strong>未提交／stash／ignored 產物：</strong>無。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="validation">
+      <div class="panel-header"><h2>驗證與審閱</h2></div>
+      <div class="panel-body"><p><code>python3 tools/release_version.py check v0.12.4</code>：版本一致。修正的 CI（PR #57 head <span class="mono">125ec39</span>）：全部通過（15 個通過、5 個依層略過）。版本號的 CI：待回填。發布流程、升級正式伺服器：未執行。人工驗收：未執行。</p></div>
+    </section>
+    <section class="panel" id="receipt">
+      <div class="panel-header"><h2>接收確認</h2></div>
+      <div class="panel-body"><p>未接收。</p></div>
+    </section>
+    <section class="panel" id="log">
+      <div class="panel-header"><h2>追加紀錄</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li>2026-12-02 20:46 America/Los_Angeles（PST，UTC−08:00），使用者：在決定卡片選「CI 通過就發 v0.12.4」。</li>
+        <li>2026-12-02 22:05～22:10 America/Los_Angeles（PST，UTC−08:00），Claude：修正的 CI 已通過；bump 0.12.4，寫本紀錄，推到 PR #57。</li>
+      </ul></div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

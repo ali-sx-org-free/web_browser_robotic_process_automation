@@ -329,6 +329,18 @@ def test_waits_for_the_current_job(worker: WorkerController, harness: Harness) -
     assert wait_for(lambda: harness.restarts == ["restart"], 10)
 
 
+def test_waits_for_python_packages(worker: WorkerController, harness: Harness) -> None:
+    """在背景準備 Python 套件時不算閒置：準備到一半重新啟動，管理頁會一直顯示「準備中」。"""
+    worker.on_update_ready = harness.restart
+    worker.start()
+    harness.push("online", ONLINE)
+    harness.push("packages_preparing", {"revision": 2})
+    assert wait_for(lambda: worker.paused, 10)
+    assert not wait_for(lambda: bool(harness.restarts), 1.5)
+    harness.push("packages_failed", {"revision": 2, "error": "busy"})
+    assert wait_for(lambda: harness.restarts == ["restart"], 10)
+
+
 def test_resume_cancels_the_restart(worker: WorkerController, harness: Harness) -> None:
     worker.on_update_ready = harness.restart
     worker.start()

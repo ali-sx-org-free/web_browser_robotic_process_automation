@@ -104,6 +104,7 @@ ready="$(~/.agent-pm/bin/apm list --json | count 'j.claimable.length')"
       <div class="panel-body"><ul class="points">
         <li>2026-11-30 23:20～23:27 America/Los_Angeles（PST，UTC−08:00），Claude：解除 v0.12.2 升級任務的阻擋，回答原因並提四點改法；使用者選建議，指定由發布流程自己發布。</li>
         <li>2026-11-30 23:40 America/Los_Angeles（PST，UTC−08:00），Claude：實作與文件完成，寫本紀錄，開 PR。</li>
+        <li>2026-12-02 17:35～18:34 America/Los_Angeles（PST，UTC−08:00），v0.12.3：第一次照新流程發版。發布流程在 17:43 自己發布 Release（「發布」一步成功），worker 沒有按發布、PM 也不必請使用者發布；PM 確認 Release 已發布才批准打標籤的任務，升級任務之後才放出，沒有阻擋；worker 在任務放出後約 5～10 分鐘內領取（常駐排程在運作）。從合併版本 PR 到正式伺服器升級完成約 65 分鐘，沒有等人（<a href="20261202-release-0-12-3.html">release-0-12-3</a>）。</li>
       </ul></div>
     </section>
   </div>
