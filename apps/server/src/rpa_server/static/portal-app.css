@@ -763,3 +763,61 @@ th[aria-sort=descending] .sort-btn:after{content:"↓"}
 #toast .toast-action{border:0;background:none;color:#9fd0ff;font-weight:600;font-size:12px;padding:0 0 0 12px}
 @media(max-width:700px){.scene-search input{width:110px}.view-switch span{display:none}.scene-table .hide-narrow{display:none}.scene-table .row-name>a{white-space:normal;min-width:6em}.scene-table td,.scene-table th{padding-left:8px;padding-right:8px}}
 @media(prefers-reduced-motion:reduce){.row-toggle,.scene-grid>[data-item]{transition:none}}
+/* Python 套件（ADR 0027；2026-12-02 整理排版）：摘要一列、草稿的檢查步驟一列、差異與下載量並排、
+   面板裡的小表格加框、清單的欄寬固定（手機上左右捲動，不擠成一字一行）、錯誤訊息用等寬小字 */
+#python-packages .panel-body>h3{margin:16px 0 4px}
+#python-packages .panel-body>h3:first-child{margin-top:0}
+#python-packages .panel-body>h3+.hint{margin-top:0}
+.pkg-summary{grid-template-columns:minmax(0,1.5fr) repeat(4,minmax(0,1fr))}
+.pkg-summary dd{font-variant-numeric:tabular-nums}
+.pkg-summary>div{padding-top:10px;padding-bottom:10px}
+.pkg-note{border-top:1px solid var(--line)}
+.pkg-note .hint{margin:0}
+#python-packages .pre-line{white-space:pre-line}
+#pkg-add .kv-grid{margin:0 -12px}
+#pkg-settings .panel-body>h3{margin:4px 0 0}
+.pkg-draft{display:grid;gap:10px;border-top:1px solid var(--line)}
+.pkg-draft h3{margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pkg-draft .hint,.pkg-draft>.notice{margin:0}
+.pkg-draft-head{display:grid;gap:2px}
+.pkg-draft>.actions{padding-top:2px}
+.pkg-steps{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin:0;padding:0;list-style:none;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.pkg-steps li{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 8px;padding:8px 12px;font-size:12px;border-left:1px solid var(--line);min-width:0}
+.pkg-steps li>.badge{grid-column:2;justify-self:start}
+.pkg-steps li:first-child{border-left:0}
+.pkg-steps li.failed{background:#fff8f7}
+.pkg-steps li.skipped{color:var(--muted)}
+.pkg-step-no{display:inline-grid;place-items:center;flex:none;width:18px;height:18px;border-radius:50%;background:#eef2f7;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.pkg-step-name{min-width:0;line-height:1.5}
+.pkg-issues ul{margin:4px 0 0;padding-left:18px}
+.pkg-issues li+li{margin-top:2px}
+.pkg-issues pre.source{margin:6px 0 4px;padding:8px 10px;line-height:1.6;background:#fff}
+.pkg-compare{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 20px;align-items:start}
+.pkg-compare h3{margin:0 0 6px}
+.pkg-compare .io-list{font-size:11px}
+.pkg-boxed{border:1px solid var(--line);border-radius:6px}
+.pkg-boxed tbody tr:last-child td{border-bottom:0}
+.pkg-boxed td,.pkg-boxed th{padding-left:10px;padding-right:10px}
+#python-packages th.numeric,#python-packages td.numeric{text-align:right;font-variant-numeric:tabular-nums}
+#python-packages th.pkg-actions,#python-packages td.pkg-actions{width:1%;text-align:right;white-space:nowrap}
+.pkg-table{min-width:820px}
+.pkg-table td{vertical-align:middle}
+.pkg-table td:first-child{white-space:nowrap}
+.pkg-table td:nth-child(2),.pkg-table td:nth-child(3),.pkg-table td:nth-child(4){white-space:nowrap;width:1%;padding-right:28px}
+.pkg-table td:first-child .tag,.pkg-table td:first-child .badge{margin-left:4px;vertical-align:1px}
+.pkg-lookup input[name=q]{width:300px}
+.pkg-found{display:grid;gap:8px;margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:6px;background:#fbfcfe;font-size:12px}
+.pkg-found h3{margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+.pkg-found-lines p{margin:0;line-height:1.7}
+.pkg-found>.cell-sub{margin:4px 0 0}
+.pkg-wheels{border:1px solid var(--line);border-radius:6px;background:#fff}
+.pkg-found>.notice,.pkg-found>.actions{margin:0}
+.pkg-devices{min-width:640px}
+.pkg-devices td{vertical-align:top}
+.pkg-devices td:first-child,.pkg-devices td:nth-child(2){white-space:nowrap;width:1%;padding-right:28px}
+.pkg-devices td:first-child .tag{margin-left:4px}
+.pkg-error{margin-top:4px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+.pkg-history{min-width:640px}
+.pkg-history td:first-child,.pkg-history td:nth-child(2){white-space:nowrap}
+@media(max-width:1100px){.pkg-summary{grid-template-columns:repeat(4,minmax(0,1fr))}.pkg-summary>div:first-child{grid-column:1/-1}.pkg-compare{grid-template-columns:1fr}}
+@media(max-width:700px){.pkg-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.pkg-summary>div:first-child{grid-column:1/-1}.pkg-steps{grid-auto-flow:row;grid-auto-columns:auto}.pkg-steps li{border-left:0;border-top:1px solid var(--line);grid-template-columns:auto minmax(0,1fr) auto}.pkg-steps li>.badge{grid-column:3}.pkg-steps li:first-child{border-top:0}.pkg-lookup label{flex:1 1 100%;flex-wrap:wrap}.pkg-lookup input[name=q]{flex:1 1 200px;width:auto}.pkg-wheels{grid-template-columns:repeat(2,minmax(0,1fr))}}

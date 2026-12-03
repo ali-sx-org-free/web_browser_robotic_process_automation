@@ -5197,14 +5197,17 @@
       if (meta.license) lines.push(fill(messages.pkg_license, {license: meta.license}));
       if (meta.requires && meta.requires.length) lines.push(fill(messages.pkg_requires, {names: meta.requires.join(', ')}));
       const wheels = Object.entries(found.platforms).map(([tag, wheel]) =>
-        '<li>' + esc(tag) + '：' + (wheel ? esc(sizeText(wheel.size)) : '<span class="badge red">' + esc(messages.pkg_no_wheel) + '</span>') + '</li>').join('');
+        '<div><dt>' + esc(tag) + '</dt><dd>' + (wheel ? esc(sizeText(wheel.size)) : '<span class="badge red">' + esc(messages.pkg_no_wheel) + '</span>') + '</dd></div>').join('');
       const links = '<a class="external-link" href="https://pypi.org/project/' + path(found.name) + '/" target="_blank" rel="noopener noreferrer">PyPI</a>' +
         (meta.homepage ? ' · <a class="external-link" href="' + esc(meta.homepage) + '" target="_blank" rel="noopener noreferrer">' + esc(messages.pkg_homepage) + '</a>' : '');
       const blocked = found.blocked ? '<div class="notice warn">' + esc(messages['pkg_' + found.blocked] || found.blocked) + '</div>' : '';
       const action = found.blocked ? '' : '<div class="actions"><button class="button primary" type="button" data-action="pkg-add">' +
         esc(found.inList ? messages.pkg_edit_action : messages.pkg_add_button) + '</button></div>';
-      output.innerHTML = '<div class="notice">' + title + lines.map(line => '<p>' + esc(line) + '</p>').join('') +
-        '<p class="cell-sub">' + esc(messages.pkg_wheels) + '</p><ul>' + wheels + '</ul><p>' + links + '</p>' + blocked + action + '</div>';
+      // 查到的套件：名稱與版本、說明、每個平台的 wheel 成格排列、連結與加入（2026-12-02 整理）
+      output.innerHTML = '<div class="pkg-found">' + title + '<div class="pkg-found-lines">' +
+        lines.map(line => '<p>' + esc(line) + '</p>').join('') + '<p>' + links + '</p></div>' +
+        '<p class="cell-sub">' + esc(messages.pkg_wheels) + '</p><dl class="kv-grid pkg-wheels">' + wheels + '</dl>' +
+        blocked + action + '</div>';
       output.hidden = false;
       const add = qs('[data-action="pkg-add"]', output);
       if (add) {

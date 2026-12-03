@@ -20,7 +20,7 @@
         <dt>範圍／不包含</dt><dd>範圍：<code>rpa_runner.pyruntime</code>（<code>install_dir</code>、解壓）、<code>rpa_runner.pypackages</code>（套件環境換資料夾、清理）、測試、ADR 0027「第一期的實作」（三種語言）。不包含：運行環境說明檔的 <code>commit</code> 欄位造成的重新解壓（同一版運行環境換了建置的提交時會重新解壓；目前的版本沒有換）；發版。</dd>
         <dt>主責／審閱／接收方</dt><dd>Claude 實作；使用者審閱合併、在 Windows Worker 上驗收。</dd>
         <dt>修改檔案／整合者</dt><dd><code>packages/rpa_runner/src/rpa_runner/pyruntime.py</code>、<code>pypackages.py</code>；<code>packages/rpa_runner/tests/test_pyruntime.py</code>、<code>test_pypackages.py</code>；<code>docs/adr/0027-python-packages.html</code>（英文、簡中）；本紀錄與任務索引。Claude 整合。</dd>
-        <dt>狀態</dt><dd>待審閱：和 <a href="20261201-python-packages-speed.html">python-packages-speed</a> 同一個 PR <a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/53">#53</a>（雲端 session 只能推這個分支）。</dd>
+        <dt>狀態</dt><dd>已合併：PR <a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/53">#53</a> 在 2026-12-02 10:36 America/Los_Angeles（PST，UTC−08:00）合併（main <span class="mono">b60be04</span>）；等下一個版本發布。</dd>
         <dt>分支／PR／base SHA</dt><dd><code>claude/project-thread-70yx5u</code>（從 origin/main@<span class="mono">a4715ff</span>）；PR <a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/53">#53</a>。</dd>
         <dt>交接版本／同步狀態</dt><dd>以分支最新 head 為準。</dd>
         <dt>工作區／環境</dt><dd>Linux 雲端容器，Python 3.13、uv 0.11.32；Windows 的行為以測試模擬（改名時拋出 PermissionError），沒有在 Windows 上重現。</dd>
@@ -52,7 +52,7 @@
           <tr><td>本分支；Linux 雲端</td><td><code>uv run ruff check .</code>、<code>ruff format --check .</code>、<code>pyright</code>、<code>uv run pytest -m "not browser" -n 8</code>、<code>tests/docs tests/i18n</code></td><td>2680 passed、7 skipped；432 passed；ruff、pyright 0 錯誤</td><td>瀏覽器測試沒跑</td></tr>
         </tbody>
       </table></div>
-      <div class="panel-body"><p>CI：待推送；人工驗收：未執行；審閱：未審閱。</p></div>
+      <div class="panel-body"><p>CI（PR #53，head <span class="mono">d60e02f</span>）：靜態檢查、測試（Python 3.12、3.13）、運行環境三個平台、分發包、RPA Worker（Windows）通過；Worker 測試（Windows）只有原本就不穩定的錄影、登入瀏覽器測試失敗（PR 留言說明）。人工驗收：未執行；審閱：使用者合併。</p></div>
     </section>
     <section class="panel" id="receipt">
       <div class="panel-header"><h2>接收確認</h2></div>
@@ -60,7 +60,7 @@
     </section>
     <section class="panel" id="log">
       <div class="panel-header"><h2>追加紀錄</h2></div>
-      <div class="panel-body"><ul class="points"><li>2026-12-02 06:15～06:30 America/Los_Angeles（PST，UTC−08:00），Claude：依截圖找到失敗的是運行環境解壓後的改名，修正、補測試、寫 ADR 0027 與本紀錄，推到 PR #53。</li></ul></div>
+      <div class="panel-body"><ul class="points"><li>2026-12-02 06:15～06:30 America/Los_Angeles（PST，UTC−08:00），Claude：依截圖找到失敗的是運行環境解壓後的改名，修正、補測試、寫 ADR 0027 與本紀錄，推到 PR #53。</li><li>2026-12-02 10:46 America/Los_Angeles（PST，UTC−08:00），Claude（Python 套件頁排版的任務）：PR #53 已合併（main b60be04），狀態改成已合併。</li></ul></div>
     </section>
   </div>
 </main>
