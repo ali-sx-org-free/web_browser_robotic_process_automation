@@ -15,12 +15,12 @@
     <section class="panel" id="identity">
       <div class="panel-header"><h2>任務與責任</h2></div>
       <div class="panel-body"><dl class="spec-list">
-        <dt>任務 ID／更新時間</dt><dd>20261202-packages-preparing-stuck；2026-12-02 20:35 America/Los_Angeles（PST，UTC−08:00）</dd>
+        <dt>任務 ID／更新時間</dt><dd>20261202-packages-preparing-stuck；2026-12-02 23:40 America/Los_Angeles（PST，UTC−08:00）</dd>
         <dt>需求來源／驗收條件</dt><dd>使用者 2026-12-02 20:21 America/Los_Angeles（PST，UTC−08:00）在 Claude 專案對話（正式伺服器 v0.12.3，原文）：「爲啥這版一直處於准備中。」附 Python 套件頁「設備的準備狀態（包 #2）」截圖：windows-01（windows-x86_64）準備中，mac-worker 離線。20:26（原文）：「這次改動是不是你沒做測試和回歸啊，怎麽這麽多問題。」驗收：Worker 準備到一半重新啟動或回報沒送到時，不會一直停在「準備中」；準備失敗會自己再試；有重現這個情況的回歸測試。</dd>
         <dt>範圍／不包含</dt><dd>範圍：<code>rpa_server.dispatch</code>（叫 Worker 準備套件的條件）、<code>pypackages.service</code>（回報時間）、<code>rpa_worker.remote</code>（事件、等鎖檔）、<code>rpa_desktop.controller</code>（準備時不重新啟動）、<code>pyruntime</code>（匯出 <code>LOCK_SECONDS</code>）、測試、ADR 0027（三種語言）。不包含：發版（使用者決定）；在真的 Windows 上重現。</dd>
         <dt>主責／審閱／接收方</dt><dd>Claude 實作、開 PR；使用者審閱合併、決定是否發 v0.12.4。</dd>
         <dt>修改檔案／整合者</dt><dd>上述檔案；<code>apps/server/tests/test_python_packages_dispatch.py</code>、<code>apps/worker/tests/test_remote_packages.py</code>、<code>apps/desktop/tests/test_updates.py</code>；本紀錄與任務索引。Claude 整合。</dd>
-        <dt>狀態</dt><dd>收入 v0.12.4（<a href="20261202-release-0-12-4.html">release-0-12-4</a>，使用者 20:46 在決定卡片選發布）；和 v0.12.3 的紀錄回填、版本號在同一個 PR（<a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/57">#57</a>）。</dd>
+        <dt>狀態</dt><dd>已合併並收入 v0.12.4：PR #57 在 2026-12-02 22:17 America/Los_Angeles 合併（main <span class="mono">f28c91c</span>），23:26 正式伺服器已用更新檔升到 0.12.4（<a href="20261202-release-0-12-4.html">release-0-12-4</a>）。windows-01 待使用者確認。和 v0.12.3 的紀錄回填、版本號在同一個 PR（<a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/57">#57</a>）。</dd>
         <dt>分支／PR／base SHA</dt><dd><code>claude/project-thread-70yx5u</code>（從 origin/main <span class="mono">4a68210</span>，v0.12.3）；PR #57。</dd>
         <dt>交接版本／同步狀態</dt><dd>以分支最新 head 為準。</dd>
         <dt>工作區／環境</dt><dd>Linux 雲端容器，Python 3.13、uv 0.11；讀程式碼推得，沒有正式環境的日誌。</dd>
@@ -55,7 +55,7 @@
           <tr><td>同上</td><td><code>ruff check</code>、<code>ruff format --check</code>、<code>pyright</code>、<code>tests/docs</code>、<code>tests/i18n</code></td><td>通過；pyright 0 errors、11 warnings（和 main 相同）</td><td>無</td></tr>
         </tbody>
       </table></div>
-      <div class="panel-body"><p>CI：待 PR 的最新 head。人工驗收：未執行。審閱：未審閱。</p></div>
+      <div class="panel-body"><p>CI：PR #57 head <span class="mono">125ec39</span>（修正）全部通過（15 個通過、5 個依層略過），<span class="mono">b604e5f</span>（加上版本號）全部通過。審閱：使用者在決定卡片選發布，Claude 在 CI 通過後合併。人工驗收：未執行。</p></div>
     </section>
     <section class="panel" id="receipt">
       <div class="panel-header"><h2>接收確認</h2></div>
@@ -65,6 +65,7 @@
       <div class="panel-header"><h2>追加紀錄</h2></div>
       <div class="panel-body"><ul class="points">
         <li>2026-12-02 20:21～20:35 America/Los_Angeles（PST，UTC−08:00），Claude：從截圖與程式碼找到原因，修正並補回歸測試（先確認在沒改的程式上失敗），寫 ADR 0027 與本紀錄，推到 PR #57。</li>
+        <li>2026-12-02 20:46 America/Los_Angeles（PST，UTC−08:00），使用者：在決定卡片選「CI 通過就發 v0.12.4」。22:17 Claude 合併 PR #57；23:26 正式伺服器升到 0.12.4（release-0-12-4）。</li>
       </ul></div>
     </section>
   </div>

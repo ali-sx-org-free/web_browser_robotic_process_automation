@@ -15,13 +15,13 @@
     <section class="panel" id="identity">
       <div class="panel-header"><h2>任務與責任</h2></div>
       <div class="panel-body"><dl class="spec-list">
-        <dt>任務 ID／更新時間</dt><dd>20261202-release-0-12-4；2026-12-02 22:10 America/Los_Angeles（PST，UTC−08:00）</dd>
+        <dt>任務 ID／更新時間</dt><dd>20261202-release-0-12-4；2026-12-02 23:40 America/Los_Angeles（PST，UTC−08:00）</dd>
         <dt>需求來源／驗收條件</dt><dd>使用者 2026-12-02 20:46 America/Los_Angeles（PST，UTC−08:00） 在 Claude 專案討論串的決定卡片「要把這個修正發成 v0.12.4 部署到正式環境嗎？」選「CI 通過就發 v0.12.4」（Claude 建議）。驗收：版本一致、PR #57 的 CI 通過並合併；標籤 v0.12.4 位於 main、發布流程通過並自己發布 Release、「從 v0.12.3 升級」只要更新檔；正式伺服器用更新檔升到 0.12.4，遷移維持 0023，資料保留；windows-01 的套件 #2 不再停在「準備中」。</dd>
         <dt>範圍／不包含</dt><dd>範圍：版本號（<code>tools/release_version.py bump 0.12.4</code>）、本紀錄、任務索引；agent-pm 的派工與 review。修正本身見 <a href="20261202-packages-preparing-stuck.html">packages-preparing-stuck</a>，和版本號在同一個 PR。不包含：文檔站對齊。</dd>
         <dt>主責／審閱／接收方</dt><dd>Claude（agent-pm 的 PM 身分 <code>rpa_new_pm</code>）準備版本與本紀錄，CI 通過後合併 PR #57（使用者在決定卡片選了發布），派工、review 並照自動審批的決定批准。worker <code>devpos-chatgpt-rpa--worker</code> 推標籤、更新正式伺服器。使用者在 Python 套件頁確認 windows-01。</dd>
         <dt>修改檔案／整合者</dt><dd>九個套件的 <code>pyproject.toml</code>、<code>uv.lock</code>（只有工作區套件的版本）；本紀錄、任務索引、packages-preparing-stuck。Claude 整合。</dd>
-        <dt>狀態</dt><dd>進行中：PR <a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/57">#57</a> 等 CI。</dd>
-        <dt>分支／PR／base SHA</dt><dd><code>claude/project-thread-70yx5u</code>（從 origin/main <span class="mono">4a68210</span>，v0.12.3）；PR #57。</dd>
+        <dt>狀態</dt><dd>PR <a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/57">#57</a> 已合併（main <span class="mono">f28c91c</span>）；v0.12.4 已由發布流程發布；正式伺服器已用更新檔升到 0.12.4（<a href="https://github.com/ali-sx-org-free/projects_site_v01/issues/22">#22</a>，PM 已批准；hub 項目 <a href="https://github.com/ali-sx-org-free/projects_site_v01/issues/20">#20</a> 已結束）。windows-01 的套件 #2 待使用者在 Python 套件頁確認。</dd>
+        <dt>分支／PR／base SHA</dt><dd><code>claude/project-thread-70yx5u</code>（從 origin/main <span class="mono">4a68210</span>，v0.12.3）；PR #57。本紀錄的回填在之後從 main <span class="mono">f28c91c</span> 重開的同名分支。</dd>
         <dt>交接版本／同步狀態</dt><dd>以分支最新 head 為準。</dd>
         <dt>工作區／環境</dt><dd>Linux 雲端容器，Python 3.13、uv 0.11；GitHub 只能用 REST（<code>gh api</code>）。</dd>
       </dl></div>
@@ -37,23 +37,23 @@
     <section class="panel" id="dispatch">
       <div class="panel-header"><h2>agent-pm 派工</h2></div>
       <div class="panel-body"><ul class="points">
-        <li><strong>hub：</strong>私有倉庫 <code>ali-sx-org-free/projects_site_v01</code>，讀寫一律用 <code>apm</code>（0.2.3）。項目 <code>release-0-12-4</code>（代碼倉庫本倉庫、base main、批准時不合併 PR、contributor <code>boyuanfeework</code>），PR 合併後才打開派工。</li>
-        <li><strong>任務：</strong>照 v0.12.3 的兩個任務（<a href="20261202-release-0-12-3.html#dispatch">release-0-12-3</a>），版本換成 0.12.4、上一版換成 v0.12.3、遷移仍是 0023。</li>
+        <li><strong>hub：</strong>私有倉庫 <code>ali-sx-org-free/projects_site_v01</code>，讀寫一律用 <code>apm</code>（0.2.3）。項目 <a href="https://github.com/ali-sx-org-free/projects_site_v01/issues/20">release-0-12-4 #20</a>（代碼倉庫本倉庫、base main、批准時不合併 PR、contributor <code>boyuanfeework</code>），PR 合併後才打開派工。</li>
+        <li><strong>任務：</strong><a href="https://github.com/ali-sx-org-free/projects_site_v01/issues/21">#21</a> 打標籤 → <a href="https://github.com/ali-sx-org-free/projects_site_v01/issues/22">#22</a> 升級正式伺服器，照 v0.12.3 的兩個任務（<a href="20261202-release-0-12-3.html#dispatch">release-0-12-3</a>），版本換成 0.12.4、上一版換成 v0.12.3、遷移仍是 0023。</li>
         <li><strong>審批：</strong>照自動審批的決定，Claude 逐條核對後批准；確認 Release 已由流程發布才批准打標籤的任務。</li>
       </ul></div>
     </section>
     <section class="panel" id="progress">
       <div class="panel-header"><h2>進度、決定與下一步</h2></div>
       <div class="panel-body"><ul class="points">
-        <li><strong>已完成：</strong><code>python3 tools/release_version.py bump 0.12.4</code>，<code>check v0.12.4</code> 一致；本紀錄。</li>
+        <li><strong>已完成：</strong><code>python3 tools/release_version.py bump 0.12.4</code>，<code>check v0.12.4</code> 一致；本紀錄；PR #57 合併；標籤 v0.12.4 與 Release（流程自己發布）；正式伺服器用更新檔升到 0.12.4。</li>
         <li><strong>決定：</strong>發 v0.12.4（使用者 20:46 在決定卡片選定，已確認）。實作選擇（Claude）：修正與版本號在同一個 PR，合併一次就能打標籤。</li>
-        <li><strong>下一個具體動作：</strong>PR #57 的 CI 通過後合併，建 agent-pm 項目並打開派工。</li>
+        <li><strong>下一個具體動作：</strong>使用者在 Python 套件頁確認 windows-01 的套件 #2 變成已準備好（升級後 15～20 分鐘內；Worker 要先自動更新到 0.12.4），再照 v0.12.3 的驗收文檔驗收。結果回填本紀錄與 packages-preparing-stuck、windows-runtime-rename。</li>
         <li><strong>未提交／stash／ignored 產物：</strong>無。</li>
       </ul></div>
     </section>
     <section class="panel" id="validation">
       <div class="panel-header"><h2>驗證與審閱</h2></div>
-      <div class="panel-body"><p><code>python3 tools/release_version.py check v0.12.4</code>：版本一致。修正的 CI（PR #57 head <span class="mono">125ec39</span>）：全部通過（15 個通過、5 個依層略過）。版本號的 CI：待回填。發布流程、升級正式伺服器：未執行。人工驗收：未執行。</p></div>
+      <div class="panel-body"><p><code>python3 tools/release_version.py check v0.12.4</code>：版本一致。修正的 CI（PR #57 head <span class="mono">125ec39</span>）：全部通過（15 個通過、5 個依層略過）。版本號的 CI（head <span class="mono">b604e5f</span>）：全部通過（8 個通過、9 個依層略過）。發布流程：<a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/47051569197">47051569197</a> 由標籤 v0.12.4（指向 <span class="mono">f28c91c</span>）觸發，九個工作全部成功，含「發布」一步；Release 2026-12-02 22:47 America/Los_Angeles（PST，UTC−08:00） 由流程發布，8 個附件；「從 v0.12.3 升級」五個目標都只要更新檔。升級正式伺服器：worker 23:26 交付，升級前完整備份並驗證，更新檔的 SHA-256 和 SHA256SUMS.txt 一致、簽章通過，<code>bin/rpa update</code> 從 0.12.3 換到 0.12.4、沒有退回，遷移仍是 0023，integrity_check 通過，場景與運行紀錄數不變，設定保留，供裝置下載的更新包已就位；PM 逐條核對後批准。人工驗收：未執行。</p></div>
     </section>
     <section class="panel" id="receipt">
       <div class="panel-header"><h2>接收確認</h2></div>
@@ -63,7 +63,12 @@
       <div class="panel-header"><h2>追加紀錄</h2></div>
       <div class="panel-body"><ul class="points">
         <li>2026-12-02 20:46 America/Los_Angeles（PST，UTC−08:00），使用者：在決定卡片選「CI 通過就發 v0.12.4」。</li>
-        <li>2026-12-02 22:05～22:10 America/Los_Angeles（PST，UTC−08:00），Claude：修正的 CI 已通過；bump 0.12.4，寫本紀錄，推到 PR #57。</li>
+        <li>2026-12-02 22:05～22:10 America/Los_Angeles（PST，UTC−08:00），Claude：修正的 CI 已通過；bump 0.12.4，寫本紀錄，推到 PR #57；用 <code>apm project create</code> 建項目 #20 與任務 #21、#22，並行數 0。</li>
+        <li>2026-12-02 22:17 America/Los_Angeles（PST，UTC−08:00），Claude：PR #57 的 CI 全部通過後合併（merge commit <span class="mono">f28c91c</span>）；<code>apm project set release-0-12-4 --max-parallel 1</code> 打開派工。</li>
+        <li>2026-12-02 22:37～22:50 America/Los_Angeles（PST，UTC−08:00），worker：推 v0.12.4 標籤，發布流程 47051569197 九個工作全部成功，22:47 流程自己發布 Release；交付 #21。</li>
+        <li>2026-12-02 23:07 America/Los_Angeles（PST，UTC−08:00），Claude：核對 #21 都通過後批准，升級任務 #22 解鎖。</li>
+        <li>2026-12-02 23:1x～23:26 America/Los_Angeles（PST，UTC−08:00），worker：領 #22，校驗更新檔，完整備份並驗證後 <code>bin/rpa update</code>；實際版本 0.12.4、遷移 0023、資料與設定保留，交付。</li>
+        <li>2026-12-02 23:34 America/Los_Angeles（PST，UTC−08:00），Claude：逐條核對 #22（更新檔的 SHA-256 另外和 Release 的 SHA256SUMS.txt 對過）後批准；hub 項目 #20 隨之結束。</li>
       </ul></div>
     </section>
   </div>
