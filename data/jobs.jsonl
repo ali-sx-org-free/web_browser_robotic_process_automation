@@ -4420,3 +4420,35 @@
 {"attempt": 1, "conclusion": "failure", "duration_s": 791.0, "job": "測試（Python 3.12）", "os": "linux", "queue_s": 2.0, "run_id": 47009227652, "sku": "linux", "workflow": "CI"}
 {"attempt": 1, "conclusion": "success", "duration_s": 568.0, "job": "測試（Python 3.13）", "os": "linux", "queue_s": 2.0, "run_id": 47009227652, "sku": "linux", "workflow": "CI"}
 {"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "Worker 測試（Windows）", "os": "windows", "queue_s": 0.0, "run_id": 47009227652, "sku": "windows", "workflow": "CI"}
+{"attempt": 1, "conclusion": "success", "duration_s": 44.0, "job": "靜態檢查", "os": "linux", "queue_s": 3.0, "run_id": 46834712349, "sku": "linux", "workflow": "CI"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 46834712349, "sku": "linux", "workflow": "CI"}
+{"attempt": 1, "conclusion": "success", "duration_s": 235.0, "job": "測試（Python 3.12）", "os": "linux", "queue_s": 3.0, "run_id": 46834712349, "sku": "linux", "workflow": "CI"}
+{"attempt": 1, "conclusion": "failure", "duration_s": 615.0, "job": "Worker 測試（Windows）", "os": "windows", "queue_s": 2.0, "run_id": 46834712349, "sku": "windows", "workflow": "CI"}
+{"attempt": 1, "conclusion": "success", "duration_s": 714.0, "job": "測試（Python 3.13）", "os": "linux", "queue_s": 3.0, "run_id": 46834712349, "sku": "linux", "workflow": "CI"}
+{"attempt": 2, "conclusion": "failure", "duration_s": 654.0, "job": "Worker 測試（Windows）", "os": "windows", "queue_s": 3.0, "run_id": 46834712349, "sku": "windows", "workflow": "CI"}
+{"attempt": 2, "conclusion": "success", "duration_s": 8.0, "job": "執行範圍", "os": "linux", "queue_s": 0.0, "run_id": 46834712349, "sku": "linux", "workflow": "CI"}
+{"attempt": 2, "conclusion": "success", "duration_s": 235.0, "job": "測試（Python 3.12）", "os": "linux", "queue_s": 0.0, "run_id": 46834712349, "sku": "linux", "workflow": "CI"}
+{"attempt": 2, "conclusion": "success", "duration_s": 714.0, "job": "測試（Python 3.13）", "os": "linux", "queue_s": 0.0, "run_id": 46834712349, "sku": "linux", "workflow": "CI"}
+{"attempt": 2, "conclusion": "success", "duration_s": 44.0, "job": "靜態檢查", "os": "linux", "queue_s": 0.0, "run_id": 46834712349, "sku": "linux", "workflow": "CI"}
+{"attempt": 1, "conclusion": "success", "duration_s": 10.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 47358948166, "sku": "linux", "workflow": "CI"}
+{"attempt": 1, "conclusion": "success", "duration_s": 48.0, "job": "靜態檢查", "os": "linux", "queue_s": 2.0, "run_id": 47358948166, "sku": "linux", "workflow": "CI"}
+{"attempt": 1, "conclusion": "success", "duration_s": 574.0, "job": "測試（Python 3.13）", "os": "linux", "queue_s": 2.0, "run_id": 47358948166, "sku": "linux", "workflow": "CI"}
+{"attempt": 1, "conclusion": "failure", "duration_s": 1296.0, "job": "測試（Python 3.12）", "os": "linux", "queue_s": 2.0, "run_id": 47358948166, "sku": "linux", "workflow": "CI"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "Worker 測試（Windows）", "os": "windows", "queue_s": 0.0, "run_id": 47358948166, "sku": "windows", "workflow": "CI"}
+{"attempt": 1, "conclusion": "success", "duration_s": 15.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 47358948077, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "運行環境（${{ matrix.platform }}）", "os": "linux", "queue_s": 0.0, "run_id": 47358948077, "sku": "linux", "workflow": "RPA Python 運行環境"}
+{"attempt": 1, "conclusion": "success", "duration_s": 16.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 47358948065, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "專案內執行（${{ matrix.os }}）", "os": "linux", "queue_s": 0.0, "run_id": 47358948065, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "從零開始（${{ matrix.os }}）", "os": "linux", "queue_s": 0.0, "run_id": 47358948065, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "Linux 伺服器（Rocky 8，${{ matrix.mode }}）", "os": "linux", "queue_s": 0.0, "run_id": 47358948065, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "失敗時開 issue", "os": "linux", "queue_s": 0.0, "run_id": 47358948065, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 47358948071, "sku": "linux", "workflow": "桌面端建置"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "matrix.name", "os": "linux", "queue_s": 0.0, "run_id": 47358948071, "sku": "linux", "workflow": "桌面端建置"}
+{"attempt": 1, "conclusion": "success", "duration_s": 10.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 47358948110, "sku": "linux", "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "分發包（${{ matrix.label }}）", "os": "linux", "queue_s": 0.0, "run_id": 47358948110, "sku": "linux", "workflow": "伺服器分發包"}
+{"attempt": 1, "conclusion": "success", "duration_s": 99.0, "job": "記錄", "os": "linux", "queue_s": 3.0, "run_id": 47243607388, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "桌面 App 每週完整建置", "os": "linux", "queue_s": 0.0, "run_id": 47467423032, "sku": "linux", "workflow": "每晚完整測試"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "執行範圍", "os": "linux", "queue_s": 0.0, "run_id": 47467423032, "sku": "linux", "workflow": "每晚完整測試"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "失敗時開 issue", "os": "linux", "queue_s": 0.0, "run_id": 47467423032, "sku": "linux", "workflow": "每晚完整測試"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "完整測試（${{ matrix.os }}，Python ${{ matrix.python }}）", "os": "linux", "queue_s": 0.0, "run_id": 47467423032, "sku": "linux", "workflow": "每晚完整測試"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "macOS 桌面 App（程式碼層）", "os": "linux", "queue_s": 0.0, "run_id": 47467423032, "sku": "linux", "workflow": "每晚完整測試"}
