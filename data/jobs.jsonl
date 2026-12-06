@@ -4452,3 +4452,25 @@
 {"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "失敗時開 issue", "os": "linux", "queue_s": 0.0, "run_id": 47467423032, "sku": "linux", "workflow": "每晚完整測試"}
 {"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "完整測試（${{ matrix.os }}，Python ${{ matrix.python }}）", "os": "linux", "queue_s": 0.0, "run_id": 47467423032, "sku": "linux", "workflow": "每晚完整測試"}
 {"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "macOS 桌面 App（程式碼層）", "os": "linux", "queue_s": 0.0, "run_id": 47467423032, "sku": "linux", "workflow": "每晚完整測試"}
+{"attempt": 1, "conclusion": "success", "duration_s": 28.0, "job": "記錄", "os": "linux", "queue_s": 2.0, "run_id": 47498940852, "sku": "linux", "workflow": "運行耗時紀錄"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 47603745454, "sku": "linux", "workflow": "每晚完整測試"}
+{"attempt": 1, "conclusion": "success", "duration_s": 10.0, "job": "桌面 App 每週完整建置 / 執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 47603745454, "sku": "linux", "workflow": "每晚完整測試"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "完整測試（${{ matrix.os }}，Python ${{ matrix.python }}）", "os": "linux", "queue_s": 0.0, "run_id": 47603745454, "sku": "linux", "workflow": "每晚完整測試"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "macOS 桌面 App（程式碼層）", "os": "linux", "queue_s": 0.0, "run_id": 47603745454, "sku": "linux", "workflow": "每晚完整測試"}
+{"attempt": 1, "conclusion": "success", "duration_s": 418.0, "job": "桌面 App 每週完整建置 / RPA Worker（Windows）", "os": "windows", "queue_s": 2.0, "run_id": 47603745454, "sku": "windows", "workflow": "每晚完整測試"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "失敗時開 issue", "os": "linux", "queue_s": 0.0, "run_id": 47603745454, "sku": "linux", "workflow": "每晚完整測試"}
+{"attempt": 1, "conclusion": "success", "duration_s": 8.0, "job": "執行範圍", "os": "linux", "queue_s": 2.0, "run_id": 47595516640, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "success", "duration_s": 2042.0, "job": "專案內執行（windows-latest）", "os": "windows", "queue_s": 3.0, "run_id": 47595516640, "sku": "windows", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "success", "duration_s": 83.0, "job": "Linux 伺服器（Rocky 8，from-scratch）", "os": "linux", "queue_s": 2.0, "run_id": 47595516640, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "success", "duration_s": 1724.0, "job": "專案內執行（ubuntu-latest）", "os": "linux", "queue_s": 2.0, "run_id": 47595516640, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "success", "duration_s": 605.0, "job": "從零開始（windows-latest）", "os": "windows", "queue_s": 2.0, "run_id": 47595516640, "sku": "windows", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "success", "duration_s": 535.0, "job": "從零開始（ubuntu-latest）", "os": "linux", "queue_s": 2.0, "run_id": 47595516640, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "success", "duration_s": 65.0, "job": "Linux 伺服器（Rocky 8，in-repo）", "os": "linux", "queue_s": 2.0, "run_id": 47595516640, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "失敗時開 issue", "os": "linux", "queue_s": 0.0, "run_id": 47595516640, "sku": "linux", "workflow": "一鍵安裝腳本"}
+{"attempt": 1, "conclusion": "success", "duration_s": 9.0, "job": "執行範圍", "os": "linux", "queue_s": 3.0, "run_id": 47594384224, "sku": "linux", "workflow": "每晚完整測試"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "桌面 App 每週完整建置", "os": "linux", "queue_s": 0.0, "run_id": 47594384224, "sku": "linux", "workflow": "每晚完整測試"}
+{"attempt": 1, "conclusion": "success", "duration_s": 3234.0, "job": "完整測試（ubuntu-latest，Python 3.13）", "os": "linux", "queue_s": 2.0, "run_id": 47594384224, "sku": "linux", "workflow": "每晚完整測試"}
+{"attempt": 1, "conclusion": "failure", "duration_s": 1411.0, "job": "完整測試（ubuntu-latest，Python 3.12）", "os": "linux", "queue_s": 2.0, "run_id": 47594384224, "sku": "linux", "workflow": "每晚完整測試"}
+{"attempt": 1, "conclusion": "success", "duration_s": 5375.0, "job": "完整測試（windows-latest，Python 3.13）", "os": "windows", "queue_s": 2.0, "run_id": 47594384224, "sku": "windows", "workflow": "每晚完整測試"}
+{"attempt": 1, "conclusion": "skipped", "duration_s": 0, "job": "macOS 桌面 App（程式碼層）", "os": "linux", "queue_s": 0.0, "run_id": 47594384224, "sku": "linux", "workflow": "每晚完整測試"}
+{"attempt": 1, "conclusion": "success", "duration_s": 6.0, "job": "失敗時開 issue", "os": "linux", "queue_s": 3.0, "run_id": 47594384224, "sku": "linux", "workflow": "每晚完整測試"}
