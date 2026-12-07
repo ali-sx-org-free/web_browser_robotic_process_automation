@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>20261206-agent-api-folders · 瀏覽器 RPA</title>
+<link rel="stylesheet" href="../../docs/design-system/assets/portal.css">
+<link rel="stylesheet" href="../handoff.css">
+</head>
+<body>
+<main id="main">
+  <nav class="handoff-nav" aria-label="任務紀錄"><a href="../index.html">交接總入口</a><a href="../collaboration.html">共用協作流程</a><a href="index.html">任務索引</a></nav>
+  <div class="heading"><div><h1>20261206-agent-api-folders：Agent API 建立場景時的文件夾歸屬</h1><p>Agent API 的 <code>POST /scenes</code> 帶 <code>folderId</code> 時，建立回應與 <code>GET /scenes/{id}</code> 都是 <code>folderId: null</code>，也沒有公開的接口調整已有場景的文件夾。根因是 Agent 的路由沒有把 <code>folderId</code> 傳給服務層（沒有保存，不是保存了沒有返回）。修好保存與校驗，補上列出文件夾與調整歸屬的接口。</p></div></div>
+  <div class="stack">
+    <section class="panel" id="identity">
+      <div class="panel-header"><h2>任務與責任</h2></div>
+      <div class="panel-body"><dl class="spec-list">
+        <dt>任務 ID／更新時間</dt><dd>20261206-agent-api-folders；2026-12-06 23:40 America/Los_Angeles（PST，UTC−08:00）</dd>
+        <dt>需求來源／驗收條件</dt><dd>使用者 2026-12-06 23:12 America/Los_Angeles（PST，UTC−08:00）在 Claude 專案討論串回報「使用api不能正確操作文件夾」，附脫敏的問題說明（不放進倉庫：只有接口結構與現象，示例標識都是虛構的）。驗收照說明的六點：① 合法的領域與文件夾建立後，存儲、建立回應、詳情、列表與 Portal 一致；② 沒傳 <code>folderId</code> 時行為不變；③ 文件夾不存在、不屬於指定領域或調用方無權使用時回明確的錯誤，不能靜默退回根目錄；④ 同一冪等請求重送不重複建立且回傳正確歸屬，新建用新的冪等鍵；⑤ 回歸測試；⑥ 補歸屬調整能力時驗證權限與領域，保留場景 ID、版本、驗證紀錄與發布狀態。對已有資產不刪除重建、不自動發布、不改場景內容。</dd>
+        <dt>範圍／不包含</dt><dd>範圍：Agent API 建立場景的 <code>folderId</code>（保存、校驗、回傳）；建立與放進文件夾改成同一把鎖裡完成（Portal 的建立也一起用）；搬移時索引與 <code>folders.yaml</code> 不一致不再默默放在根目錄；建立場景的冪等鍵比對請求內容；新接口 <code>GET /domains/{id}/folders</code>、<code>PUT /scenes/{id}/folder</code>；三語訊息與文件。不包含：Agent API 新增、改名、刪除文件夾；Agent API 換場景的領域；補正正式環境已建立在根目錄的場景（由環境所有者在授權環境用新接口逐一調整，不刪除重建）；發布新版本。</dd>
+        <dt>主責／審閱／接收方</dt><dd>Claude（雲端 session）實作、測試與文件；使用者審閱並合併 PR；部署未指定。</dd>
+        <dt>修改檔案／整合者</dt><dd>apps/server/src/rpa_server/ 的 agent_api.py、agents.py、api.py、folders.py、services.py、locales（三語）；測試 apps/server/tests/test_agent_api.py、test_folders.py；文件 docs/design/agent-api.html、docs/develop/agent-api-guide.html、docs/design/portal.html#folders（三語）。Claude 整合。</dd>
+        <dt>狀態</dt><dd>待審閱：PR #60 已建立（2026-12-06 23:45 America/Los_Angeles，PST，UTC−08:00），等 CI 與使用者審閱、合併。</dd>
+        <dt>分支／PR／base SHA</dt><dd>claude/project-thread-h0lsgn（雲端 session 指定的分支名稱），從 origin/main d391372（#58，v0.12.4）開；<a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/60">PR #60</a>。</dd>
+        <dt>交接版本／同步狀態</dt><dd>以分支最新 head 為準。</dd>
+        <dt>工作區／環境</dt><dd>Linux 雲端容器，Python 3.13、uv 0.11。</dd>
+      </dl></div>
+    </section>
+    <section class="panel" id="cause">
+      <div class="panel-header"><h2>根因</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>沒有保存。</strong>場景文件夾（<a href="20261130-scene-folders.html">20261130-scene-folders</a>）把 <code>folderId</code> 加到 Portal 的 <code>SceneCreate</code>；Agent 的 <code>AgentSceneCreate</code> 繼承它，所以 OpenAPI 出現了 <code>folderId</code>，但 Agent 的路由呼叫 <code>services.create_scene</code> 時沒有傳。當時的設計把「Agent API 依文件夾分組」列為不包含，欄位卻跟著繼承公開了。</li>
+        <li><strong>證據。</strong>修改前在測試伺服器用 Agent API 建立帶 <code>folderId</code> 的場景：資料庫 <code>scenes.folder_id</code> 是 NULL，<code>folders.yaml</code> 裡那個文件夾的 <code>scenes</code> 是空的，建立回應與 <code>GET /scenes/{id}</code> 的 <code>folderId</code> 都是 null。回應的對映本來就正確（<code>SceneRecord.to_json</code> 有 <code>folderId</code>），問題只在路由。</li>
+        <li><strong>順帶發現的兩個風險。</strong>Portal 的建立是「先查文件夾、建立場景、再搬進去」三步，搬的那步失敗時場景已經在根目錄；搬移時如果索引裡有、<code>folders.yaml</code> 裡卻沒有那個文件夾，場景會默默留在根目錄而回成功。兩個都一起修了。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="progress">
+      <div class="panel-header"><h2>進度、決定與下一步</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>已完成：</strong><code>Services.create_scene</code>／<code>add_scene</code> 收 <code>folder_id</code>：在 <code>packs.lock</code> 裡先確認文件夾在這個領域、<code>folders.yaml</code> 讀得到，寫進文件夾，再建立場景；建立失敗時寫回原本的 <code>folders.yaml</code>，成功後重建索引（<code>FolderService.reserve_new_scene</code>、<code>restore</code>、<code>reindex</code>）。Agent 與 Portal 的建立都走這條。文件夾不在這個領域（不存在或在別的領域）一律 404 <code>folder_not_found</code>，訊息與細節帶領域與文件夾代號，不透露別的領域有什麼。Agent 建立場景的冪等鍵：重送回傳場景目前的狀態；同一個鍵換了內容 409 <code>idempotency_key_reused</code>。新接口：<code>GET /domains/{id}/folders</code>（scenes:read）、<code>PUT /scenes/{id}/folder</code>（scenes:write；<code>folderId</code> 必填，null 是根目錄；只能在場景所在的領域；只改 <code>folders.yaml</code>，回應多 <code>previousFolderId</code>）。OpenAPI 由 FastAPI 依路由產生，兩個欄位加了說明。</li>
+        <li><strong>決定（實作選擇，Claude）：</strong>不另開「不屬於指定領域」的錯誤代碼，和不存在同樣回 404 <code>folder_not_found</code>（限定領域的金鑰不該能試出別的領域的文件夾）。調整歸屬用 <code>PUT /scenes/{id}/folder</code> 而不是開放整個 <code>PATCH /scenes/{id}</code>：Agent 只能動文件夾，換領域、封存與網址仍由人在 Portal 做。<code>folderId</code> 是空字串時當成文件夾代號（404），不當成根目錄；只有不寫或 null 是根目錄。冪等的記憶仍在記憶體（24 小時，重新啟動清空），沒有改成存資料庫。</li>
+        <li><strong>未完成／阻礙：</strong>無。正式環境裡在修好之前用 Agent API 建立、本來要放進文件夾的場景都在根目錄，合併並部署後由環境所有者用 <code>PUT /scenes/{id}/folder</code> 或 Portal 調整。</li>
+        <li><strong>下一個具體動作：</strong>使用者審閱並合併 PR；要部署時另開發布任務（修訂版，沒有遷移）。</li>
+        <li><strong>未提交／stash／ignored 產物：</strong>無。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="validation">
+      <div class="panel-header"><h2>驗證與審閱</h2></div>
+      <div class="table-scroll"><table class="wrap">
+        <thead><tr><th>版本／環境</th><th>命令或步驟</th><th>結果／證據</th><th>未覆蓋範圍</th></tr></thead>
+        <tbody>
+          <tr><td>d391372＋本分支差異；Linux、Python 3.13</td><td><code>uv run ruff check .</code>、<code>uv run ruff format --check .</code></td><td>通過</td><td>無</td></tr>
+          <tr><td>同上</td><td><code>uv run pyright</code></td><td>0 個錯誤（11 個警告都是桌面端沒有安裝的 webview、pystray，和本次無關）</td><td>無</td></tr>
+          <tr><td>d391372（修改前）</td><td>新測試 <code>test_scenes_go_into_folders</code> 的前身：Agent 建立帶 <code>folderId</code> 的場景，讀資料庫與 <code>folders.yaml</code></td><td>重現：資料庫、檔案、建立回應、詳情都沒有歸屬</td><td>無</td></tr>
+          <tr><td>本分支</td><td><code>uv run pytest apps/server/tests/test_agent_api.py apps/server/tests/test_folders.py apps/server/tests/test_agent_projects.py</code></td><td>20 個通過。新增：建立後存儲、回應、詳情、列表、管理 API、Portal 領域頁一致；沒寫 folderId 在根目錄；不存在、別的領域、空字串的文件夾 404 且不建立、檔案不變；不能用的領域 403；冪等重送回傳目前歸屬、換內容 409、新鍵建新場景；調整歸屬後代號、版本、發布狀態、驗證紀錄與領域資料夾裡其他檔案逐位元組不變；漏傳 422、別的領域的文件夾 404、不能用的領域 403、沒有寫入權限 403；OpenAPI 有新路徑與欄位說明。Portal：寫入場景失敗時 <code>folders.yaml</code> 寫回、場景不建立；索引與檔案不一致時建立與搬移都 404，不留在根目錄</td><td>無</td></tr>
+          <tr><td>本分支</td><td><code>uv run pytest -m "not browser" -n 4</code></td><td>2684 個通過、7 個跳過（只在 Windows 或要真的運行環境），0 個失敗，2 分 9 秒；改完文件後 <code>uv run pytest tests -m "not browser"</code>（文件結構、連結、三語）765 個通過</td><td>瀏覽器測試交給 CI</td></tr>
+          <tr><td>本分支</td><td><code>uv run python tools/i18n.py check</code></td><td>通過</td><td>無</td></tr>
+        </tbody>
+      </table></div>
+      <div class="panel-body"><p>CI：PR 建立後執行。審閱：使用者。人工驗收：未執行（要在授權環境用真實的文件夾試建立與調整）。</p></div>
+    </section>
+    <section class="panel" id="receipt">
+      <div class="panel-header"><h2>接收確認</h2></div>
+      <div class="panel-body"><p>未接收。</p></div>
+    </section>
+    <section class="panel" id="log">
+      <div class="panel-header"><h2>追加紀錄</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li>2026-12-06 23:12 America/Los_Angeles（PST，UTC−08:00），使用者：回報 Agent API 不能正確操作文件夾，附脫敏的問題說明。</li>
+        <li>2026-12-06 23:20 America/Los_Angeles（PST，UTC−08:00），Claude：重現並確認是路由沒有傳 <code>folderId</code>（沒有保存）。</li>
+        <li>2026-12-06 23:40 America/Los_Angeles（PST，UTC−08:00），Claude：實作、測試與文件完成，寫本紀錄；提交並推送，開 PR。</li>
+      </ul></div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

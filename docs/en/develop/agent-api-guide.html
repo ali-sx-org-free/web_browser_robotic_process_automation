@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="translation-source" content="sha256:7fb4d3fe4f870c40">
+<meta name="translation-source" content="sha256:6e6073b54a4c5308">
 <title>Agent API guide · Browser RPA Engineering Docs</title>
 <link rel="stylesheet" href="../../design-system/assets/portal.css">
 <link rel="stylesheet" href="../../assets/docs.css">
@@ -143,6 +143,7 @@ POST /agent-api/v1/scenes/order-create/revisions
 → 201 {"sceneId": "order-create", "number": 2, "status": "draft",
        "note": "Agent &lt;ERP assistant&gt;: Open the page only", …}</pre>
         <p>Creating a scene saves revision 1 (a template with only the name) first, so the first save uses <code>baseRevision</code> 1. Without <code>domainId</code> the scene goes to "Unassigned"; if your key is limited to certain domains, give one. Before saving you can call <code>POST /dsl/check {"yaml": "…", "sceneId": "order-create"}</code>; the <code>ok</code> and <code>issues</code> (line, step, field) in the response match the checks made when saving. This revision needs only <code>goto</code> (and <code>login</code> if required); write later steps after looking at the page.</p>
+        <p id="folders">To put the scene into a folder of the domain, get the folder <code>id</code> from <code>GET /domains/sales/folders</code> and add <code>"folderId": "f-…"</code> when creating; the <code>folderId</code> in the response and in <code>GET /scenes/{id}</code> is that folder. If the folder is not in the domain the answer is 404 <code>folder_not_found</code> and no scene is created. For an existing scene use <code>PUT /scenes/{id}/folder {"folderId": "f-…"}</code> (<code>null</code> moves it back to the root); only the folder changes, with no new revision and no effect on verification or publication. Use an <code>idempotencyKey</code> for one request only: a resend returns the scene as it is now, a different request with the same key is a 409 <code>idempotency_key_reused</code>, and a new scene needs a new key.</p>
 
         <h3>2. Open a debug session on a recorder</h3>
 <pre class="source">POST /agent-api/v1/scenes/order-create/debug

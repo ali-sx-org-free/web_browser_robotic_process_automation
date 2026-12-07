@@ -1352,8 +1352,10 @@ class Services:
         category: str | None = None,
         *,
         domain_id: str | None = None,
+        folder_id: str | None = None,
         note: str | None = None,
     ) -> SceneRecord:
+        """建立場景（第 1 版是範本）；``folder_id`` 是放進領域的哪個文件夾，None 是根目錄。"""
         scene_id, name = scene_id.strip(), name.strip()
         category = (category or "").strip() or None
         if not SCENE_ID.fullmatch(scene_id):
@@ -1362,7 +1364,11 @@ class Services:
             raise _invalid("scene_name_missing", t("error.scene_name_missing"))
         files = {SCENARIO_FILE: new_scene_template(scene_id, name, category)}
         return self.add_scene(
-            scene_id, files, note=note or t("revision.note_created"), domain_id=domain_id
+            scene_id,
+            files,
+            note=note or t("revision.note_created"),
+            domain_id=domain_id,
+            folder_id=folder_id,
         )
 
     def scene_exists(self, scene_id: str) -> bool:
@@ -1376,8 +1382,11 @@ class Services:
         note: str | None,
         *,
         domain_id: str | None = None,
+        folder_id: str | None = None,
         attachments: Mapping[str, bytes] | None = None,
     ) -> SceneRecord:
+        """新增場景。``folder_id`` 不是 None 時一起放進那個文件夾（2026-12-06）：文件夾要在這個
+        領域裡，否則 404 ``folder_not_found``，場景不建立（不會默默建在根目錄）。"""
         attachments = dict(attachments or {})
         checked = self.check_files(files, scene_id=scene_id, attachments=attachments)
         if not checked.ok or checked.scenario is None or checked.digest is None:
@@ -1421,16 +1430,30 @@ class Services:
                 missing=False,
                 verified=False,
             )
-            self.storage.place_scene(scene_id, domain_id)
-            self._write_revision(
-                session,
-                scene_id,
-                1,
-                checked.files,
-                [scene, revision],
-                new_scene=True,
-                attachments=attachments,
+            # 文件夾先檢查並寫進 folders.yaml（同一把鎖裡，文件夾不會在中途被刪）；
+            # 建立場景失敗時寫回原本的內容，不留下指向不存在場景的一項。
+            reserved = (
+                self.folders.reserve_new_scene(session, domain_id, scene_id, folder_id)
+                if folder_id is not None
+                else None
             )
+            try:
+                self.storage.place_scene(scene_id, domain_id)
+                self._write_revision(
+                    session,
+                    scene_id,
+                    1,
+                    checked.files,
+                    [scene, revision],
+                    new_scene=True,
+                    attachments=attachments,
+                )
+            except BaseException:
+                if reserved is not None:
+                    self.folders.restore(domain_id, reserved)
+                raise
+            if reserved is not None:
+                self.folders.reindex(session, domain_id)
             return scene_record(scene, revision)
 
     def _write_revision(

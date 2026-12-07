@@ -143,6 +143,7 @@ POST /agent-api/v1/scenes/order-create/revisions
 → 201 {"sceneId": "order-create", "number": 2, "status": "draft",
        "note": "Agent〈ERP 助理〉：只开页面", …}</pre>
         <p>创建场景时服务器会先存第 1 版（只有名称的模板），所以第一次保存的 <code>baseRevision</code> 是 1。没给 <code>domainId</code> 时场景放进「未分类」，密钥限定了领域时就要给。保存前可以先 <code>POST /dsl/check {"yaml": "…", "sceneId": "order-create"}</code>，回应的 <code>ok</code> 与 <code>issues</code>（行号、步骤、字段）和保存时的检查相同。这一版只放 <code>goto</code>（和需要的 <code>login</code>）就好，后面的步骤看了页面再写。</p>
+        <p id="folders">要放进领域的文件夹时，先 <code>GET /domains/sales/folders</code> 取得文件夹的 <code>id</code>，创建时加上 <code>"folderId": "f-…"</code>；回应与 <code>GET /scenes/{id}</code> 的 <code>folderId</code> 就是那个文件夹。文件夹不在这个领域时 404 <code>folder_not_found</code>，场景不创建。已有的场景用 <code>PUT /scenes/{id}/folder {"folderId": "f-…"}</code> 调整（<code>null</code> 移回根目录），只改归属，不建新版本、不影响验证与发布。同一个 <code>idempotencyKey</code> 只用在同一个请求：重送回传场景目前的状态，换了内容回 409 <code>idempotency_key_reused</code>，创建新的场景要用新的键。</p>
 
         <h3>2. 在录制端开调试工作阶段</h3>
 <pre class="source">POST /agent-api/v1/scenes/order-create/debug

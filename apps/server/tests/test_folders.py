@@ -219,6 +219,45 @@ def test_folders_follow_the_domain_folder(seeded: Client, app: FastAPI, settings
     assert services(app).folders.list_folders("hr") == []
 
 
+def test_new_scene_lands_in_its_folder_or_nowhere(
+    seeded: Client, app: FastAPI, settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """2026-12-06：建立場景與放進文件夾在同一把鎖裡；任何一步不成，場景不建、folders.yaml 不變，
+    不會留在根目錄。"""
+    client = seeded
+    folder_id = str(
+        body(client.post("/api/domains/testsite/folders", json={"name": "A"}), 201)["id"]
+    )
+    path = folders_file(settings)
+    original = path.read_text(encoding="utf-8")
+
+    # 寫入場景失敗：folders.yaml 寫回原本的內容
+    def broken(*args: object, **kwargs: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(services(app), "_write_revision", broken)
+    with pytest.raises(OSError, match="disk full"):
+        services(app).create_scene("half", "x", domain_id="testsite", folder_id=folder_id)
+    monkeypatch.undo()
+    assert path.read_text(encoding="utf-8") == original
+    assert client.get("/api/scenes/half").status_code == 404
+
+    # 索引裡有、檔案裡卻沒有的文件夾（在資料夾外面改了還沒重新載入）：404，不默默放在根目錄
+    path.write_text("folders:\n  - id: f-other\n    name: 別的\n", encoding="utf-8")
+    created = client.post(
+        "/api/scenes",
+        json={"id": "stale", "name": "x", "domainId": "testsite", "folderId": folder_id},
+    )
+    assert code(created, 404) == "folder_not_found"
+    assert client.get("/api/scenes/stale").status_code == 404
+    moved = client.post(
+        "/api/domains/testsite/scenes/move", json={"sceneIds": ["ba-001"], "folderId": folder_id}
+    )
+    assert code(moved, 404) == "folder_not_found"
+    assert folder_of(client, "ba-001") is None
+    assert path.read_text(encoding="utf-8") == "folders:\n  - id: f-other\n    name: 別的\n"
+
+
 def test_folders_yaml_is_its_own_kind_of_change() -> None:
     change = classify(FOLDERS_FILE, "modified")
     assert change.kind == "folders"

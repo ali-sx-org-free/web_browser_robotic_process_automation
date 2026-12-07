@@ -83,7 +83,27 @@ class AgentBody(BaseModel):
 
 
 class AgentSceneCreate(SceneCreate):
+    folder_id: str | None = Field(
+        default=None,
+        max_length=64,
+        description=(
+            "放進領域的哪個文件夾（GET /domains/{domainId}/folders 的 id）；不寫或 null 是根目錄。"
+            "文件夾不在這個領域時 404 folder_not_found，場景不建立。"
+        ),
+    )
     idempotency_key: str | None = Field(default=None, max_length=100)
+
+
+class SceneFolderBody(AgentBody):
+    """把已有的場景移到所在領域的文件夾（2026-12-06）。"""
+
+    folder_id: str | None = Field(
+        max_length=64,
+        description=(
+            "移到場景所在領域的哪個文件夾；null 是領域的根目錄。一定要寫：漏傳時 422，"
+            "不會默默移回根目錄。"
+        ),
+    )
 
 
 class AgentRevisionCreate(RevisionCreate):
@@ -612,6 +632,13 @@ def agent_api(services: Services) -> FastAPI:
             "domains": [{"id": d.id, "name": d.name, "description": d.description} for d in domains]
         }
 
+    @app.get("/domains/{domain_id}/folders")
+    def list_folders(client: Reader, domain_id: str) -> dict[str, object]:
+        """領域的文件夾（場景管理的顯示用，2026-12-06）：id 就是建立或移動場景時的 folderId。"""
+        domain_check(client, domain_id)
+        services.get_domain(domain_id)
+        return {"folders": [item.to_json() for item in services.folders.list_folders(domain_id)]}
+
     @app.get("/roles")
     def list_roles(client: Reader) -> dict[str, object]:
         """登入角色與登入狀態；需要登入時請人在錄製端做人工登入。"""
@@ -702,12 +729,29 @@ def agent_api(services: Services) -> FastAPI:
         scenes = services.list_scenes(query=q, category=category, domain=domain)
         return {"scenes": [s.to_json() for s in scenes if client.domain_allowed(s.domain_id)]}
 
+    def replayed_scene(client: ApiClientRecord, remembered: dict[str, object]) -> dict[str, object]:
+        """冪等重送：回傳場景目前的狀態（包括目前的文件夾），不是建立當下的快照；
+        場景已經不在、或已搬到這把金鑰不能用的領域時，回傳建立當下的回應。"""
+        try:
+            scene = services.get_scene(str(remembered.get("id", "")))
+        except ServiceError:
+            return remembered
+        return scene.to_json() if client.domain_allowed(scene.domain_id) else remembered
+
     @app.post("/scenes", status_code=201)
     def create_scene(client: Writer, body: AgentSceneCreate) -> dict[str, object]:
-        """建立場景（第 1 版是只有開頁面的範本）；冪等鍵用過時回傳上次建立的場景。"""
-        remembered = agents.recall(client.id, "scene", body.idempotency_key)
+        """建立場景（第 1 版是只有開頁面的範本），可以直接放進領域的文件夾（folderId）。
+
+        文件夾不在這個領域時 404 ``folder_not_found``，場景不建立。冪等鍵用過時不再建立，回傳
+        那個場景目前的狀態；同一個鍵送來不同的內容時 409 ``idempotency_key_reused``
+        （新的場景用新的鍵）。
+        """
+        request = json.dumps(
+            body.model_dump(exclude={"idempotency_key"}), sort_keys=True, ensure_ascii=False
+        )
+        remembered = agents.recall(client.id, "scene", body.idempotency_key, request)
         if remembered is not None:
-            return remembered
+            return replayed_scene(client, remembered)
         domain_id = body.domain_id or services.unassigned_domain()
         domain_check(client, domain_id)
         scene = services.create_scene(
@@ -715,10 +759,11 @@ def agent_api(services: Services) -> FastAPI:
             body.name,
             body.category,
             domain_id=domain_id,
+            folder_id=body.folder_id,
             note=t("agent.note_created", name=client.name),
         )
         data = scene.to_json()
-        agents.remember(client.id, "scene", body.idempotency_key, data)
+        agents.remember(client.id, "scene", body.idempotency_key, data, request)
         return data
 
     @app.get("/scenes/{scene_id}")
@@ -742,6 +787,23 @@ def agent_api(services: Services) -> FastAPI:
                 else None
             ),
         }
+
+    @app.put("/scenes/{scene_id}/folder")
+    def move_to_folder(client: Writer, scene_id: str, body: SceneFolderBody) -> dict[str, object]:
+        """把已有的場景移到所在領域的文件夾（folderId 是 null 時移回根目錄，2026-12-06）。
+
+        只改領域資料夾的 folders.yaml：場景代號、版本、驗證紀錄、發布狀態與場景內容都不變，
+        不建新版本也不發布。文件夾要在場景所在的領域（不在時 404 ``folder_not_found``）；
+        要換領域請由人在 Portal 搬。已經在那個文件夾時不寫檔。回應多 ``previousFolderId``。
+        """
+        scene = scene_for(client, scene_id)
+        previous = scene.folder_id
+        if body.folder_id != previous:
+            domain_id = scene.domain_id or services.unassigned_domain()
+            before = services.folders.move_scenes(domain_id, [scene_id], body.folder_id)
+            previous = before.get(scene_id, previous)
+            scene = services.get_scene(scene_id)
+        return {**scene.to_json(), "previousFolderId": previous}
 
     @app.get("/scenes/{scene_id}/revisions/{number}")
     def get_revision(client: Reader, scene_id: str, number: int) -> dict[str, object]:

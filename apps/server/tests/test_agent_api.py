@@ -20,6 +20,7 @@ from httpx2 import Client, Response
 from sqlalchemy import select
 
 from rpa_core.dsl.features import FEATURES
+from rpa_core.pack import FOLDERS_FILE, read_folders
 from rpa_server.config import Settings
 from rpa_server.domain import now
 from rpa_server.models import Revision, Scene
@@ -319,6 +320,170 @@ def test_scenes_follow_scopes_domains_and_idempotency(client: Client, remote: Cl
     assert section_audit["target"] == "order-create/steps"
     only = body(client.get("/api/agent-audit", params={"client": "nobody"}))
     assert only == {"audit": []}
+
+
+def domain_files(settings: Settings, domain_id: str) -> dict[str, bytes]:
+    """領域資料夾裡 folders.yaml 以外的每個檔案（場景檔、版本說明、驗證紀錄…）。"""
+    root = settings.data_dir / "domains" / domain_id
+    return {
+        str(path.relative_to(root)): path.read_bytes()
+        for path in sorted(root.rglob("*"))
+        if path.is_file() and path.name != FOLDERS_FILE
+    }
+
+
+def listed_folders(settings: Settings, domain_id: str) -> dict[str, list[str]]:
+    manifest, _ = read_folders(settings.data_dir / "domains" / domain_id)
+    assert manifest is not None
+    return {item.id: list(item.scenes) for item in manifest.folders}
+
+
+def test_scenes_go_into_folders(
+    app: FastAPI, client: Client, remote: Client, settings: Settings
+) -> None:
+    """2026-12-06：POST /scenes 的 folderId 以前被路由丟掉（資料庫與 folders.yaml 都沒有，
+    回應與詳情都是 null）。現在存進去、各處讀得到；文件夾不對時報錯而不是建在根目錄；
+    冪等重送回傳目前的歸屬；已有的場景可以用 PUT /scenes/{id}/folder 調整。"""
+    body(client.post("/api/domains", json={"id": "sales", "name": "業務"}), 201)
+    body(client.post("/api/domains", json={"id": "hr", "name": "人資"}), 201)
+    monthly = str(body(client.post("/api/domains/sales/folders", json={"name": "月報"}), 201)["id"])
+    weekly = str(body(client.post("/api/domains/sales/folders", json={"name": "週報"}), 201)["id"])
+    hr_folder = str(body(client.post("/api/domains/hr/folders", json={"name": "假單"}), 201)["id"])
+    agent = register(client, remote, domains=["sales"], scopes=["scenes:read", "scenes:write"])
+
+    # 列出文件夾：id 就是 folderId；不能用的領域 403
+    folders = cast("list[JsonObject]", body(agent.get("/domains/sales/folders"))["folders"])
+    assert [(item["id"], item["name"], item["sceneCount"]) for item in folders] == [
+        (monthly, "月報", 0),
+        (weekly, "週報", 0),
+    ]
+    assert error(agent.get("/domains/hr/folders"), 403)["code"] == "domain_forbidden"
+
+    # 建立時放進文件夾：存儲、建立回應、詳情、列表、管理 API 與 Portal 頁面一致
+    create: JsonObject = {
+        "id": "demo-scene-a",
+        "name": "示例場景A",
+        "category": "示例分類",
+        "domainId": "sales",
+        "folderId": monthly,
+        "idempotencyKey": "demo-create-unique-001",
+    }
+    created = body(agent.post("/scenes", create), 201)
+    assert created["folderId"] == monthly
+    with cast("Services", app.state.services).sessions() as session:
+        row = session.get(Scene, "demo-scene-a")
+        assert row is not None
+        assert row.folder_id == monthly
+    assert listed_folders(settings, "sales")[monthly] == ["demo-scene-a"]
+    assert body(agent.get("/scenes/demo-scene-a"))["folderId"] == monthly
+    listed = cast("list[JsonObject]", body(agent.get("/scenes", domain="sales"))["scenes"])
+    assert {str(item["id"]): item["folderId"] for item in listed} == {"demo-scene-a": monthly}
+    assert body(client.get("/api/scenes/demo-scene-a"))["folderId"] == monthly
+    page = client.get("/domains/sales").text
+    assert (
+        'data-scene="demo-scene-a" data-item="scene" data-id="demo-scene-a" '
+        f'data-folder="{monthly}"'
+    ) in page
+    folders = cast("list[JsonObject]", body(agent.get("/domains/sales/folders"))["folders"])
+    assert folders[0]["sceneCount"] == 1
+
+    # 沒寫 folderId：照舊放在根目錄
+    root = body(
+        agent.post("/scenes", {"id": "demo-scene-b", "name": "B", "domainId": "sales"}), 201
+    )
+    assert root["folderId"] is None
+    assert "demo-scene-b" not in [
+        s for scenes in listed_folders(settings, "sales").values() for s in scenes
+    ]
+
+    # 文件夾不在、在別的領域、領域不能用：報錯，場景不建立，folders.yaml 不變
+    before = listed_folders(settings, "sales")
+    for folder_id in ("f-00000000", hr_folder, ""):
+        missing = error(
+            agent.post(
+                "/scenes", {"id": "demo-x", "name": "X", "domainId": "sales", "folderId": folder_id}
+            ),
+            404,
+        )
+        assert missing["code"] == "folder_not_found"
+        assert missing["domainId"] == "sales"
+        assert missing["folderId"] == folder_id
+    hr: JsonObject = {"id": "demo-x", "name": "X", "domainId": "hr", "folderId": hr_folder}
+    assert error(agent.post("/scenes", hr), 403)["code"] == "domain_forbidden"
+    assert error(agent.get("/scenes/demo-x"), 404)["code"] == "scene_not_found"
+    assert listed_folders(settings, "sales") == before
+
+    # 冪等：同一個請求重送不再建立，回傳目前的歸屬；同一個鍵換了內容 409；新的鍵才建新的
+    assert body(agent.post("/scenes", create), 201) == created
+    body(client.patch("/api/scenes/demo-scene-a", json={"folderId": weekly}))
+    assert body(agent.post("/scenes", create), 201)["folderId"] == weekly
+    reused = error(agent.post("/scenes", {**create, "id": "demo-scene-c"}), 409)
+    assert reused["code"] == "idempotency_key_reused"
+    assert error(agent.post("/scenes", {**create, "folderId": None}), 409)["code"] == (
+        "idempotency_key_reused"
+    )
+    fresh = {**create, "id": "demo-scene-c", "idempotencyKey": "demo-create-unique-002"}
+    assert body(agent.post("/scenes", fresh), 201)["folderId"] == monthly
+    scenes = cast("list[JsonObject]", body(agent.get("/scenes", domain="sales"))["scenes"])
+    assert sorted(str(item["id"]) for item in scenes) == [
+        "demo-scene-a",
+        "demo-scene-b",
+        "demo-scene-c",
+    ]
+
+    # 已有的場景調整歸屬：只改 folders.yaml，代號、版本、驗證紀錄、發布狀態與內容都不變
+    body(
+        agent.post(
+            "/scenes/demo-scene-b/revisions",
+            {"baseRevision": 1, "files": {"scenario.yaml": scene_yaml("demo-scene-b")}},
+        ),
+        201,
+    )
+    publish(app, "demo-scene-b", 2)
+    detail = body(agent.get("/scenes/demo-scene-b"))
+    files = domain_files(settings, "sales")
+    verifications = body(client.get("/api/scenes/demo-scene-b/verifications"))
+    moved = body(agent.put("/scenes/demo-scene-b/folder", {"folderId": monthly}))
+    assert moved["folderId"] == monthly
+    assert moved["previousFolderId"] is None
+    after = body(agent.get("/scenes/demo-scene-b"))
+    for field in ("id", "latestRevision", "latestStatus", "publishedRevision", "revisions"):
+        assert after[field] == detail[field], field
+    assert after["folderId"] == monthly
+    assert domain_files(settings, "sales") == files
+    assert sorted(listed_folders(settings, "sales")[monthly]) == ["demo-scene-b", "demo-scene-c"]
+    assert body(client.get("/api/scenes/demo-scene-b/verifications")) == verifications
+    # 再送一次一樣的：不變；null 移回根目錄
+    again = body(agent.put("/scenes/demo-scene-b/folder", {"folderId": monthly}))
+    assert (again["folderId"], again["previousFolderId"]) == (monthly, monthly)
+    back = body(agent.put("/scenes/demo-scene-b/folder", {"folderId": None}))
+    assert (back["folderId"], back["previousFolderId"]) == (None, monthly)
+    assert domain_files(settings, "sales") == files
+    # 漏傳 folderId、文件夾不在這個領域、場景在不能用的領域、沒有寫入權限
+    assert error(agent.put("/scenes/demo-scene-b/folder", {}), 422)["code"] == "request_invalid"
+    assert error(agent.put("/scenes/demo-scene-b/folder", {"folderId": hr_folder}), 404)[
+        "code"
+    ] == ("folder_not_found")
+    body(client.post("/api/scenes", json={"id": "hr-leave", "name": "請假", "domainId": "hr"}), 201)
+    assert error(agent.put("/scenes/hr-leave/folder", {"folderId": None}), 403)["code"] == (
+        "domain_forbidden"
+    )
+    assert body(client.get("/api/scenes/hr-leave"))["folderId"] is None
+    policy(client, scopes=["scenes:read"], domains=["sales"])
+    assert error(agent.put("/scenes/demo-scene-b/folder", {"folderId": monthly}), 403)["code"] == (
+        "scope_missing"
+    )
+    assert body(agent.get("/scenes/demo-scene-b"))["folderId"] is None
+
+    # OpenAPI：建立的 folderId 有說明，調整歸屬與列出文件夾的路徑都在
+    spec = body(remote.get(f"{AGENT}/openapi.json"))
+    paths = cast("dict[str, JsonObject]", spec["paths"])
+    assert "put" in paths["/scenes/{scene_id}/folder"]
+    assert "get" in paths["/domains/{domain_id}/folders"]
+    schemas = cast("dict[str, JsonObject]", cast("JsonObject", spec["components"])["schemas"])
+    fields = cast("dict[str, JsonObject]", schemas["AgentSceneCreate"]["properties"])
+    assert "folder_not_found" in str(fields["folderId"]["description"])
+    assert "folderId" in cast("list[str]", schemas["SceneFolderBody"]["required"])
 
 
 # ---------------------------------------------------------------- 驗證、發布、執行
