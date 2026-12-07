@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="translation-source" content="sha256:15d776d9d853e4c4">
+<meta name="translation-source" content="sha256:2b54a0f9a0c0b74d">
 <title>Agent API · Browser RPA Engineering Docs</title>
 <link rel="stylesheet" href="../../design-system/assets/portal.css">
 <link rel="stylesheet" href="../../assets/docs.css">
@@ -172,7 +172,7 @@
     <section class="panel" id="endpoints">
       <div class="panel-header"><h2>Endpoints</h2><span class="muted">All under /agent-api/v1, on the external port only</span></div>
       <div class="panel-body">
-        <p>Fields are camelCase and errors are <code>{"error": {"code", "message"}}</code>, as in <code>/api</code>. Every POST that creates something accepts <code>idempotencyKey</code>, so resending after a timeout never creates or runs anything twice. "Existing" means the endpoint forwards to the same service method as <code>/api</code>.</p>
+        <p>Fields are camelCase and errors are <code>{"error": {"code", "message"}}</code>, as in <code>/api</code>. Every POST that creates something accepts <code>idempotencyKey</code>, so resending after a timeout never creates or runs anything twice. For scene creation the key is also matched against the request: a resend returns the scene as it is now (including its current folder), and the same key with a different request is a 409 <code>idempotency_key_reused</code>; use a new key for a new scene (2026-12-06). "Existing" means the endpoint forwards to the same service method as <code>/api</code>.</p>
       </div>
       <div class="table-scroll">
         <table class="wrap">
@@ -183,10 +183,12 @@
             <tr><td><code>GET /dsl/schema</code></td><td>JSON Schema of the scenario DSL (as <code>rpa schema</code>)</td><td>Any</td><td>New</td></tr>
             <tr><td><code>POST /dsl/check</code></td><td>Checks YAML without saving and returns the line, step and field of each problem</td><td>Any</td><td>New</td></tr>
             <tr><td><code>GET /domains</code>, <code>/roles</code>, <code>/secrets</code></td><td>Domains; roles and login state; secret names only. From M8.1 only the login roles and secrets granted to this client are listed (<a href="../adr/0026-credential-grants.html">ADR 0026</a>)</td><td>scenes:read</td><td>Existing</td></tr>
+            <tr><td><code>GET /domains/{id}/folders</code></td><td>The domain's folders (<a href="portal.html#folders">scene folders</a>): <code>id</code>, name, scene count; the <code>id</code> is the <code>folderId</code> used when creating or moving a scene (2026-12-06)</td><td>scenes:read</td><td>Existing</td></tr>
             <tr><td><code>GET /recorders</code></td><td>Allowed recorders: online or not, display, browsers, app version and supported features</td><td>debug</td><td>New</td></tr>
             <tr><td><code>GET /workers</code></td><td>Allowed Workers: online or not, platform, busy or not</td><td>runs:validate or runs:execute</td><td>Existing (filtered)</td></tr>
             <tr><td><code>GET /scenes</code>, <code>GET /scenes/{id}</code></td><td>Scenarios, revision lists, publishing state, the roles and secrets they need</td><td>scenes:read</td><td>Existing</td></tr>
-            <tr><td><code>POST /scenes</code></td><td>Create a scenario (ID, name, category, domain)</td><td>scenes:write</td><td>Existing</td></tr>
+            <tr><td><code>POST /scenes</code></td><td>Create a scenario (ID, name, category, domain, and optionally <code>folderId</code> to put it straight into a folder of that domain). If the folder is not in the domain the answer is 404 <code>folder_not_found</code> and no scene is created; it is never placed at the root instead</td><td>scenes:write</td><td>Existing</td></tr>
+            <tr><td><code>PUT /scenes/{id}/folder</code></td><td>Change which folder of its domain an existing scene is in: <code>{"folderId": "f-…"}</code>, or <code>null</code> for the root (the field is required; leaving it out is a 422). Only the domain folder's <code>folders.yaml</code> changes: the scene ID, revisions, verification records, publication state and content stay as they are, no revision is created and nothing is published; the response adds <code>previousFolderId</code>. Moving to another domain is still done by a person in the Portal (2026-12-06)</td><td>scenes:write</td><td>Existing</td></tr>
             <tr><td><code>GET /scenes/{id}/revisions/{n}</code></td><td>Files of a revision</td><td>scenes:read</td><td>Existing</td></tr>
             <tr><td><code>POST /scenes/{id}/revisions</code></td><td>Save a new revision; 409 when <code>baseRevision</code> is not the latest, so a person's change is never overwritten</td><td>scenes:write</td><td>Existing</td></tr>
             <tr><td><code>GET</code>, <code>PUT /scenes/{id}/sections/{key}</code></td><td>Read or write one section: steps, verify, inputs, outputs</td><td>scenes:read / write</td><td>Existing</td></tr>

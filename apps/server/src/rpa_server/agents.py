@@ -248,6 +248,8 @@ def _ip_allowed(ip: str | None, allowed: Sequence[str]) -> bool:
 @dataclass(slots=True)
 class _Remembered:
     value: dict[str, object]
+    request: str | None = None
+    """請求內容的摘要（有給時）：同一個冪等鍵送來不同的內容要能分辨。"""
     at: float = field(default_factory=time.monotonic)
 
 
@@ -490,22 +492,42 @@ class AgentService:
         with self.sessions() as session:
             return session.scalars(select(Run.id).where(Run.idempotency_key == key)).first()
 
-    def recall(self, client_id: str, kind: str, key: str | None) -> dict[str, object] | None:
-        """同一個用戶端、同一種操作用過這個冪等鍵時，上次的回應。"""
+    def recall(
+        self, client_id: str, kind: str, key: str | None, request: str | None = None
+    ) -> dict[str, object] | None:
+        """同一個用戶端、同一種操作用過這個冪等鍵時，上次的回應。
+
+        兩次都給了 ``request``（請求內容的摘要）而內容不同時 409 ``idempotency_key_reused``：
+        同一個鍵只能用在同一個請求，新的操作要用新的鍵（2026-12-06，建立場景）。
+        """
         if not key:
             return None
         with self._lock:
             self._expire()
             found = self._recall.get((client_id, kind, key))
-            return found.value if found is not None else None
+        if found is None:
+            return None
+        if request is not None and found.request is not None and found.request != request:
+            raise ServiceError(
+                409,
+                "idempotency_key_reused",
+                t("error.agent_idempotency_reused", key=key),
+                idempotencyKey=key,
+            )
+        return found.value
 
     def remember(
-        self, client_id: str, kind: str, key: str | None, value: dict[str, object]
+        self,
+        client_id: str,
+        kind: str,
+        key: str | None,
+        value: dict[str, object],
+        request: str | None = None,
     ) -> None:
         if not key:
             return
         with self._lock:
-            self._recall[(client_id, kind, key)] = _Remembered(value)
+            self._recall[(client_id, kind, key)] = _Remembered(value, request)
             self._recall.move_to_end((client_id, kind, key))
             while len(self._recall) > _RECALL_SIZE:
                 self._recall.popitem(last=False)

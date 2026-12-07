@@ -784,14 +784,14 @@ def api_router(services: Services) -> APIRouter:
     def create_scene(body: SceneCreate) -> dict[str, object]:
         # M8：要能編輯放進去的領域（沒指定時放「未分配」，只有系統管理員）
         require("edit", body.domain_id or services.unassigned_domain())
-        if body.folder_id is not None:  # 文件夾不在時不建立場景
-            services.folders.get_folder(
-                body.domain_id or services.unassigned_domain(), body.folder_id
-            )
-        scene = services.create_scene(body.id, body.name, body.category, domain_id=body.domain_id)
-        if body.folder_id is not None and scene.domain_id is not None:
-            services.folders.move_scenes(scene.domain_id, [scene.id], body.folder_id)
-            scene = services.get_scene(scene.id)
+        # 文件夾不在這個領域時 404，場景不建立（檢查與寫入在同一把鎖裡）
+        scene = services.create_scene(
+            body.id,
+            body.name,
+            body.category,
+            domain_id=body.domain_id,
+            folder_id=body.folder_id,
+        )
         return scene.to_json()
 
     @router.post("/scenes/import")

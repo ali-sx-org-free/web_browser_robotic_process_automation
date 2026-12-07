@@ -171,7 +171,7 @@
     <section class="panel" id="endpoints">
       <div class="panel-header"><h2>端點</h2><span class="muted">都在 /agent-api/v1 下，只在對外埠</span></div>
       <div class="panel-body">
-        <p>欄位 camelCase、錯誤 <code>{"error": {"code", "message"}}</code>，與現有 <code>/api</code> 一致。會建立東西的 POST 都接受 <code>idempotencyKey</code>，逾時重送不會重複建立或重複執行。「沿用」表示轉接現有 <code>/api</code> 的同一個服務方法。</p>
+        <p>欄位 camelCase、錯誤 <code>{"error": {"code", "message"}}</code>，與現有 <code>/api</code> 一致。會建立東西的 POST 都接受 <code>idempotencyKey</code>，逾時重送不會重複建立或重複執行。建立場景的冪等鍵另外比對請求內容：重送回傳場景目前的狀態（包括目前的文件夾）；同一個鍵送來不同的內容回 409 <code>idempotency_key_reused</code>，新的場景要用新的鍵（2026-12-06）。「沿用」表示轉接現有 <code>/api</code> 的同一個服務方法。</p>
       </div>
       <div class="table-scroll">
         <table class="wrap">
@@ -182,10 +182,12 @@
             <tr><td><code>GET /dsl/schema</code></td><td>場景 DSL 的 JSON Schema（同 <code>rpa schema</code>）</td><td>任何</td><td>新</td></tr>
             <tr><td><code>POST /dsl/check</code></td><td>不存檔校驗 YAML，回傳問題所在的行號、步驟與欄位</td><td>任何</td><td>新</td></tr>
             <tr><td><code>GET /domains</code>、<code>/roles</code>、<code>/secrets</code></td><td>領域；角色與登入狀態；Secrets 只有名稱。M8.1 起只列綁定給這個用戶端的登入角色與 Secrets（<a href="../adr/0026-credential-grants.html">ADR 0026</a>）</td><td>scenes:read</td><td>沿用</td></tr>
+            <tr><td><code>GET /domains/{id}/folders</code></td><td>領域的文件夾（<a href="portal.html#folders">場景管理的文件夾</a>）：<code>id</code>、名稱、場景數；<code>id</code> 就是建立或移動場景時的 <code>folderId</code>（2026-12-06）</td><td>scenes:read</td><td>沿用</td></tr>
             <tr><td><code>GET /recorders</code></td><td>允許的錄製端：是否在線、有沒有畫面、瀏覽器、App 版本與支援的功能</td><td>debug</td><td>新</td></tr>
             <tr><td><code>GET /workers</code></td><td>允許的 Worker：是否在線、平台、忙不忙</td><td>runs:validate 或 runs:execute</td><td>沿用（篩選）</td></tr>
             <tr><td><code>GET /scenes</code>、<code>GET /scenes/{id}</code></td><td>場景、版本清單、發布狀態、需要的角色與 Secrets</td><td>scenes:read</td><td>沿用</td></tr>
-            <tr><td><code>POST /scenes</code></td><td>建立場景（代號、名稱、分類、領域）</td><td>scenes:write</td><td>沿用</td></tr>
+            <tr><td><code>POST /scenes</code></td><td>建立場景（代號、名稱、分類、領域，選填 <code>folderId</code> 直接放進那個領域的文件夾）。文件夾不在這個領域時 404 <code>folder_not_found</code>，場景不建立，不會放在根目錄</td><td>scenes:write</td><td>沿用</td></tr>
+            <tr><td><code>PUT /scenes/{id}/folder</code></td><td>調整已有場景在所在領域的文件夾：<code>{"folderId": "f-…"}</code>，<code>null</code> 移回根目錄（一定要寫，漏傳 422）。只改領域資料夾的 <code>folders.yaml</code>，場景代號、版本、驗證紀錄、發布狀態與內容不變，不建新版本也不發布；回應多 <code>previousFolderId</code>。換領域仍由人在 Portal 做（2026-12-06）</td><td>scenes:write</td><td>沿用</td></tr>
             <tr><td><code>GET /scenes/{id}/revisions/{n}</code></td><td>某個版本的檔案</td><td>scenes:read</td><td>沿用</td></tr>
             <tr><td><code>POST /scenes/{id}/revisions</code></td><td>存成新版本；<code>baseRevision</code> 不是最新版時回 409，避免蓋掉人的修改</td><td>scenes:write</td><td>沿用</td></tr>
             <tr><td><code>GET</code>、<code>PUT /scenes/{id}/sections/{key}</code></td><td>只讀寫一段：steps、verify、inputs、outputs</td><td>scenes:read／write</td><td>沿用</td></tr>

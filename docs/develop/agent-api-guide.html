@@ -142,6 +142,7 @@ POST /agent-api/v1/scenes/order-create/revisions
 → 201 {"sceneId": "order-create", "number": 2, "status": "draft",
        "note": "Agent〈ERP 助理〉：只開頁面", …}</pre>
         <p>建立場景時伺服器會先存第 1 版（只有名稱的範本），所以第一次存檔的 <code>baseRevision</code> 是 1。沒給 <code>domainId</code> 時場景放進「未分類」，金鑰限定了領域時就要給。存檔前可以先 <code>POST /dsl/check {"yaml": "…", "sceneId": "order-create"}</code>，回應的 <code>ok</code> 與 <code>issues</code>（行號、步驟、欄位）和存檔時的檢查相同。這一版只放 <code>goto</code>（和需要的 <code>login</code>）就好，後面的步驟看了頁面再寫。</p>
+        <p id="folders">要放進領域的文件夾時，先 <code>GET /domains/sales/folders</code> 取得文件夾的 <code>id</code>，建立時加上 <code>"folderId": "f-…"</code>；回應與 <code>GET /scenes/{id}</code> 的 <code>folderId</code> 就是那個文件夾。文件夾不在這個領域時 404 <code>folder_not_found</code>，場景不建立。已有的場景用 <code>PUT /scenes/{id}/folder {"folderId": "f-…"}</code> 調整（<code>null</code> 移回根目錄），只改歸屬，不建新版本、不影響驗證與發布。同一個 <code>idempotencyKey</code> 只用在同一個請求：重送回傳場景目前的狀態，換了內容回 409 <code>idempotency_key_reused</code>，建立新的場景要用新的鍵。</p>
 
         <h3>2. 在錄製端開調試工作階段</h3>
 <pre class="source">POST /agent-api/v1/scenes/order-create/debug
