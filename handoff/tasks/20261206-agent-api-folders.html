@@ -15,12 +15,12 @@
     <section class="panel" id="identity">
       <div class="panel-header"><h2>任務與責任</h2></div>
       <div class="panel-body"><dl class="spec-list">
-        <dt>任務 ID／更新時間</dt><dd>20261206-agent-api-folders；2026-12-06 23:40 America/Los_Angeles（PST，UTC−08:00）</dd>
+        <dt>任務 ID／更新時間</dt><dd>20261206-agent-api-folders；2026-12-06 23:50 America/Los_Angeles（PST，UTC−08:00）</dd>
         <dt>需求來源／驗收條件</dt><dd>使用者 2026-12-06 23:12 America/Los_Angeles（PST，UTC−08:00）在 Claude 專案討論串回報「使用api不能正確操作文件夾」，附脫敏的問題說明（不放進倉庫：只有接口結構與現象，示例標識都是虛構的）。驗收照說明的六點：① 合法的領域與文件夾建立後，存儲、建立回應、詳情、列表與 Portal 一致；② 沒傳 <code>folderId</code> 時行為不變；③ 文件夾不存在、不屬於指定領域或調用方無權使用時回明確的錯誤，不能靜默退回根目錄；④ 同一冪等請求重送不重複建立且回傳正確歸屬，新建用新的冪等鍵；⑤ 回歸測試；⑥ 補歸屬調整能力時驗證權限與領域，保留場景 ID、版本、驗證紀錄與發布狀態。對已有資產不刪除重建、不自動發布、不改場景內容。</dd>
         <dt>範圍／不包含</dt><dd>範圍：Agent API 建立場景的 <code>folderId</code>（保存、校驗、回傳）；建立與放進文件夾改成同一把鎖裡完成（Portal 的建立也一起用）；搬移時索引與 <code>folders.yaml</code> 不一致不再默默放在根目錄；建立場景的冪等鍵比對請求內容；新接口 <code>GET /domains/{id}/folders</code>、<code>PUT /scenes/{id}/folder</code>；三語訊息與文件。不包含：Agent API 新增、改名、刪除文件夾；Agent API 換場景的領域；補正正式環境已建立在根目錄的場景（由環境所有者在授權環境用新接口逐一調整，不刪除重建）；發布新版本。</dd>
         <dt>主責／審閱／接收方</dt><dd>Claude（雲端 session）實作、測試與文件；使用者審閱並合併 PR；部署未指定。</dd>
         <dt>修改檔案／整合者</dt><dd>apps/server/src/rpa_server/ 的 agent_api.py、agents.py、api.py、folders.py、services.py、locales（三語）；測試 apps/server/tests/test_agent_api.py、test_folders.py；文件 docs/design/agent-api.html、docs/develop/agent-api-guide.html、docs/design/portal.html#folders（三語）。Claude 整合。</dd>
-        <dt>狀態</dt><dd>待審閱：PR #60 已建立（2026-12-06 23:45 America/Los_Angeles，PST，UTC−08:00），等 CI 與使用者審閱、合併。</dd>
+        <dt>狀態</dt><dd>已合併：PR #60（2026-12-06 23:26 America/Los_Angeles，PST，UTC−08:00，main <span class="mono">7c5e31b</span>），收入 v0.12.5（<a href="20261206-release-0-12-5.html">release-0-12-5</a>）。人工驗收待執行。</dd>
         <dt>分支／PR／base SHA</dt><dd>claude/project-thread-h0lsgn（雲端 session 指定的分支名稱），從 origin/main d391372（#58，v0.12.4）開；<a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/60">PR #60</a>。</dd>
         <dt>交接版本／同步狀態</dt><dd>以分支最新 head 為準。</dd>
         <dt>工作區／環境</dt><dd>Linux 雲端容器，Python 3.13、uv 0.11。</dd>
@@ -57,7 +57,7 @@
           <tr><td>本分支</td><td><code>uv run python tools/i18n.py check</code></td><td>通過</td><td>無</td></tr>
         </tbody>
       </table></div>
-      <div class="panel-body"><p>CI：PR 建立後執行。審閱：使用者。人工驗收：未執行（要在授權環境用真實的文件夾試建立與調整）。</p></div>
+      <div class="panel-body"><p>CI：PR #60 head <span class="mono">8cf7559</span> 的靜態檢查、測試 Python 3.12 與 3.13 都通過。合併後 main <span class="mono">7c5e31b</span> 的測試 Python 3.12 失敗在 <code>test_browser_python_flow</code>（Python 套件環境準備時 pandas 的 import 檢查），同樣的失敗在合併前 main <span class="mono">d391372</span> 的每晚完整測試（運行 47594384224，2026-12-05 17:41 America/Los_Angeles，PST，UTC−08:00）就出現過，和本修正無關；已重跑一次。審閱：使用者合併。人工驗收：未執行（要在授權環境用真實的文件夾試建立與調整）。</p></div>
     </section>
     <section class="panel" id="receipt">
       <div class="panel-header"><h2>接收確認</h2></div>
@@ -68,7 +68,8 @@
       <div class="panel-body"><ul class="points">
         <li>2026-12-06 23:12 America/Los_Angeles（PST，UTC−08:00），使用者：回報 Agent API 不能正確操作文件夾，附脫敏的問題說明。</li>
         <li>2026-12-06 23:20 America/Los_Angeles（PST，UTC−08:00），Claude：重現並確認是路由沒有傳 <code>folderId</code>（沒有保存）。</li>
-        <li>2026-12-06 23:40 America/Los_Angeles（PST，UTC−08:00），Claude：實作、測試與文件完成，寫本紀錄；提交並推送，開 PR。</li>
+        <li>2026-12-06 23:24～23:25 America/Los_Angeles（PST，UTC−08:00），Claude：實作、測試與文件完成，寫本紀錄；提交並推送，開 PR #60（23:24；本紀錄原先寫的 23:40、23:45 是估計，以這裡為準）。</li>
+        <li>2026-12-06 23:26 America/Los_Angeles（PST，UTC−08:00），使用者：合併 PR #60（main 7c5e31b，CI 的測試還在跑），並要求打標籤發布、部署（release-0-12-5）。</li>
       </ul></div>
     </section>
   </div>
