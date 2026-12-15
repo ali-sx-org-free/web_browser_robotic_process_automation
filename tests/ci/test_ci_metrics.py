@@ -19,6 +19,7 @@ from tools.ci_metrics import (
     alert,
     artifact_group,
     billed_minutes,
+    billing_multiplier,
     charges,
     fetch_billing,
     file_times,
@@ -154,32 +155,55 @@ def test_month_status_projects_when_the_included_amount_runs_out() -> None:
         run: Json = {"run_id": day, "attempt": 1, "started_at": f"2026-12-{day:02d}T01:00:00+00:00"}
         return run, {"run_id": day, "attempt": 1, "duration_s": minutes * 60.0, "sku": sku}
 
-    pairs = [job(day, 50) for day in (1, 2, 3)]  # 每天 3.1 美元
+    pairs = [job(day, 50) for day in (1, 2, 3)]  # 每天 macOS 50 分＝內含 500 分、3.1 美元
     pairs.append(job(30, 10, "linux"))  # 上個月（11-30）也算進近 7 天
     pairs[-1][0]["started_at"] = "2026-11-30T12:00:00+00:00"
     runs = [run for run, _ in pairs]
     jobs = [item for _, item in pairs]
     now = datetime(2026, 12, 4, 0, 0, tzinfo=UTC)
 
-    month = month_status(charges(runs, jobs), [], now, 18.0)
+    month = month_status(charges(runs, jobs), [], now, 3000)
     assert round(month.spent, 2) == 9.3
-    assert round(month.rate, 4) == round((9.3 + 0.06) / 7, 4)
-    assert round(month.ratio, 3) == round(9.3 / 18, 3)
+    assert month.quota == 1500
+    assert round(month.rate, 4) == round((1500 + 10) / 7, 4)
+    assert month.ratio == 0.5
     assert month.exhausted_at is not None
     assert month.exhausted_at.date().isoformat() == "2026-12-10"
-    # 官方帳單比估算高時以官方為準
+    assert month.over == 0
+    # 官方帳單比估算高時以官方為準；項目名稱決定倍率
     official: Json = {
         "date": "2026-12-03",
         "product": "actions",
+        "sku": "Actions macOS 3-core",
         "unit": "Minutes",
-        "gross": 20.0,
+        "quantity": 400,
+        "gross": 24.8,
     }
-    over = month_status(charges(runs, jobs), [official], now, 18.0)
-    assert over.used == 20.0
+    over = month_status(charges(runs, jobs), [official], now, 3000)
+    assert over.used == 4000
+    assert over.official == 24.8
     assert over.exhausted_at == now
-    # 估算已經超過：用完的時間是累計第一次超過的那個工作
-    burned = month_status(charges(runs, jobs), [], now, 5.0)
+    # 估算已經超過：用完的時間是累計第一次超過的那個工作，之後的工作算超出的金額
+    burned = month_status(charges(runs, jobs), [], now, 1000)
     assert burned.exhausted_at == datetime(2026, 12, 2, 1, 0, tzinfo=UTC)
+    assert round(burned.over, 2) == 3.1
+    # 跨過門檻的那個工作只算超出的部分
+    partial = month_status(charges(runs, jobs), [], now, 1200)
+    assert partial.exhausted_at == datetime(2026, 12, 3, 1, 0, tzinfo=UTC)
+    assert round(partial.over, 2) == round(3.1 * 300 / 500, 2)
+
+
+def test_quota_minutes_follow_the_multipliers() -> None:
+    """2026-12-07 被擋時估算 17.29 美元：額度是 3,000 分鐘，Windows ×2、macOS ×10。"""
+    runs: list[Json] = [{"run_id": 1, "attempt": 1, "started_at": "2026-12-01T01:00:00+00:00"}]
+    jobs: list[Json] = [
+        {"run_id": 1, "attempt": 1, "duration_s": 60.0 * minutes, "sku": sku}
+        for sku, minutes in (("linux", 1385), ("windows", 666), ("macos", 38), ("free", 5))
+    ]
+    items = charges(runs, jobs)
+    assert sum(item.quota for item in items) == 1385 + 666 * 2 + 38 * 10
+    assert billing_multiplier("Actions Windows") == 2
+    assert billing_multiplier("actions_linux") == 1
 
 
 def test_file_times(tmp_path: Path) -> None:
@@ -335,15 +359,17 @@ def test_alert_once_per_level_per_month(tmp_path: Path) -> None:
     write_jsonl(data / JOBS, [{**job_row, "workflow": "每晚完整測試", "job": "完整測試"}])
     now = datetime(2026, 12, 1, 9, 0, tzinfo=UTC)
 
-    text = alert(data, now, 18.0, "https://example.test/tree/ci-metrics")  # 9.3 美元＝52%
+    # macOS 150 分＝內含 1,500 分＝3,000 分的 50%
+    text = alert(data, now, 3000, "https://example.test/tree/ci-metrics")
     assert text is not None
-    assert "**52%**" in text
-    assert "- 每晚完整測試（排程）：9.30 美元" in text
+    assert "每月內含 3,000 分的 **50%**（1,500 分，估算 9.30 美元；" in text
+    assert "- 每晚完整測試（排程）：1,500 分（9.30 美元）" in text
     assert "https://example.test/tree/ci-metrics" in text
-    assert alert(data, now, 18.0) is None  # 同一個門檻不再發
+    assert alert(data, now, 3000) is None  # 同一個門檻不再發
     assert [row["level"] for row in read_jsonl(data / ALERTS)] == [0.5]
-    assert alert(data, now, 10.0) is not None  # 93%：到了下一個門檻
-    assert [row["level"] for row in read_jsonl(data / ALERTS)] == [0.5, 0.8]
+    assert alert(data, now, 1800) is not None  # 83%：到了下一個門檻
+    assert alert(data, now, 1600) is not None  # 94%：90% 的門檻
+    assert [row["level"] for row in read_jsonl(data / ALERTS)] == [0.5, 0.8, 0.9]
 
 
 def test_report_lists_workflows_files_and_recent_runs(tmp_path: Path) -> None:
@@ -358,7 +384,8 @@ def test_report_lists_workflows_files_and_recent_runs(tmp_path: Path) -> None:
     assert (
         "帳單月 2026-10（UTC，從 2026-09-30 17:00 America/Los_Angeles（PDT，UTC−07:00）起）" in text
     )
-    assert "到目前估算 **0.07 美元**，是每月內含 18.00 美元的 0%。" in text
+    # Linux 7 分＋Windows 3 分 ×2
+    assert "到目前用了內含分鐘 **13 分**，是每月 3,000 分的 0%；估算 0.07 美元。" in text
     assert "| Linux | 2 | 7 | 0.04 美元 | 58% |" in text
     assert "| Windows | 1 | 3 | 0.03 美元 | 42% |" in text
     assert "| CI | PR | 3 | 10 | 0.07 美元 | 100% |" in text

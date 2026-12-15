@@ -15,12 +15,12 @@
     <section class="panel" id="identity">
       <div class="panel-header"><h2>任務與責任</h2></div>
       <div class="panel-body"><dl class="spec-list">
-        <dt>任務 ID／更新時間</dt><dd>20261130-actions-cost；2026-12-01 06:20 America/Los_Angeles（PST，UTC−08:00）</dd>
+        <dt>任務 ID／更新時間</dt><dd>20261130-actions-cost；2026-12-15 09:20 America/Los_Angeles（PST，UTC−08:00）</dd>
         <dt>需求來源／驗收條件</dt><dd>使用者 2026-11-30 16:27 America/Los_Angeles（PST，UTC−08:00）在 Claude 專案對話：「做一個獨立小項目“分析github Action費用并且分析降低成本的方案”，前期監控這個項目使用Action的詳細花費，有積纍后，嘗試給出方案，并且在合適的時間實作。」背景：11 月底 Actions 額度用完（12/1 重置），PR #49 的 CI 與標籤建置被擋。完成條件：(1) 每個流程、工作、系統、觸發方式的分鐘與費用有持續的紀錄；(2) 有資料支撐的降低成本方案；(3) 使用者同意的方案經 PR 實作。</dd>
         <dt>範圍／不包含</dt><dd>範圍：本倉庫的 workflow、<code>tools/ci_metrics.py</code>、CI 文檔（三語）、交接紀錄。<code>ali-sx-org-free/projects_site_v01</code> 沒有 workflow，不產生 Actions 費用（2026-11-30 查證）。不包含：組織的帳單設定與預算（使用者在 GitHub 設定）。</dd>
         <dt>主責／審閱／接收方</dt><dd>主責：Claude（雲端 session）；審閱與合併、倉庫變數與 Secret：使用者；接收方：未指定</dd>
         <dt>修改檔案／整合者</dt><dd>全部在 PR #50（三個提交，2026-11-30 起一起合併）。止血：<code>.github/workflows/nightly.yml</code>、<code>.github/workflows/setup-scripts.yml</code>、<code>docs/develop/ci.html</code> 與英文、簡中版；<code>handoff/decisions.html</code>、<code>handoff/tasks/index.html</code>（共用檔案，合併時以 main 為準）、本紀錄。監控、自架機器：<code>tools/ci_metrics.py</code>、<code>tests/ci/test_ci_metrics.py</code>、<code>.github/workflows/ci-metrics.yml</code>、<code>tools/ci_changes.py</code>、<code>tests/ci/test_ci_changes.py</code>、<code>.github/workflows/nightly.yml</code>、<code>.github/workflows/ci.yml</code>、CI 文檔三語；私有倉庫的一鍵安裝：<code>scripts/setup.sh</code>、<code>scripts/setup-linux.sh</code>、<code>scripts/setup.ps1</code>、<code>.github/workflows/setup-scripts.yml</code>、<code>tests/ci/test_setup_git_token.py</code>、<code>docs/develop/quickstart.html</code>、<code>setup.html</code>、<code>remote-worker.html</code>（三語）；<code>handoff/decisions.html</code>、本紀錄</dd>
-        <dt>狀態</dt><dd>監控中：PR #50（止血、監控、自架機器、私有倉庫的一鍵安裝）2026-12-01 00:54 PST 已合併，11-09 以後的運行已補記；等使用者註冊自架機器、設倉庫變數；降低成本的方案等資料累積（約 12 月中）</dd>
+        <dt>狀態</dt><dd>方案待使用者選擇：12 月的內含額度在 12-06 23:25 PST 用完、CI 停到 12-14；降低成本的方案（<a href="https://claude.ai/artifact/PehB4vgR69fU77xrMN6BpV">方案文件</a>，Claude Doc）2026-12-15 提出，等使用者在決定卡片選組合。費用紀錄改以 3,000 分鐘與倍率計的 PR 在做；自架機器仍未註冊</dd>
         <dt>分支／PR／base SHA</dt><dd><code>claude/project-thread-qcy6rf</code>；PR 見追加紀錄；base <code>621e274</code>（origin/main，2026-11-30 fetch）</dd>
         <dt>交接版本／同步狀態</dt><dd>以 PR 的最新 head 為準</dd>
         <dt>工作區／環境</dt><dd>Linux 雲端容器、Python 3.13.18、uv 0.11.32（依 <code>uv.lock</code> 安裝）。這個環境的 GitHub 權限只到倉庫層級：讀不到組織帳單（<code>/organizations/…/settings/billing/*</code>）、倉庫變數與 Actions 快取用量；運行、工作與產物讀得到。</dd>
@@ -54,7 +54,7 @@
         <li><strong>候選方向（建議，未決定）：</strong>PR 與推送仍約每天 1.35 美元（不含 macOS），光這部分就超過每月 18 美元；可能的做法（自架 Linux、Windows 已實作）：自架 Mac 也接手 PR 上的 macOS 工作、每晚的瀏覽器重跑次數從 2 降到 1 或 0（佔 macOS 70 分鐘的六成）、Python 3.12 的完整測試移到每週、合併前後不重複跑同一組輸入、在組織帳單設一個有上限的預算。</li>
         <li><strong>決定：</strong>使用者 2026-11-30 16:37 PST 在決定卡片選「暫停 macOS＋排程改每週」；16:38 PST 要用自己的 Mac 跑每晚的 macOS；17:06 PST 在決定卡片選「CI 用 token clone 照測」（PR #50 的 Rocky 8 從零開始因倉庫私有、匿名 clone 失敗，見 PR 留言）。21:57 PST 要加自架的 Linux、Windows。四者都記在 <a href="../decisions.html">決定</a>。實作選擇（Claude）：改成週六（和每週的桌面完整建置同一天，週末 PR 少）；流程名稱沿用「每晚完整測試」，運行紀錄、issue 標題與 <code>ci_metrics.py</code> 的追蹤清單不必改。</li>
         <li><strong>12 月初的用量（估算，未對官方帳單）：</strong>12-01 到 06:03 PST 約 8.91 美元，已接近每月內含 18 美元的 50％；大多是 PR #50、#51 本身的運行：PR 改了 <code>nightly.yml</code> 時每晚完整測試整組試跑（Windows 2.14、Linux 1.37 美元），CI 約 2.5 美元，發布的 macOS 0.74 美元。照這個速度內含額度幾天內就用完，所以自架 Linux、Windows 越早接手越好。<code>ci-metrics</code> 分支總覽的「本月約 348 美元」用近 7 天的平均，還含改成每週以前的每天排程，12-07 以前會高估。另外 main 的 CI 目前是紅的、會引來重跑：Python 3.12 的 pandas 匯入（#17，11-29 起）與 Firefox 影片時序的偶發失敗；Windows Worker 測試偶爾卡住到 30 分逾時（c3030aa、d97cdd4），沒有單一測試的逾時，卡住時白白跑滿 30 分。這兩點列入候選方向。</li>
-        <li><strong>下一個具體動作：</strong>使用者照 CI 文檔「自架機器跑測試」註冊機器、設變數（機器顯示 Idle 後再設）；Claude 在自架機器第一次運行後核對結果、更新文檔；約 12 月中依 <code>ci-metrics</code> 分支的紀錄提出降低成本的方案。</li>
+        <li><strong>下一個具體動作：</strong>使用者在決定卡片選組合（建議 A＋B＋C：自架 Linux、Windows 接上，發布的 macOS 與其他流程的「執行範圍」也走自架機器）；Claude 依選擇開 PR。使用者照<a href="https://claude.ai/artifact/EEJw2w7zAnEPfHa35uXEJs">搭建指南</a>註冊機器、設變數（機器顯示 Idle 後再設）。</li>
         <li><strong>未提交／stash／ignored 產物：</strong>無（分析用的 API 資料只在雲端容器的暫存目錄，可用上面的方法重新取得）。</li>
       </ul></div>
     </section>
@@ -83,6 +83,7 @@
         <li>2026-11-30 21:45～22:10 America/Los_Angeles（PST，UTC−08:00），Claude：使用者問自己的 Linux、Windows 能不能跑，回覆可行性、要搬的工作與省下的費用；使用者 21:57 PST 說「幫我加一下Linux、windows，我有機器可以跑。」實作 <code>LINUX_RUNNER</code>、<code>WINDOWS_RUNNER</code> 與三種機器的設定文檔（第三個提交）。</li>
         <li>2026-12-01 00:54 America/Los_Angeles（PST，UTC−08:00），使用者：合併 PR #50（merge <code>c3030aa</code>）。</li>
         <li>2026-12-01 01:20～06:03 America/Los_Angeles（PST，UTC−08:00），Claude：補記 11-09 以後沒記的運行。一次補完約 1,200 次運行要 2,500 次以上 API 呼叫，超過 <code>GITHUB_TOKEN</code> 每小時 1,000 次，還會擠到同時在跑的 CI，所以分五批、每批間隔約一小時手動觸發 <code>ci-metrics.yml</code>（<code>since</code> 依序 11-28、11-27、11-15、11-12、11-09），各補記 206、171、237、226、195 次，日誌沒有 API 失敗的警告。<code>ci-metrics</code> 分支現有 1,579 次運行；11-09～11-30 另有 223 次沒有任何工作（145 次是舊的每個流程結束各跑一次時被取消的運行耗時紀錄，其餘是沒開始就失敗），不計費，也不會被記錄。12 月初的用量見「進度、決定與下一步」。</li>
+        <li>2026-12-15 09:00～09:20 America/Los_Angeles（PST，UTC−08:00），Claude：整理降低成本的方案。查證 12 月：12-05 00:25 PST 預警到 81%（以 18 美元估算）；12-06 23:25 PST（12-07 07:25 UTC）起工作被擋（「recent account payments have failed or your spending limit needs to be increased」），被擋的有每日費用紀錄 7 次、12-12 週六的每週完整測試與一鍵安裝腳本、Dependabot PR 的 6 個流程、main 的 CI；12-13 05:51 PST 仍被擋、12-14 02:00 PST 前恢復（原因看不到）。被擋時估算只有 17.29 美元，但 Linux 1,385 分＋Windows 666 分 ×2＋macOS 38 分 ×10 約 3,100：內含額度是 GitHub Team 的 3,000 分鐘（倍率計），不是 18 美元，Windows 用額度比價錢快，預警偏晚。補記被擋期間漏掉的 12-04 以後的運行（69 次）。以 11-09～12-06 的節奏（CI 的 PR 運行約每天 4.5 次；macOS 只算發布、排程照每週）每月約 9,900 額度分鐘；方案與每項省下的分鐘寫成<a href="https://claude.ai/artifact/PehB4vgR69fU77xrMN6BpV">方案文件</a>，在專案對話用決定卡片請使用者選組合。費用紀錄（<code>tools/ci_metrics.py</code>、<code>ci-metrics.yml</code>、CI 文檔三語）改以內含分鐘計：<code>MULTIPLIERS</code>、<code>INCLUDED_MINUTES</code>（倉庫變數 <code>ACTIONS_INCLUDED_MINUTES</code>，取代 <code>ACTIONS_INCLUDED_USD</code>），加 90% 門檻，用完後估算超出部分的金額；文檔的補記說明改成分批。</li>
       </ul></div>
     </section>
   </div>

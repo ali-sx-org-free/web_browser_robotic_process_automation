@@ -143,7 +143,7 @@ gh workflow run desktop.yml --ref 分支名称 -f targets=recorder-macos-arm64,w
         </table>
       </div>
       <div class="panel-body prose">
-        <p>每晚完整测试与一键安装脚本的完整范围在 2026-11-30 以前每天跑。仓库改成私有后 Actions 每月只内含 18 美元，这两个调度每天约 9 美元（macOS 占八成），用户决定改成每周六一次、同时暂停 macOS（2026-11-30）；要恢复每天跑，把两个 workflow 的 <code>cron</code> 改回 <code>"17 20 * * *"</code>、<code>"47 20 * * *"</code>。调度放在仓库最空闲的时段：20:17 UTC 是 America/Los_Angeles 13:17 PDT（UTC−07:00）／12:17 PST（UTC−08:00），新加坡 04:17（周六的调度在新加坡是周日）。调度失败时自动开（或更新）一个 <code>ci-schedule</code> 标签的 issue；一直排不到机器而被取消的工作（注记写「The job was not acquired by Runner」，macOS 较常见）也算，留言会注明那个系统这次没有测、不是测试失败，可以在运行页按「Re-run failed jobs」补跑（2026-10-29 起；之前这种情况不开 issue，整个运行是红的却没有通知）。PR 上比的是合并后的内容（GitHub 测的是 PR 合并进 main 的结果）；同一个分支推了新版本，旧的运行会被取消。依赖更新的 PR 由 GitHub Actions 开，只自动触发 CI，其他流程要等有人往那个分支推送。CI 的 Linux 测试与 Windows 的 Worker 测试各最多跑 30 分钟，卡住时直接失败（2026-10-21 起；之前没有上限，Windows 上卡住的运行会一直跑到 GitHub 的 6 小时上限）。</p>
+        <p>每晚完整测试与一键安装脚本的完整范围在 2026-11-30 以前每天跑。仓库改成私有后 Actions 每月只内含 3,000 分钟（Windows 一分钟算 2 分、macOS 算 10 分），这两个调度每天约 9 美元（macOS 占八成），用户决定改成每周六一次、同时暂停 macOS（2026-11-30）；要恢复每天跑，把两个 workflow 的 <code>cron</code> 改回 <code>"17 20 * * *"</code>、<code>"47 20 * * *"</code>。调度放在仓库最空闲的时段：20:17 UTC 是 America/Los_Angeles 13:17 PDT（UTC−07:00）／12:17 PST（UTC−08:00），新加坡 04:17（周六的调度在新加坡是周日）。调度失败时自动开（或更新）一个 <code>ci-schedule</code> 标签的 issue；一直排不到机器而被取消的工作（注记写「The job was not acquired by Runner」，macOS 较常见）也算，留言会注明那个系统这次没有测、不是测试失败，可以在运行页按「Re-run failed jobs」补跑（2026-10-29 起；之前这种情况不开 issue，整个运行是红的却没有通知）。PR 上比的是合并后的内容（GitHub 测的是 PR 合并进 main 的结果）；同一个分支推了新版本，旧的运行会被取消。依赖更新的 PR 由 GitHub Actions 开，只自动触发 CI，其他流程要等有人往那个分支推送。CI 的 Linux 测试与 Windows 的 Worker 测试各最多跑 30 分钟，卡住时直接失败（2026-10-21 起；之前没有上限，Windows 上卡住的运行会一直跑到 GitHub 的 6 小时上限）。</p>
         <p>Windows 的每晚完整测试开跑前，把动态连接端口从默认的 49152～65535（16384 个）放大到 10000～65535：连接关闭后还要等 TIME_WAIT 才放回去，连跑三遍时本机网站、管理 Portal 与浏览器之间的短连接可能把它用完，Chromium 回报 <code>net::ERR_NO_BUFFER_SPACE</code>（2026-10-27 第 3 遍，issue #99）。测试与产品的固定连接端口（8080 起的管理 Portal、测试网站）都在 10000 以下，不受影响。每一遍结束时另外注记 TCP 连接依状态的数量与还在跑的 Chromium、Firefox、Node 进程，再遇到时分得出是连接端口用完还是进程没有结束（2026-10-29 起）。</p>
       </div>
     </section>
@@ -341,12 +341,12 @@ rm rpa-update-ci.pem</pre>
     <section class="panel" id="metrics">
       <div class="panel-header"><h2>运行耗时与费用记录</h2><span class="badge blue">2026-11-30 起每天一次、含费用</span></div>
       <div class="panel-body prose">
-        <p>「运行耗时记录」流程（<code>tools/ci_metrics.py</code>）每天 00:37 UTC 跑一次：把前三天结束的运行（<strong>全部流程</strong>，含它自己、bootstrap、RPA Python 运行环境与 Dependabot）追加到仓库的 <code>ci-metrics</code> 分支，记一笔产物与缓存的用量，有 token 时取官方帐单，再重新产生总览 <code>README.md</code>。不碰 main，也不触发其他流程。2026-11-30 以前是每个流程结束后各跑一次，每次至少计 1 分钟，一个月约 700 分钟（约 4 美元，内含额度的四分之一），而且只记六个流程。</p>
-        <p>总览在 GitHub 切到 <code>ci-metrics</code> 分支就看得到：本帐单月的估算费用、照近 7 天的速度预估月底与内含额度用完的时间；近 30 天依机器、依流程与触发、最贵的工作；官方帐单；保存；各流程近 7 天与前 7 天的比较（含费用）；每天的机器时间与费用；最慢的测试文件；最近的运行。</p>
+        <p>「运行耗时记录」流程（<code>tools/ci_metrics.py</code>）每天 00:37 UTC 跑一次：把前三天结束的运行（<strong>全部流程</strong>，含它自己、bootstrap、RPA Python 运行环境与 Dependabot）追加到仓库的 <code>ci-metrics</code> 分支，记一笔产物与缓存的用量，有 token 时取官方帐单，再重新产生总览 <code>README.md</code>。不碰 main，也不触发其他流程。2026-11-30 以前是每个流程结束后各跑一次，每次至少计 1 分钟，一个月约 700 分钟（约 4 美元，内含 3,000 分钟的四分之一），而且只记六个流程。</p>
+        <p>总览在 GitHub 切到 <code>ci-metrics</code> 分支就看得到：本帐单月用掉的内含分钟与估算费用、照近 7 天的速度预估月底与内含额度用完的时间；近 30 天依机器、依流程与触发、最贵的工作；官方帐单；保存；各流程近 7 天与前 7 天的比较（含费用）；每天的机器时间与费用；最慢的测试文件；最近的运行。</p>
         <ul class="points">
-          <li><strong>估算。</strong>每个工作的运行时间无条件进位到分钟（GitHub 的计费规则）× <code>PRICES</code> 的单价（每分钟美元：Linux 0.006、Linux arm64 0.005、Windows 0.010、macOS 0.062；自建机器与 Dependabot 不计，2026-11-30 查证 <a href="https://docs.github.com/en/billing/reference/actions-runner-pricing">价目表</a>）。只算这个仓库、不含保存；价目表改了只要改 <code>PRICES</code>。</li>
-          <li><strong>内含额度。</strong>GitHub Team 每月内含 18 美元的运算额度（以金额计，不是分钟），产物保存 2 GB（和 Packages 共用），缓存每个仓库 10 GB（<a href="https://docs.github.com/en/billing/concepts/product-billing/github-actions">计费说明</a>）。帐单月以 UTC 计。额度是整个组织共用的；方案改了就设仓库变量 <code>ACTIONS_INCLUDED_USD</code>。</li>
-          <li><strong>预警。</strong>本月用量（估算与官方帐单较大的一个）第一次到内含额度的 50%、80%、100% 时，开一个 <code>ci-cost</code> 标签的 issue「Actions 费用预警（YYYY-MM）」，之后的门槛留言在同一个 issue。用完后预算是 0 时工作排不到机器，CI 与发布都会停到下个月，所以 80% 时就要决定：暂停 macOS、减少调度，或在组织的帐单设置调高预算。</li>
+          <li><strong>估算。</strong>每个工作的运行时间无条件进位到分钟（GitHub 的计费规则）× <code>PRICES</code> 的单价（每分钟美元：Linux 0.006、Linux arm64 0.005、Windows 0.010、macOS 0.062；自建机器与 Dependabot 不计，2026-11-30 查证 <a href="https://docs.github.com/en/billing/reference/actions-runner-pricing">价目表</a>）。内含分钟＝计费分钟 × <code>MULTIPLIERS</code> 的倍率（Linux 1、Windows 2、macOS 10）。只算这个仓库、不含保存；价目表改了只要改 <code>PRICES</code>。</li>
+          <li><strong>内含额度。</strong>GitHub Team 每月内含 3,000 分钟，Windows 一分钟算 2 分、macOS 算 10 分；产物保存 2 GB（和 Packages 共用），缓存每个仓库 10 GB（<a href="https://docs.github.com/en/billing/concepts/product-billing/github-actions">计费说明</a>）。帐单月以 UTC 计。额度是整个组织共用的；方案改了就设仓库变量 <code>ACTIONS_INCLUDED_MINUTES</code>。2026-12-15 以前以为是 18 美元，但 2026-12-07 07:25 UTC 工作被挡时估算只有 17.29 美元，照倍率算的分钟数约 3,100；Windows 用掉额度比它的价钱快，以美元计的预警会偏晚（<a href="../../../handoff/tasks/20261130-actions-cost.html">记录</a>）。</li>
+          <li><strong>预警。</strong>本月用掉的内含分钟（估算与官方帐单换算较大的一个）第一次到内含额度的 50%、80%、90%、100% 时，开一个 <code>ci-cost</code> 标签的 issue「Actions 费用预警（YYYY-MM）」，之后的门槛留言在同一个 issue。用完后预算是 0 时工作排不到机器，CI 与发布都会停到下个月，所以 80% 时就要决定：把 CI 交给<a href="#self-hosted">自建机器</a>、暂停 macOS、减少调度，或在组织的帐单设置调高预算。用完后「运行耗时记录」自己也排不到机器，100% 的预警可能要等额度恢复才发得出来。</li>
         </ul>
         <dl class="spec-list">
           <dt><code>data/runs.jsonl</code></dt><dd>每次运行（重跑各一行）：触发方式、分支、结果、耗时（含排队）、最长排队、各系统的机器时间</dd>
@@ -357,14 +357,14 @@ rm rpa-update-ci.pem</pre>
           <dt><code>data/alerts.jsonl</code></dt><dd>已经发过的预警（每个帐单月每个门槛一次）</dd>
         </dl>
         <p><strong>官方帐单（选用）。</strong><code>GITHUB_TOKEN</code> 读不到组织的帐单，要另外给一把唯读 token：组织的拥有者在 GitHub › Settings › Developer settings › Personal access tokens › Fine-grained tokens 产生一把，Resource owner 选组织、Repository access 选 Public repositories（不需要任何仓库）、Organization permissions 的 Administration 选 Read-only；组织要求核准时到组织设置核准。再把它存成仓库的 Secret <code>ACTIONS_BILLING_TOKEN</code>。这把 token 能读组织的管理设置（唯读），到期前要换。没有设置时只有估算，总览会注明。</p>
-        <p>补记历史：手动触发「运行耗时记录」，<code>since</code> 填 UTC 日期，例如 <code>2026-11-09</code>；空白是最近三天，已经记过的不会重复。每次测试的 annotations 也有一则「pytest 耗时」，列出最慢的文件与测试。</p>
+        <p>补记历史：手动触发「运行耗时记录」，<code>since</code> 填 UTC 日期，例如 <code>2026-11-09</code>；空白是最近三天，已经记过的不会重复。每次运行要读它的工作、产物与测试报告，<code>GITHUB_TOKEN</code> 每小时只有 1,000 次 API 调用，所以一次补几天、隔一小时再补下一段（2026-12-01 补 11-09 以后的约 1,000 次运行，分五批）。每次测试的 annotations 也有一则「pytest 耗时」，列出最慢的文件与测试。</p>
       </div>
-      <pre class="source"># 补记 11-09 之后的全部运行（第一次合并后运行一次，补上之前没记的流程）
-gh workflow run ci-metrics.yml -f since=2026-11-09
+      <pre class="source"># 补记某天之后的运行（一次几天，隔一小时再补下一段）
+gh workflow run ci-metrics.yml -f since=2026-12-04
 # 官方帐单的 token（粘贴产生的 token）
 gh secret set ACTIONS_BILLING_TOKEN
-# 方案的内含额度不是 18 美元时
-gh variable set ACTIONS_INCLUDED_USD --body 18</pre>
+# 方案的内含分钟不是 3,000 时
+gh variable set ACTIONS_INCLUDED_MINUTES --body 3000</pre>
     </section>
   </div>
 </main>
