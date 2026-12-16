@@ -136,7 +136,7 @@ jobs:
       PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
       - name: 自架 Mac：和 GitHub 的 macos-15 一樣用 python.org 的 Python 3.13 打包
         # PyInstaller 把建置用的 Python 打包進 App。GitHub 的 macos-15 用 python.org 的安裝檔
         # （/Library/Frameworks/Python.framework，支援舊版 macOS）；自架 Mac 上 uv 可能先找到

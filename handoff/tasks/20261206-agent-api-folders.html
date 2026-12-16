@@ -20,7 +20,7 @@
         <dt>範圍／不包含</dt><dd>範圍：Agent API 建立場景的 <code>folderId</code>（保存、校驗、回傳）；建立與放進文件夾改成同一把鎖裡完成（Portal 的建立也一起用）；搬移時索引與 <code>folders.yaml</code> 不一致不再默默放在根目錄；建立場景的冪等鍵比對請求內容；新接口 <code>GET /domains/{id}/folders</code>、<code>PUT /scenes/{id}/folder</code>；三語訊息與文件。不包含：Agent API 新增、改名、刪除文件夾；Agent API 換場景的領域；補正正式環境已建立在根目錄的場景（由環境所有者在授權環境用新接口逐一調整，不刪除重建）；發布新版本。</dd>
         <dt>主責／審閱／接收方</dt><dd>Claude（雲端 session）實作、測試與文件；使用者審閱並合併 PR；部署未指定。</dd>
         <dt>修改檔案／整合者</dt><dd>apps/server/src/rpa_server/ 的 agent_api.py、agents.py、api.py、folders.py、services.py、locales（三語）；測試 apps/server/tests/test_agent_api.py、test_folders.py；文件 docs/design/agent-api.html、docs/develop/agent-api-guide.html、docs/design/portal.html#folders（三語）。Claude 整合。</dd>
-        <dt>狀態</dt><dd>已合併：PR #60（2026-12-06 23:26 America/Los_Angeles，PST，UTC−08:00，main <span class="mono">7c5e31b</span>），收入 v0.12.5（<a href="20261206-release-0-12-5.html">release-0-12-5</a>）。人工驗收待執行。</dd>
+        <dt>狀態</dt><dd>已合併：PR #60（2026-12-06 23:26 America/Los_Angeles，PST，UTC−08:00，main <span class="mono">7c5e31b</span>），收入 v0.12.5（<a href="20261206-release-0-12-5.html">release-0-12-5</a>，已發布，正式伺服器 2026-12-14 已升到 0.12.5）。人工驗收待執行。</dd>
         <dt>分支／PR／base SHA</dt><dd>claude/project-thread-h0lsgn（雲端 session 指定的分支名稱），從 origin/main d391372（#58，v0.12.4）開；<a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/60">PR #60</a>。</dd>
         <dt>交接版本／同步狀態</dt><dd>以分支最新 head 為準。</dd>
         <dt>工作區／環境</dt><dd>Linux 雲端容器，Python 3.13、uv 0.11。</dd>
