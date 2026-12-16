@@ -32,9 +32,9 @@ from typing import TYPE_CHECKING, Final, cast
 import click
 
 from rpa_cli.i18n import t
-from testsite.server import ADDRESS_IN_USE, start_in_background
 from testsite.server import DEFAULT_PORT as TESTSITE_PORT
 from testsite.server import LOOPBACK as TESTSITE_HOST
+from testsite.server import address_in_use, start_in_background
 
 if TYPE_CHECKING:
     import uvicorn
@@ -65,8 +65,6 @@ PROBE_TIMEOUT: Final = 5.0
 
 Portal 第一次產生 OpenAPI 文件要花時間，在忙碌的電腦上會超過 1 秒。
 """
-
-_IN_USE: Final = ADDRESS_IN_USE
 
 
 def _is_loopback(host: str) -> bool:
@@ -178,7 +176,7 @@ def open_listener(
         try:
             return _bind(host, candidate), candidate, skipped
         except OSError as error:
-            if error.errno not in _IN_USE:
+            if not address_in_use(error):
                 detail = error.strerror or str(error)
                 message = t("cli.serve.bind_failed", host=host, port=candidate, error=detail)
                 raise click.ClickException(message) from None

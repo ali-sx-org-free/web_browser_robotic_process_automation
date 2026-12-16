@@ -4,6 +4,7 @@
 只測綁定埠號的部分，不真的啟動伺服器（那部分在 apps/server 的端到端測試）。
 """
 
+import errno
 import json
 import socket
 import threading
@@ -18,6 +19,7 @@ import pytest
 import uvicorn
 from click.testing import CliRunner
 
+from rpa_cli import serve
 from rpa_cli.i18n import install_click_translations
 from rpa_cli.main import build_cli
 from rpa_cli.serve import (
@@ -48,6 +50,31 @@ def occupied() -> Generator[int, None, None]:
         yield holder.getsockname()[1]
     finally:
         holder.close()
+
+
+class ReservedPortError(OSError):
+    """Windows 綁定保留範圍（例如 Hyper-V）的埠號時 Python 拋出的錯誤：Python 把 WSAEACCES（10013）
+    換成 errno.EACCES（13），10013 只留在 winerror（2026-11-27 issue #21 的失敗就是這樣）。"""
+
+    winerror = 10013
+
+
+def refuse_with(monkeypatch: pytest.MonkeyPatch, refused: int, error: OSError) -> None:
+    """綁定 refused 時拋出 error；其他埠號綁到系統給的空埠號（只測 open_listener 的判斷）。"""
+
+    def bind(host: str, port: int) -> socket.socket:
+        if port == refused:
+            raise error
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        sock.bind((host, 0))
+        return sock
+
+    monkeypatch.setattr(serve, "_bind", bind)
+
+
+def free_port() -> int:
+    with occupied() as port:
+        return port  # 離開時釋放：沒有程式在聽，認 Portal 時立刻被拒絕
 
 
 @contextmanager
@@ -91,6 +118,29 @@ def test_default_port_falls_back_to_the_next_free_one() -> None:
         sock.close()
     assert skipped == busy
     assert busy < chosen < busy + 5
+
+
+def test_windows_reserved_port_falls_back_to_the_next_one(monkeypatch: pytest.MonkeyPatch) -> None:
+    first = free_port()
+    reserved = ReservedPortError(
+        errno.EACCES,
+        "An attempt was made to access a socket in a way forbidden by its access permissions",
+    )
+    refuse_with(monkeypatch, first, reserved)
+    sock, chosen, skipped = open_listener(HOST, None, first=first, count=3)
+    sock.close()
+    assert (chosen, skipped) == (first + 1, first)
+
+
+def test_permission_denied_elsewhere_is_not_treated_as_busy(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Linux／macOS 綁定特權埠的 EACCES（沒有 winerror）照樣報錯，不換埠號。"""
+    first = free_port()
+    refuse_with(monkeypatch, first, PermissionError(errno.EACCES, "Permission denied"))
+    with pytest.raises(click.ClickException) as raised:
+        open_listener(HOST, None, first=first, count=3)
+    assert raised.value.message == f"無法監聽 {HOST}:{first}：Permission denied"
 
 
 def test_explicit_busy_port_explains_what_to_do() -> None:
