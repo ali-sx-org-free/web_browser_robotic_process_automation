@@ -26,6 +26,7 @@ import uvicorn
 from rpa_runner.pyruntime import ENV_RUNTIME, MANIFEST, platform_tag
 from rpa_server.app import create_app
 from rpa_server.config import Settings, sqlite_url
+from rpa_server.pypackages.locks import PYTHON_MINOR
 from rpa_server.services import Services
 from testsite.browsers import require_engine
 from testsite.server import export_csv, running
@@ -40,7 +41,18 @@ JsonObject = dict[str, object]
 
 @pytest.fixture
 def runtime(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """假的 RPA Python 運行環境 1.0.0：Portal 的背景 worker 與它開的 Runner 都用它。"""
+    """假的 RPA Python 運行環境 1.0.0：Portal 的背景 worker 與它開的 Runner 都用它。
+
+    用跑測試的直譯器建，所以只在它和運行環境 1 是同一個 Python 次版本時跑：Python 節點用「套件 #1」
+    （內附的預設套件），它的 wheel 照運行環境挑 cp313 的（rpa_server.pypackages.locks），其他版本的
+    直譯器載不進 numpy、lxml 這些編譯過的模組，套件環境的 import 檢查一定失敗（issue #17：CI 的
+    Python 3.12 在推到 main 與每晚完整測試時跑全部測試，每次都在這裡失敗）。
+    """
+    current = f"{sys.version_info.major}.{sys.version_info.minor}"
+    if current != PYTHON_MINOR:
+        pytest.skip(
+            f"套件 #1 的 wheel 是運行環境 1 的 Python {PYTHON_MINOR} 用的，Python {current} 載不進"
+        )
     root = tmp_path / "runtime"
     subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(root)], check=True)
     manifest = {"version": "1.0.0", "platform": platform_tag(), "python": sys.version.split()[0]}
