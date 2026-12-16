@@ -79,6 +79,7 @@
         <li>2026-12-14 17:26 America/Los_Angeles（PST，UTC−08:00），Claude：核對 #24（標籤、流程含「發布」一步、Release 與附件、「從 v0.12.4 升級」、沒有其他標籤）都通過後批准，升級任務 #25 解鎖。</li>
         <li>2026-12-14 17:2x～17:37 America/Los_Angeles（PST，UTC−08:00），worker：領 #25，校驗更新檔，完整備份並驗證後 <code>bin/rpa update</code>；實際版本 0.12.5、遷移 0023、資料與設定保留，交付。</li>
         <li>2026-12-14 17:58 America/Los_Angeles（PST，UTC−08:00），Claude：逐條核對 #25（更新檔的 SHA-256 另外和 SHA256SUMS.txt 對過）後批准；hub 項目 #23 隨之結束。</li>
+        <li>2026-12-15 20:27 America/Los_Angeles（PST，UTC−08:00），Claude（更正）：上方「已知的 CI 紅燈」不是偶發。main 的「測試（Python 3.12）」跑全部測試時，假運行環境載不進套件 #1 的 cp313 wheel，每次都失敗；PR 的 3.12 只跑不需瀏覽器的測試，所以 PR 通過。原因與修正見 <a href="20261215-ci-issues-17-21.html">20261215-ci-issues-17-21</a>。和本版的修改無關的結論不變。</li>
       </ul></div>
     </section>
   </div>
