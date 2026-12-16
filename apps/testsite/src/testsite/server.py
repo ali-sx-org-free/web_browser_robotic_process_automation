@@ -49,7 +49,6 @@ from urllib.parse import quote, unquote, urlsplit
 
 __all__ = [
     "ACCOUNTS",
-    "ADDRESS_IN_USE",
     "DEFAULT_PORT",
     "LOOPBACK",
     "MAX_QUANTITY",
@@ -58,6 +57,7 @@ __all__ = [
     "SESSION_COOKIE",
     "WILDCARD_HOSTS",
     "StartState",
+    "address_in_use",
     "create_server",
     "export_csv",
     "is_testsite",
@@ -105,17 +105,23 @@ MAX_QUANTITY: Final = 30
 SESSION_COOKIE: Final = "rpa_testsite_session"
 _MAX_BODY: Final = 8192
 
-ADDRESS_IN_USE: Final = frozenset(
-    code
-    for code in (
-        errno.EADDRINUSE,
-        getattr(errno, "WSAEADDRINUSE", None),
-        # Windows 保留給其他服務的埠號（例如 Hyper-V）綁定時回報存取被拒
-        getattr(errno, "WSAEACCES", None),
-    )
-    if code is not None
+_IN_USE_ERRNO: Final = frozenset(
+    code for code in (errno.EADDRINUSE, getattr(errno, "WSAEADDRINUSE", None)) if code is not None
 )
-"""綁定埠號失敗、代表「已經有人在用」的錯誤碼。"""
+_WSAEACCES: Final = 10013
+"""Windows 的 WSAEACCES（errno.WSAEACCES 只有 Windows 的 errno 模組有）。"""
+
+
+def address_in_use(error: OSError) -> bool:
+    """綁定埠號的 OSError 是否代表這個埠號不能用、可以換一個：已經有人在用，或 Windows 保留給
+    其他服務（例如 Hyper-V、WSL、Docker 的保留範圍，``netsh int ipv4 show excludedportrange``）。
+
+    Windows 保留的埠號綁定時回報 WSAEACCES（10013），但 Python 把 errno 換成 EACCES（13），原本的
+    代碼只留在 ``error.winerror``（只有 Windows 的 OSError 有）；所以看 winerror，不看 errno。只看
+    errno 的 EACCES 也會把 Linux／macOS 綁定特權埠（1024 以下）的權限不足誤當成被占用。
+    """
+    return error.errno in _IN_USE_ERRNO or getattr(error, "winerror", None) == _WSAEACCES
+
 
 type StartState = Literal["started", "running", "busy", "failed"]
 
@@ -418,7 +424,7 @@ def start_in_background(
     try:
         server = create_server(port, host)
     except OSError as error:
-        if error.errno not in ADDRESS_IN_USE:
+        if not address_in_use(error):
             return None, "failed", error.strerror or str(error)
         return None, ("running" if is_testsite(port, host) else "busy"), ""
     threading.Thread(target=server.serve_forever, name="testsite", daemon=True).start()

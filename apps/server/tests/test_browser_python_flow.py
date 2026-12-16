@@ -6,10 +6,13 @@
 以出參傳遞（file、number、object），所有節點在同一台（本機的）Worker。
 
 Portal 用 uvicorn 在背景執行緒啟動（含背景 worker），場景用 Chromium 無頭執行；運行環境和
-packages/rpa_runner/tests/test_python_nodes.py 一樣用假的（標準函式庫的 venv）。
+packages/rpa_runner/tests/test_python_nodes.py 一樣用假的（標準函式庫的 venv），但直譯器要和
+運行環境 1 同一個 Python 次版本（見 :func:`runtime_python`）。
 """
 
 import json
+import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -26,6 +29,7 @@ import uvicorn
 from rpa_runner.pyruntime import ENV_RUNTIME, MANIFEST, platform_tag
 from rpa_server.app import create_app
 from rpa_server.config import Settings, sqlite_url
+from rpa_server.pypackages.locks import PYTHON_MINOR
 from rpa_server.services import Services
 from testsite.browsers import require_engine
 from testsite.server import export_csv, running
@@ -38,12 +42,56 @@ MONTH = "2026-11"
 JsonObject = dict[str, object]
 
 
+def runtime_python() -> str | None:
+    """建假運行環境的直譯器：和運行環境 1 同一個 Python 次版本（PYTHON_MINOR）的。
+
+    Python 節點用「套件 #1」（內附的預設套件），它的 wheel 照運行環境挑 cp313 的
+    （rpa_server.pypackages.locks），別的版本的直譯器載不進 numpy、lxml 這些編譯過的模組，套件環境的
+    import 檢查一定失敗（issue #17：CI 的 Python 3.12 推到 main 與每晚完整測試時跑全部測試，以前用
+    跑測試的直譯器建，每次都在這裡失敗）。跑測試的就是這個版本時直接用它，否則請 uv 找一個
+    （``uv python find``，不下載；CI 的 Python 3.12 工作先 ``uv python install 3.13``）。
+    """
+    if f"{sys.version_info.major}.{sys.version_info.minor}" == PYTHON_MINOR:
+        return sys.executable
+    uv = shutil.which("uv")
+    if uv is None:
+        return None
+    env = {key: value for key, value in os.environ.items() if key != "UV_PYTHON"}
+    found = subprocess.run(
+        [uv, "python", "find", "--no-project", PYTHON_MINOR],
+        capture_output=True,
+        text=True,
+        env=env,
+        check=False,
+    )
+    path = found.stdout.strip()
+    return path if found.returncode == 0 and path else None
+
+
 @pytest.fixture
 def runtime(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """假的 RPA Python 運行環境 1.0.0：Portal 的背景 worker 與它開的 Runner 都用它。"""
+    """假的 RPA Python 運行環境 1.0.0：Portal 的背景 worker 與它開的 Runner 都用它。
+
+    找不到 Python 3.13 時略過；RPA_REQUIRE_BROWSER=1（CI 與一鍵安裝腳本）時改為失敗，和缺瀏覽器
+    一樣，不讓環境沒準備好卻顯示通過。
+    """
+    python = runtime_python()
+    if python is None:
+        problem = (
+            f"找不到 Python {PYTHON_MINOR}（假的運行環境 1 要用）：uv python install {PYTHON_MINOR}"
+        )
+        if os.environ.get("RPA_REQUIRE_BROWSER") == "1":
+            pytest.fail(problem)
+        pytest.skip(problem)
     root = tmp_path / "runtime"
-    subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(root)], check=True)
-    manifest = {"version": "1.0.0", "platform": platform_tag(), "python": sys.version.split()[0]}
+    subprocess.run([python, "-m", "venv", "--without-pip", str(root)], check=True)
+    version = subprocess.run(
+        [python, "-c", "import platform; print(platform.python_version())"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    manifest = {"version": "1.0.0", "platform": platform_tag(), "python": version}
     (root / MANIFEST).write_text(json.dumps(manifest), encoding="utf-8")
     monkeypatch.setenv(ENV_RUNTIME, str(root))
     monkeypatch.setenv("RPA_CACHE_DIR", str(tmp_path / "cache"))

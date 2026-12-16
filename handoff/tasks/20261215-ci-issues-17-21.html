@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>20261215-ci-issues-17-21 · 瀏覽器 RPA</title>
+<link rel="stylesheet" href="../../docs/design-system/assets/portal.css">
+<link rel="stylesheet" href="../handoff.css">
+</head>
+<body>
+<main id="main">
+  <nav class="handoff-nav" aria-label="任務紀錄"><a href="../index.html">交接總入口</a><a href="../collaboration.html">共用協作流程</a><a href="index.html">任務索引</a></nav>
+  <div class="heading"><div><h1>20261215-ci-issues-17-21：Python 3.12 的套件環境測試與 Windows 保留埠號</h1><p>issue #17（每晚完整測試）最近的失敗與 main 每次推送的「測試（Python 3.12）」紅燈是同一個原因：假的運行環境用跑測試的 Python 3.12 建，套件 #1 卻是 cp313 的 wheel，必然失敗。issue #21（一鍵安裝腳本）2026-11-27 的失敗是 Windows 保留埠號的判斷從來沒有生效：Python 把 WSAEACCES（10013）換成 errno 13。</p></div></div>
+  <div class="stack">
+    <section class="panel" id="identity">
+      <div class="panel-header"><h2>任務與責任</h2></div>
+      <div class="panel-body"><dl class="spec-list">
+        <dt>任務 ID／更新時間</dt><dd>20261215-ci-issues-17-21；2026-12-15 20:50 America/Los_Angeles（PST，UTC−08:00）</dd>
+        <dt>需求來源／驗收條件</dt><dd>使用者 2026-12-15 20:06 America/Los_Angeles（PST，UTC−08:00）在 Claude 專案討論串請 Claude 看 issue 的情況；Claude 回報 #17、#21、#55 的原因後，使用者 20:15 回覆「好的，開PR幫我修復」，範圍是 Claude 提的 #17、#21 兩項。驗收：main 推送與每晚完整測試的 Python 3.12 不再因 <code>test_browser_python_flow</code> 失敗；Windows 上綁定保留範圍的埠號時，<code>rpa serve</code> 改試下一個埠號、測試網站回報「被占用」，而 Linux／macOS 的權限不足照樣報錯。</dd>
+        <dt>範圍／不包含</dt><dd>範圍：<code>apps/server/tests/test_browser_python_flow.py</code> 的假運行環境，與 CI（<code>ci.yml</code>、<code>nightly.yml</code>）Python 3.12 工作另外裝的 Python 3.13；<code>apps/testsite/src/testsite/server.py</code> 判斷「埠號不能用」的方式與 <code>apps/cli/src/rpa_cli/serve.py</code> 的使用處；<code>apps/cli/tests/test_serve.py</code> 的回歸測試。不包含：#55 Actions 費用（另見 <a href="20261130-actions-cost.html">20261130-actions-cost</a>）；main 上 Windows Worker 測試的偶發失敗（Firefox 錄影對時、填表逾時，見下方「未完成」）；關閉 issue（由使用者看下一次排程結果後決定）。</dd>
+        <dt>主責／審閱／接收方</dt><dd>Claude（雲端 session）實作與測試；使用者審閱並合併 PR。</dd>
+        <dt>修改檔案／整合者</dt><dd>上列程式／測試檔與兩個 workflow，加上本紀錄、任務索引與兩份相關紀錄的追加。Claude 整合；沒有共用的遷移、uv.lock 或多語言目錄。</dd>
+        <dt>狀態</dt><dd>待審閱：<a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/65">PR #65</a>。</dd>
+        <dt>分支／PR／base SHA</dt><dd>claude/project-thread-pqmp58（雲端 session 指定的分支名稱），從 origin/main <span class="mono">6e67e8d</span>（#64）開；<a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/65">PR #65</a>。</dd>
+        <dt>交接版本／同步狀態</dt><dd>以分支最新 head 為準。</dd>
+        <dt>工作區／環境</dt><dd>Linux 雲端容器；uv 0.11.32；Python 3.13.18（專案的 .venv）與系統的 Python 3.12.3（另一個 uv 環境）；Playwright 1.66.0。</dd>
+      </dl></div>
+    </section>
+    <section class="panel" id="cause">
+      <div class="panel-header"><h2>根因與證據</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>#17：不是偶發。</strong>CI 的「測試（Python 3.12）」在 PR 上只跑 <code>not browser</code>，推到 main、手動觸發與每晚完整測試才跑全部，所以 PR 都綠、合進 main 才紅。查到的失敗：main 推送從 b60be04（2026-12-02 10:37 PST）到 141dfb3（2026-12-15 18:55 PST）每一次都在 <code>test_browser_python_flow</code>，每晚完整測試 2026-11-28 18:36 PST（run 46210564864）與 2026-12-05 19:11 PST（run 47594384224）也是；錯誤都是「套件 #1 的環境準備失敗：import check failed: pandas（import pandas: ImportError: Unable to import required d…lxml/__init__.py）」。<a href="20261206-release-0-12-5.html">v0.12.5 的紀錄</a>把它記成和本版無關、重跑一次；重跑只是 PR 的部分範圍。</li>
+        <li><strong>#17 的原因。</strong>測試的假運行環境用 <code>sys.executable</code> 建 venv；Python 節點用「套件 #1」（內附的預設套件），而 <code>rpa_server.pypackages.locks</code> 只為運行環境 1 的 Python 3.13 挑 wheel（<code>PYTHON_MINOR = "3.13"</code>）。本機用 Python 3.12.3 跑修改前的測試，重現同一個錯誤；下載的 wheel 標籤是 numpy 2.5.4 <code>cp313-cp313-manylinux_2_27_x86_64</code>、lxml 6.1.3 <code>cp313-cp313-manylinux_2_26_x86_64</code>、pandas 3.1.0 <code>cp313-cp313-manylinux_2_24_x86_64</code>，Python 3.12 載不進這些編譯過的模組。產品不受影響：運行環境 1 固定是 Python 3.13.14。</li>
+        <li><strong>#21 的原因。</strong>一鍵安裝腳本排程 run 46100551790（2026-11-27 19:31 PST 開始），「從零開始（windows-latest）」只有 <code>apps/cli/tests/test_serve.py::test_default_port_falls_back_to_the_next_free_one</code> 失敗：「無法監聽 127.0.0.1:56126：An attempt was made to access a socket in a way forbidden by its access permissions」，也就是埠號落在 Windows 的保留範圍。<code>ADDRESS_IN_USE</code> 早就列了 <code>errno.WSAEACCES</code>（10013），但 CPython 的 <code>PC/errmap.h</code>（<code>winerror_to_errno</code>）把 WSAEACCES 換成 <code>winerror - 10000</code>，所以 <code>error.errno</code> 是 13（EACCES），10013 只留在 <code>error.winerror</code>，判斷永遠對不到。影響：Windows 上 <code>rpa serve</code> 的預設埠號（8080～8089）或測試網站的 8765 剛好在 Hyper-V／WSL／Docker 的保留範圍時，直接報錯，不會換下一個。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="progress">
+      <div class="panel-header"><h2>進度、決定與下一步</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>已完成（#17）：</strong>假運行環境改用和運行環境 1 同一個 Python 次版本（<code>PYTHON_MINOR</code>，3.13）的直譯器建：跑測試的就是 3.13 時用它，否則用 <code>uv python find --no-project 3.13</code> 找（不下載；拿掉 setup-uv 設的 <code>UV_PYTHON</code>），manifest 的 <code>python</code> 寫那個直譯器的版本。找不到時略過，<code>RPA_REQUIRE_BROWSER=1</code>（CI 與一鍵安裝腳本）時改為失敗，和缺瀏覽器的規則相同。CI 的 <code>ci.yml</code>（Python 3.12 而且要跑瀏覽器測試時）與 <code>nightly.yml</code>（Python 3.12）在安裝依賴後加一步 <code>uv python install 3.13</code>。所以 Python 3.12 的工作照樣跑這個測試，不是略過。一鍵安裝腳本照 <code>.python-version</code> 用 3.13，不受影響。</li>
+        <li><strong>已完成（#21）：</strong><code>testsite.server.ADDRESS_IN_USE</code> 換成 <code>address_in_use(error)</code>：errno 是 EADDRINUSE／WSAEADDRINUSE，或 <code>winerror</code> 是 10013。不比對 errno 的 EACCES，免得把 Linux／macOS 綁定特權埠的權限不足當成被占用。<code>rpa serve</code> 的 <code>open_listener</code> 與測試網站的 <code>start_in_background</code> 都改用它。新測試：Windows 保留埠號（errno 13、winerror 10013）時改用下一個埠號；沒有 winerror 的 EACCES 照樣回「無法監聽…」。</li>
+        <li><strong>決定（實作選擇）：</strong>#17 第一版（7c9096b）是在非 3.13 時略過；之後改成在 Python 3.12 的工作裝 Python 3.13 給假運行環境用，讓 3.12 的工作照樣跑這個測試，不用略過換綠燈。多一步 <code>uv python install 3.13</code>（數秒，GitHub 的 python-build-standalone）。沒有在 PR 寫關閉 issue 的關鍵字，由使用者看排程結果後決定是否關閉 #17、#21（沿用 <a href="20261111-nightly-firefox-video.html">20261111-nightly-firefox-video</a> 的做法）。</li>
+        <li><strong>未完成／阻礙：</strong>main 上 Windows Worker 測試偶發失敗（例如 141dfb3 的 <code>Locator.fill</code> 逾時、10f897a 的 Firefox 錄影對時、b60be04 的日誌內容），沒有開 issue，也不在本任務範圍。</li>
+        <li><strong>下一個具體動作：</strong>使用者審閱並合併 PR。合併後看 main 推送的「測試（Python 3.12）」與週六（2026-12-19 12:17 PST）的每晚完整測試、12:47 PST 的一鍵安裝腳本排程；都通過時由使用者決定是否關閉 #17、#21。</li>
+        <li><strong>未提交／stash／ignored 產物：</strong>無。本機驗證時在 <code>/tmp</code> 建的 Python 3.12 環境與 Playwright 瀏覽器連結是暫存的，不屬於倉庫。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="validation">
+      <div class="panel-header"><h2>驗證與審閱</h2></div>
+      <div class="table-scroll"><table class="wrap">
+        <thead><tr><th>版本／環境</th><th>命令或步驟</th><th>結果／證據</th><th>未覆蓋範圍</th></tr></thead>
+        <tbody>
+          <tr><td>base <span class="mono">6e67e8d</span>（修改前），Python 3.12.3</td><td><code>uv run pytest apps/server/tests/test_browser_python_flow.py</code>（Python 3.12 的 uv 環境）</td><td>1 個失敗，錯誤和 CI 相同（套件 #1 的 pandas import 檢查）；wheel 標籤如上</td><td>本機 Playwright 1.66 要的 Chromium 1259／ffmpeg 1013 用容器內附的 Chromium 1243／ffmpeg 1011 連結代替</td></tr>
+          <tr><td>第一版（7c9096b，非 3.13 略過），Python 3.12.3</td><td>同上；<code>uv run pytest apps/cli/tests/test_serve.py</code></td><td>流程測試 1 個略過；serve 20 個通過</td><td>同上；已被下一列取代</td></tr>
+          <tr><td>改用 3.13 建假運行環境，Python 3.12.3（<code>UV_PYTHON=3.12</code>、<code>RPA_REQUIRE_BROWSER=1</code>）</td><td><code>uv run pytest apps/server/tests/test_browser_python_flow.py</code></td><td>1 個通過；假運行環境的 manifest 是 Python 3.13.18。找不到 uv 時（PATH 只有 /usr/bin:/bin）：沒設 <code>RPA_REQUIRE_BROWSER</code> 略過、設了失敗，訊息「找不到 Python 3.13（假的運行環境 1 要用）：uv python install 3.13」</td><td>同上</td></tr>
+          <tr><td>base＋本分支的差異，Python 3.13.18</td><td><code>uv run pytest apps/server/tests/test_browser_python_flow.py apps/cli/tests/test_serve.py</code></td><td>21 個通過（含流程測試）；改用 3.13 建假運行環境後流程測試再跑一次，通過</td><td>同上</td></tr>
+          <tr><td>同上</td><td><code>uv run pytest tests/ci -n 4</code>（workflow 的檢查）</td><td>290 個通過</td><td><code>uv python install 3.13</code> 那一步要等 CI 實際執行</td></tr>
+          <tr><td>同上</td><td><code>uv run ruff check .</code>、<code>uv run ruff format --check .</code>、<code>uv run pyright</code>、<code>uv run python tools/i18n.py check</code>、<code>git diff --check</code></td><td>通過；pyright 0 個錯誤、11 個警告（和 base 相同，都是桌面端的平台套件）</td><td>無</td></tr>
+          <tr><td>同上</td><td><code>uv run pytest -m "not browser" -n 4</code></td><td>2693 個通過、7 個跳過</td><td>瀏覽器測試只跑了上列兩個檔案</td></tr>
+          <tr><td>Windows</td><td>保留埠號的真實綁定</td><td>未執行（雲端容器是 Linux）；用模擬 Windows 錯誤（errno 13、winerror 10013）的回歸測試代替</td><td>真實 Windows 由 CI 的 Windows 工作與一鍵安裝腳本排程覆蓋</td></tr>
+        </tbody>
+      </table></div>
+      <div class="panel-body"><p>CI：第一版 head <span class="mono">9f6b2ce</span> 的「測試（Python 3.12）」、靜態檢查、一鍵安裝腳本與伺服器分發包等已通過（PR 上的 3.12 只跑不需瀏覽器的測試）；之後的 head 見 PR #65。人工驗收：未執行；審閱者：未審閱。</p></div>
+    </section>
+    <section class="panel" id="receipt">
+      <div class="panel-header"><h2>接收確認</h2></div>
+      <div class="panel-body"><p>未接收。</p></div>
+    </section>
+    <section class="panel" id="log">
+      <div class="panel-header"><h2>追加紀錄</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li>2026-12-15 20:27 America/Los_Angeles（PST，UTC−08:00），Claude：讀 issue #17、#21、#55 與相關 run 的 job 日誌與註記；本機重現 #17；完成兩項修改與上列本機驗證，建立本紀錄。</li>
+        <li>2026-12-15 20:28 America/Los_Angeles（PST，UTC−08:00），Claude：推送並開 PR #65（head 9f6b2ce）。</li>
+        <li>2026-12-15 20:50 America/Los_Angeles（PST，UTC−08:00），Claude：#17 改成不略過：Python 3.12 的工作裝 Python 3.13 給假運行環境用（測試的 fixture、<code>ci.yml</code>、<code>nightly.yml</code>），本機在 Python 3.12 下跑通過；更新本紀錄。</li>
+      </ul></div>
+    </section>
+  </div>
+</main>
+</body>
+</html>
