@@ -7,6 +7,8 @@
 - **寫入**：存檔、發布、封存、搬領域、角色的增刪改都先寫資料夾，再更新資料庫的索引。
 - **文件夾**（2026-11-30）：folders.yaml 的讀寫，以及 scene_folders、scenes.folder_id 這兩個索引的
   重建（載入時、整理文件夾之後；rpa_server.folders）。
+- **專案**（2026-12-16）：projects.yaml 的讀寫；載入時依它重建 workflows.project_id，本機沒有的專案
+  自動建立（排在最後），檔案的 updatedAt 較新時改用檔案的名稱與說明（寫入在 rpa_server.projects）。
 - **載入**：伺服器啟動時載入全部領域，「重新載入」時載入一個領域。逐項校驗後在一個交易裡更新索引；
   單一項目有問題只略過那一項，問題記在領域的 problems；pack.yaml 不見或代號不同時，整個領域
   保持上一次的索引。代號全域唯一（D8）：另一個領域已經有同一個代號時，後來的那個不載入。
@@ -42,6 +44,7 @@ from rpa_core.pack import (
     COMPOSITE_FILE,
     COMPOSITES_DIR,
     PACK_FILE,
+    PROJECT_NAME_MAX,
     REVISIONS_DIR,
     ROLES_DIR,
     SCENE_FILE,
@@ -61,6 +64,9 @@ from rpa_core.pack import (
     PackManifest,
     PackRequirement,
     PackSource,
+    ProjectDefinition,
+    ProjectLayout,
+    ProjectsManifest,
     PublishedRef,
     RevisionInfo,
     RoleDefinition,
@@ -80,11 +86,13 @@ from rpa_core.pack import (
     read_folders,
     read_model,
     read_pack,
+    read_projects,
     read_scene,
     timestamp,
     workflow_text,
     write_folders,
     write_model,
+    write_projects,
 )
 from rpa_core.workflow import Workflow, parse_workflow
 from rpa_server.config import COMPOSITES_DOMAIN
@@ -92,6 +100,7 @@ from rpa_server.domain import FINISHED, LOCAL_WORKER, now
 from rpa_server.i18n import t
 from rpa_server.models import (
     Domain,
+    Project,
     RemoteWorker,
     Revision,
     Role,
@@ -112,6 +121,7 @@ __all__ = [
     "UNASSIGNED_DOMAIN",
     "LoadReport",
     "PackStore",
+    "project_definition",
 ]
 
 logger = logging.getLogger("rpa_server")
@@ -121,9 +131,10 @@ UNASSIGNED_DOMAIN: Final = "unassigned"
 RUN_MANIFEST: Final = "run.json"
 """執行目錄的說明檔。"""
 RUN_MANIFEST_VERSION: Final = 1
-LAYOUT_VERSION: Final = 3
+LAYOUT_VERSION: Final = 4
 """資料目錄的格式：1 是 M11 之前（scenes/），2 是領域資料夾（domains/），3 是組合場景也在
-領域資料夾裡（composites/，M11 PR 2）。"""
+領域資料夾裡（composites/，M11 PR 2），4 是組合場景屬於哪個專案也在領域資料夾裡（projects.yaml，
+2026-12-16）。"""
 _SERVER_SETTING: Final = "server"
 _LAYOUT_SETTING: Final = "storage_layout"
 _ROLE_FILE_SUFFIX: Final = ".yaml"
@@ -193,6 +204,17 @@ def _remove_tree(folder: Path) -> None:
 
     if folder.exists():
         shutil.rmtree(folder, onexc=retry)
+
+
+def project_definition(project: Project, composites: Iterable[str] = ()) -> ProjectDefinition:
+    """資料庫的專案 → projects.yaml 的一項（名稱、說明、修改時間，加上給的組合場景代號）。"""
+    return ProjectDefinition(
+        id=project.id,
+        name=project.name[:PROJECT_NAME_MAX],
+        description=project.description,
+        updated_at=timestamp(project.updated_at),
+        composites=list(composites),
+    )
 
 
 class PackStore:
@@ -397,6 +419,66 @@ class PackStore:
             folder_id = layout.folder_of.get(scene.id)
             if scene.folder_id != folder_id:
                 scene.folder_id = folder_id
+
+    def projects(self, domain_id: str) -> tuple[ProjectsManifest | None, list[PackIssue]]:
+        """領域的 projects.yaml（沒有就是空的）；讀不到或格式不對時是 (None, 問題)。"""
+        return read_projects(self.pack_dir(domain_id))
+
+    def write_projects(self, domain_id: str, manifest: ProjectsManifest) -> None:
+        with self.lock:
+            write_projects(self.pack_dir(domain_id), manifest)
+
+    def apply_projects(self, session: Session, domain_id: str, layout: ProjectLayout) -> None:
+        """依整理好的 projects.yaml 重建這個領域的組合場景屬於哪個專案（workflows.project_id）。
+
+        檔案裡的專案本機沒有就建立（排在最後）；兩邊的 updatedAt 不同時以較新的為準：檔案較新就
+        改用檔案的名稱與說明，本機較新而名稱或說明不同就把本機的寫回檔案（例如拉到別台較舊的
+        那份），推送後其他伺服器也換上。來源缺失的組合場景保留原本的歸屬（執行紀錄還在專案頁）。
+        檔案讀不到時什麼都不改，保留上一次的索引。
+        """
+        if not layout.readable:
+            return
+        moment = now()
+        stale: dict[str, Project] = {}
+        for item in layout.projects:
+            stamp = parse_timestamp(item.updated_at)
+            description = item.description or None
+            row = session.get(Project, item.id)
+            if row is None:
+                last = session.scalar(select(func.max(Project.position)))
+                session.add(
+                    Project(
+                        id=item.id,
+                        name=item.name,
+                        description=description,
+                        position=(last if last is not None else -1) + 1,
+                        created_at=moment,
+                        updated_at=stamp,
+                    )
+                )
+                session.flush()
+            elif stamp > row.updated_at:
+                row.name, row.description, row.updated_at = item.name, description, stamp
+            elif stamp < row.updated_at and (row.name, row.description) != (item.name, description):
+                stale[row.id] = row
+        for row in session.scalars(
+            select(WorkflowRow).where(
+                WorkflowRow.domain_id == domain_id, WorkflowRow.missing.is_(False)
+            )
+        ):
+            project_id = layout.project_of.get(row.code)
+            if row.project_id != project_id:
+                row.project_id = project_id
+        if stale:
+            manifest, _ = self.projects(domain_id)
+            if manifest is not None:
+                projects = [
+                    project_definition(stale[item.id], item.composites)
+                    if item.id in stale
+                    else item
+                    for item in manifest.projects
+                ]
+                self.write_projects(domain_id, ProjectsManifest(projects=projects))
 
     def scene_entry(self, scene_id: str) -> tuple[SceneEntry | None, list[PackIssue]]:
         """讀取一個場景資料夾（版本、驗證紀錄、發布門檻）。"""
@@ -627,6 +709,8 @@ class PackStore:
                 self.apply_folders(session, domain_id, pack.folders)
                 roles = self._apply_roles(session, domain_id, pack.roles.values(), issues)
                 self._apply_composites(session, domain_id, pack.composites.values(), issues)
+                session.flush()
+                self.apply_projects(session, domain_id, pack.projects)
                 domain.problems = [issue.to_json() for issue in issues]
                 domain.loaded_at = now()
                 session.commit()
@@ -818,7 +902,9 @@ class PackStore:
 
         格式 1 → 2：M11 之前的場景、版本、角色（先把 rpa.db 與 scenes/ 備份到
         backups/<時間>-before-domains/）。格式 2 → 3：資料庫裡的組合場景搬進「組合場景」領域
-        （先備份 rpa.db 到 backups/<時間>-before-composites/）。每一步都可以重跑：中斷後下次啟動
+        （先備份 rpa.db 到 backups/<時間>-before-composites/）。格式 3 → 4：資料庫裡組合場景屬於
+        哪個專案寫成各領域的 projects.yaml（只新增檔案，不改資料庫，不必備份）；一定要在載入領域
+        之前做，否則載入時依檔案重建索引會清掉這些歸屬。每一步都可以重跑：中斷後下次啟動
         接著做，最後才記下格式的版本。回傳這次有沒有搬資料。
         """
         with self.lock:
@@ -846,13 +932,15 @@ class PackStore:
                     migrated = has_data
                 state["version"] = 2
                 self._save_layout(state)
-            if has_workflows:
+            if current < 3 and has_workflows:
                 # 同一次啟動剛做過格式 2 的備份就不再備份（那份已經有組合場景）
                 if not backed_up and not state.get("backup_composites"):
                     state["backup_composites"] = self._backup("before-composites")
                     self._save_layout(state)
                 self._migrate_composites(composites_name, composites_description)
                 migrated = True
+            if has_workflows:
+                self._export_projects()
             state["version"] = LAYOUT_VERSION
             self._save_layout(state)
             return migrated
@@ -1489,6 +1577,36 @@ class PackStore:
                 )
             session.commit()
         logger.warning("%s", t("packs.composites_migrated", count=len(rows), server=server.name))
+
+    def _export_projects(self) -> None:
+        """格式 3 → 4：資料庫裡組合場景屬於哪個專案 → 各領域的 projects.yaml（併進已有的檔案）。"""
+        with self.sessions() as session:
+            members: dict[str, dict[str, list[str]]] = {}
+            for row in session.scalars(
+                select(WorkflowRow).where(
+                    WorkflowRow.project_id.is_not(None), WorkflowRow.domain_id.is_not(None)
+                )
+            ):
+                if row.domain_id and row.project_id:
+                    by_project = members.setdefault(row.domain_id, {})
+                    by_project.setdefault(row.project_id, []).append(row.code)
+            count = 0
+            for domain_id, by_project in sorted(members.items()):
+                if not (self.pack_dir(domain_id) / PACK_FILE).is_file():
+                    continue
+                manifest, _ = self.projects(domain_id)
+                existing = {item.id: item for item in (manifest.projects if manifest else [])}
+                for project_id, codes in by_project.items():
+                    project = session.get(Project, project_id)
+                    if project is None:
+                        continue
+                    current = existing.get(project_id)
+                    composites = [*(current.composites if current else []), *codes]
+                    existing[project_id] = project_definition(project, composites)
+                    count += len(codes)
+                self.write_projects(domain_id, ProjectsManifest(projects=list(existing.values())))
+        if count:
+            logger.warning("%s", t("packs.projects_exported", count=count))
 
 
 def _node_status(value: str) -> NodeStatus:

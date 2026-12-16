@@ -22,7 +22,7 @@
   <div class="stack">
     <section class="panel panel-body">
       <dl class="spec-list">
-        <dt>日期</dt><dd class="mono">2026-10-19（提議，#40）；2026-10-19（使用者確認 D1～D11）；2026-10-20（M11 PR 1～3 合併）；2026-11-30（加上場景管理的文件夾 <code>folders.yaml</code>）</dd>
+        <dt>日期</dt><dd class="mono">2026-10-19（提議，#40）；2026-10-19（使用者確認 D1～D11）；2026-10-20（M11 PR 1～3 合併）；2026-11-30（加上場景管理的文件夾 <code>folders.yaml</code>）；2026-12-16（加上組合場景屬於哪個專案 <code>projects.yaml</code>）</dd>
         <dt>影響範圍</dt><dd>rpa-core（<code>rpa_core.pack</code> 資料夾格式與校驗）、rpa-cli（<code>rpa pack check</code>）、rpa-server（<code>packs.py</code> 載入與紀錄、<code>gitsync.py</code>、遷移 0010～0012、領域管理與組合場景頁）；資料夾的結構（<code>domains/</code>、<code>git/</code>、<code>work/</code>、<code>workflow-runs/</code>、<code>backups/</code>）</dd>
         <dt>相關</dt><dd><a href="0001-dsl-as-source-of-truth.html">ADR 0001</a>（DSL 是唯一真實來源）；<a href="0008-sqlite-and-postgresql.html">ADR 0008</a>（資料庫）；<a href="0009-scenario-contract.html">ADR 0009</a>（驗證的就是發布的）；<a href="0012-remote-workers.html">ADR 0012</a>、<a href="0014-desktop-apps.html">ADR 0014</a>（worker 與錄製端自帶檔案）；設計與決定見任務紀錄 <code>handoff/tasks/20261019-data-storage.html</code></dd>
       </dl>
@@ -40,8 +40,8 @@
         <div class="panel-header"><h2>決策</h2></div>
         <div class="panel-body">
           <ul class="points">
-            <li><strong>領域資料夾。</strong><code>domains/&lt;領域&gt;/</code> 有 <code>pack.yaml</code>（名稱、說明、依賴的領域與它們的來源）、<code>scenes/</code>、<code>roles/</code>、<code>composites/</code>，以及選用的 <code>folders.yaml</code>（場景管理的文件夾，只影響頁面的顯示；2026-11-30）。場景與組合場景同一套規則：說明檔＋不可變的版本目錄＋版本說明檔（雜湊）＋驗證紀錄。格式在 <code>rpa_core.pack</code>，<code>rpa pack check</code> 不開 Portal 也能校驗。</li>
-            <li><strong>資料庫是索引。</strong>啟動、拉取、按「重新載入」時依資料夾重建；只在資料庫的是每台自己的設定（網址覆寫、排序、資料來源、同步狀態）。</li>
+            <li><strong>領域資料夾。</strong><code>domains/&lt;領域&gt;/</code> 有 <code>pack.yaml</code>（名稱、說明、依賴的領域與它們的來源）、<code>scenes/</code>、<code>roles/</code>、<code>composites/</code>，以及選用的 <code>folders.yaml</code>（場景管理的文件夾，只影響頁面的顯示；2026-11-30）與 <code>projects.yaml</code>（組合場景屬於專案空間的哪個專案，連同那些專案的名稱與說明；2026-12-16，見<a href="../design/portal.html#project-files">管理 Portal › 專案歸屬跟著領域進 git</a>）。場景與組合場景同一套規則：說明檔＋不可變的版本目錄＋版本說明檔（雜湊）＋驗證紀錄。格式在 <code>rpa_core.pack</code>，<code>rpa pack check</code> 不開 Portal 也能校驗。</li>
+            <li><strong>資料庫是索引。</strong>啟動、拉取、按「重新載入」時依資料夾重建；只在資料庫的是每台自己的設定（網址覆寫、排序、資料來源、同步狀態；專案空間的專案清單與順序）。</li>
             <li><strong>驗證與發布紀錄進資料夾（D3）。</strong>每次驗證寫一份紀錄（誰、哪台伺服器、哪台 worker、結果、雜湊；組合場景另記每個節點跑的場景版本），發布寫在 <code>scene.yaml</code>／<code>composite.yaml</code>。發布門檻是「資料夾裡有一份雜湊相符的通過紀錄」，不管是哪台伺服器驗證的。</li>
             <li><strong>執行紀錄不進資料夾（D4）。</strong>報告、截圖留在伺服器的 <code>runs/</code>、<code>workflow-runs/</code>，另寫 <code>run.json</code> 給之後的回看。</li>
             <li><strong>git 同步只在伺服器（D5、D6）。</strong>每個領域可以設定倉庫、分支、目錄與認證（公開倉庫、HTTPS 權杖、Portal 產生的 SSH 部署金鑰）。拉取與推送以檔案為單位三方合併（上次同步、本機、遠端）；同一個檔案兩邊改成不同內容才是衝突，停下來三選一（取消、推送到新分支、以遠端為準並先備份），永遠不強推。內容雜湊相同的版本視為同一個版本。</li>

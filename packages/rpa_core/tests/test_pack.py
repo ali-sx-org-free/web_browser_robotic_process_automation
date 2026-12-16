@@ -14,12 +14,15 @@ from rpa_core.i18n import use_locale
 from rpa_core.pack import (
     FOLDERS_FILE,
     PACK_FILE,
+    PROJECTS_FILE,
     CompositeManifest,
     CompositeRevisionInfo,
     CompositeVerification,
     FolderDefinition,
     FoldersManifest,
     PackManifest,
+    ProjectDefinition,
+    ProjectsManifest,
     PublishedRef,
     RevisionInfo,
     RoleDefinition,
@@ -35,11 +38,14 @@ from rpa_core.pack import (
     is_sensitive,
     read_folders,
     read_pack,
+    read_projects,
     requirement_problems,
     resolve_folders,
+    resolve_projects,
     workflow_text,
     write_folders,
     write_model,
+    write_projects,
 )
 from rpa_core.workflow import Workflow
 
@@ -666,3 +672,131 @@ def test_resolve_folders_hides_unknown_scenes() -> None:
 
     assert layout.folder_of == {"a": "f-a"}
     assert layout.problems == (("folder_unknown_scene", {"folder": "A", "scene": "gone"}),)
+
+
+# ---------------------------------------------------------------- 專案（2026-12-16）
+
+
+def _second_composite(folder: Path) -> None:
+    """在 e2e 再放一個組合場景 refund-flow（第 1 版和 order-flow 相同）。"""
+    source = folder / "composites" / "order-flow"
+    target = folder / "composites" / "refund-flow"
+    shutil.copytree(source, target)
+    write_model(target / "composite.yaml", CompositeManifest(id="refund-flow", name="退款流程"))
+
+
+def test_projects_group_composites_and_only_warn(tmp_path: Path) -> None:
+    scene_hash = read_hash(make_pack(tmp_path))
+    folder, _ = make_composite(tmp_path, scene_hash)
+    _second_composite(folder)
+    (folder / PROJECTS_FILE).write_text(
+        """projects:
+  - id: sales
+    name: 銷售報表
+    description: 每週彙總
+    updatedAt: "2026-12-16T06:30:00-08:00"
+    composites: [order-flow, not-pulled-yet]
+  - id: refunds
+    name: 退款
+    updatedAt: "2026-12-16T06:31:00-08:00"
+    composites: [order-flow, refund-flow]
+  - id: sales
+    name: 重複的代號
+    updatedAt: "2026-12-16T06:32:00-08:00"
+    composites: []
+""",
+        encoding="utf-8",
+    )
+
+    pack = read_pack(folder, expected_id="e2e")
+
+    assert pack.ok, pack.issues  # 專案的問題都只是提醒
+    layout = pack.projects
+    assert layout.readable
+    assert [item.id for item in layout.projects] == ["sales", "refunds"]
+    assert layout.project_of == {"order-flow": "sales", "refund-flow": "refunds"}
+    assert [item.composites for item in layout.projects] == [["order-flow"], ["refund-flow"]]
+    assert layout.projects[0].description == "每週彙總"
+    assert layout.projects[0].updated_at == "2026-12-16T06:30:00-08:00"
+    warnings = {issue.code: issue.message for issue in pack.issues if issue.path == PROJECTS_FILE}
+    assert set(warnings) == {
+        "pack.project_unknown_composite",
+        "pack.project_composite_twice",
+        "pack.project_duplicate_id",
+    }
+    assert "not-pulled-yet" in warnings["pack.project_unknown_composite"]
+    assert {issue.severity for issue in pack.issues if issue.path == PROJECTS_FILE} == {"warning"}
+    # 寫入時讀原始內容：這台還沒有的組合場景照樣保留
+    manifest, issues = read_projects(folder)
+    assert issues == []
+    assert manifest is not None
+    assert manifest.projects[0].composites == ["order-flow", "not-pulled-yet"]
+
+
+def test_broken_projects_file_is_not_applied(tmp_path: Path) -> None:
+    scene_hash = read_hash(make_pack(tmp_path))
+    folder, _ = make_composite(tmp_path, scene_hash)
+    (folder / PROJECTS_FILE).write_text(
+        "projects:\n  - id: sales\n    name: 銷售\n    composites: [order-flow]\n",
+        encoding="utf-8",
+    )  # 少了 updatedAt
+
+    pack = read_pack(folder, expected_id="e2e")
+
+    assert pack.ok
+    assert not pack.projects.readable
+    assert pack.projects.project_of == {}
+    assert "pack.projects_ignored" in [issue.code for issue in pack.issues]
+    assert {issue.severity for issue in pack.issues} == {"warning"}
+    manifest, issues = read_projects(folder)
+    assert manifest is None
+    assert issues
+    # 沒有這個檔案＝都不屬於任何專案（讀得到）
+    (folder / PROJECTS_FILE).unlink()
+    assert read_projects(folder) == (ProjectsManifest(), [])
+    layout = read_pack(folder).projects
+    assert layout.readable
+    assert layout.project_of == {}
+
+
+def test_write_projects_is_stable_and_removes_an_empty_file(tmp_path: Path) -> None:
+    folder = tmp_path / "pack"
+    folder.mkdir()
+    manifest = ProjectsManifest(
+        projects=[
+            ProjectDefinition(
+                id="sales", name="銷售", updated_at=AT, composites=["wf-2", "wf-1", "wf-2"]
+            ),
+            ProjectDefinition(id="empty", name="空的", updated_at=AT, composites=[]),
+            ProjectDefinition(id="alpha", name="Alpha", updated_at=AT, composites=["wf-3"]),
+        ]
+    )
+
+    write_projects(folder, manifest)
+
+    text = (folder / PROJECTS_FILE).read_text(encoding="utf-8")
+    assert text.index("alpha") < text.index("sales")  # 依代號排序
+    assert "empty" not in text  # 沒有組合場景的專案不寫
+    assert text.startswith(
+        "projects:\n  - id: alpha\n    name: Alpha\n"
+        f'    updatedAt: "{AT}"\n    composites: [wf-3]\n'
+    )
+    saved, _ = read_projects(folder)
+    assert saved is not None
+    assert [(item.id, item.composites) for item in saved.projects] == [
+        ("alpha", ["wf-3"]),
+        ("sales", ["wf-1", "wf-2"]),
+    ]
+    write_projects(folder, ProjectsManifest())
+    assert not (folder / PROJECTS_FILE).exists()
+
+
+def test_resolve_projects_skips_unknown_composites() -> None:
+    manifest = ProjectsManifest(
+        projects=[ProjectDefinition(id="p", name="P", updated_at=AT, composites=["a", "gone"])]
+    )
+
+    layout = resolve_projects(manifest, {"a", "b"})
+
+    assert layout.project_of == {"a": "p"}
+    assert layout.problems == (("project_unknown_composite", {"project": "p", "code": "gone"}),)

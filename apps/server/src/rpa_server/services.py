@@ -467,8 +467,9 @@ class Services:
         )
         self.folders = FolderService(sessions, self.packs)
         """場景的文件夾：領域資料夾的 folders.yaml，場景管理的顯示用（2026-11-30）。"""
-        self.projects = ProjectService(sessions)
-        """專案空間的專案：組合場景的分組，只在資料庫（2026-10-23）。"""
+        self.projects = ProjectService(sessions, self.packs)
+        """專案空間的專案：組合場景的分組（2026-10-23）；歸屬寫在領域資料夾的 projects.yaml
+        （2026-12-16）。"""
         self.workflows = WorkflowService(sessions, self)
         self.batches = BatchService(sessions, self)
         """批次執行（M7.3）：一張表的每一列各正式執行一次。"""
