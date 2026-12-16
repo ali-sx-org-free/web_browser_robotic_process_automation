@@ -61,6 +61,18 @@ App，裝上這次的程式碼層（更新檔）測試，不重新打包；外�
 的系統。``LINUX_RUNNER``、``WINDOWS_RUNNER`` 也讓 ci.yml 的測試在自架機器跑（workflow 直接讀變數）。
 設定步驟見 docs/develop/ci.html#self-hosted。
 
+五、發布的 macOS 在自架 Mac 建置（2026-12-16 起）
+------------------------------------------------
+
+推版本標籤（發布）而且倉庫變數 ``MACOS_RELEASE_RUNNER``（:data:`RELEASE_MAC_SWITCH`，例如
+``rpa-macos``）有值時，矩陣裡 macOS 的工作多一個欄位 ``runs_on``（那個標籤），desktop.yml 用
+``runs-on: ${{ matrix.runs_on || matrix.os }}``：兩個 macOS App 在自架 Mac 建置與測試，不計費。
+``os`` 不變，產物名稱（``<App>-macos-15``，release.yml 照名稱下載）也就不變。只有發布：發布的建置
+不用任何金鑰（App 只信任發布的公鑰，更新檔在 GitHub 的 Ubuntu 機器簽章），也不跑程式碼層與外殼
+快取；PR、排程與手動觸發要用 CI 的測試金鑰，還會把程式碼層裝進預設的資料夾，所以留在 GitHub。
+另外，四個依層建置的 workflow（桌面端建置、伺服器分發包、一鍵安裝腳本、RPA Python 運行環境）的
+執行範圍在推版本標籤以外跟著 ``LINUX_RUNNER`` 走（workflow 直接讀變數）。
+
 用法（GitHub Actions 裡）::
 
     python3 tools/ci_changes.py --workflow ci.yml [--scope role|full]
@@ -247,6 +259,11 @@ def is_macos(runner_os: object) -> bool:
     return str(runner_os).startswith("macos")
 
 
+def is_release(event_name: str, event: Json) -> bool:
+    """推版本標籤（發布）：``push`` 而且 ``ref`` 是 ``refs/tags/…``。"""
+    return event_name == "push" and str(event.get("ref", "")).startswith("refs/tags/")
+
+
 def macos_enabled(
     event_name: str,
     event: Json,
@@ -264,7 +281,7 @@ def macos_enabled(
       ``targets``，所以 nightly.yml 另外用它自己的 ``macos`` 輸出決定要不要呼叫。
     - 其他時候（PR、合併到 main、排程）不跑。
     """
-    if event_name == "push" and str(event.get("ref", "")).startswith("refs/tags/"):
+    if is_release(event_name, event):
         return MacOS(True, "推版本標籤（發布）：macOS 照常建置")
     if setting.strip().lower() == "true":
         return MacOS(True, f"倉庫變數 {MACOS_SWITCH} 是 true：macOS 照常執行")
@@ -288,6 +305,21 @@ RUNNER_SWITCHES: Final[Mapping[str, str]] = {
 nightly.yml 在「執行範圍」那一步用同名的環境變數傳進來（2026-11-30 起，見模組說明第四節）。
 """
 MAC_RUNNER_SWITCH: Final = RUNNER_SWITCHES["macos"]
+
+RELEASE_MAC_SWITCH: Final = "MACOS_RELEASE_RUNNER"
+"""倉庫變數的名稱：發布時 macOS 的工作改在這個標籤的自架 Mac 跑（2026-12-16 起，見模組說明第五節）。
+
+desktop.yml 在「執行範圍」那一步用同名的環境變數傳進來。
+"""
+
+
+def release_mac_runner(event_name: str, event: Json, label: str) -> str:
+    """發布時 macOS 的工作改用的自架 Mac 標籤；不是發布或變數沒設時是空字串。
+
+    只有推版本標籤（:func:`is_release`）：發布的建置不用金鑰、不跑程式碼層與外殼快取，在個人的
+    Mac 上不留下別的東西。PR、排程與手動觸發仍用 GitHub 的 macOS（照 :data:`MACOS_SWITCH`）。
+    """
+    return label.strip() if is_release(event_name, event) else ""
 
 
 # ---------------------------------------------------------------- 依層建置：工作與它們的輸入
@@ -693,6 +725,8 @@ class Planned:
     """沿用的運行網址；None 是要執行（除非 ``paused``）。"""
     paused: bool = False
     """macOS 暫停中（:func:`macos_enabled`）：不執行，也不查通過紀錄。"""
+    runs_on: str = ""
+    """改在這個標籤的自架機器跑（發布的 macOS，:func:`release_mac_runner`）；空的是照 ``os``。"""
 
     @property
     def runs(self) -> bool:
@@ -707,6 +741,7 @@ class Planned:
             "record": record_name(self.job, self.fingerprint),
             "shell_key": self.shell_key,
             "build": self.build,
+            **({"runs_on": self.runs_on} if self.runs_on else {}),
         }
 
 
@@ -721,10 +756,12 @@ def plan(
     repository_id: int | None = None,
     runner: Runner = run,
     macos: bool = True,
+    mac_runner: str = "",
 ) -> dict[str, list[Planned]]:
     """每一組要執行與沿用的工作。``targets`` 非空時只看矩陣欄位 target 在裡面的工作。
 
     ``macos`` 是 False（macOS 暫停）時，``os`` 是 macOS 的工作標成暫停，不查通過紀錄。
+    ``mac_runner``（:func:`release_mac_runner`）非空時，``os`` 是 macOS 的工作改在那個標籤跑。
     """
     result: dict[str, list[Planned]] = {}
     for group, jobs in GROUPS.get(workflow, {}).items():
@@ -736,13 +773,17 @@ def plan(
             print_ = fingerprint(job, files)
             key = shell_key(target, files) if job.shell else ""
             name = record_name(job, print_)
-            paused = not macos and is_macos(job.fields.get("os", ""))
+            on_mac = is_macos(job.fields.get("os", ""))
+            paused = not macos and on_mac
             url = (
                 passed(repo, name, repository_id=repository_id, runner=runner)
                 if reuse and repo and not paused
                 else None
             )
-            planned.append(Planned(job, print_, key, build if job.shell else "", url, paused))
+            runs_on = mac_runner if on_mac else ""
+            planned.append(
+                Planned(job, print_, key, build if job.shell else "", url, paused, runs_on)
+            )
         result[group] = planned
     return result
 
@@ -758,7 +799,7 @@ def build_mode(event_name: str, event: Json, mode: str, requested: str) -> str:
     推版本標籤一律完整建置（發布的安裝包）；其他時候照 ``requested``（手動觸發、被呼叫時的
     選項），沒有給的話完整範圍（排程、手動觸發選 full）是 full，其他是 auto。
     """
-    if event_name == "push" and str(event.get("ref", "")).startswith("refs/tags/"):
+    if is_release(event_name, event):
         return "full"
     if requested in ("auto", "full"):
         return requested
@@ -785,6 +826,8 @@ def summary(planned: Mapping[str, Sequence[Planned]]) -> str:
                 result = "執行（外殼在快取裡就只換程式碼層）"
             else:
                 result = "執行"
+            if item.runs and item.runs_on:
+                result += f"，自架 {item.runs_on}"
             lines.append(
                 f"| {item.job.id} | `{item.fingerprint}` | `{item.shell_key or '-'}` | {result} |"
             )
@@ -885,6 +928,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         identifier = repository.get("id")
         reuse = reuse_allowed(event_name, decision.mode)
         build = build_mode(event_name, event, decision.mode, args.build.strip())
+        mac_runner = release_mac_runner(event_name, event, os.environ.get(RELEASE_MAC_SWITCH, ""))
         planned = plan(
             args.workflow,
             tree(),
@@ -894,7 +938,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             repo=repo,
             repository_id=identifier if isinstance(identifier, int) else None,
             macos=macos.enabled,
+            mac_runner=mac_runner,
         )
+        if any(item.runs_on for items in planned.values() for item in items if item.runs):
+            lines.append(
+                "::notice title=macOS：自架 Mac::推版本標籤（發布），"
+                f"倉庫變數 {RELEASE_MAC_SWITCH} 是 {mac_runner}："
+                "macOS 的建置在這個標籤的自架 Mac 跑（不計費）。"
+                "見 docs/develop/ci.html#self-hosted-mac"
+            )
         for group, items in planned.items():
             outputs[group] = json.dumps([item.entry() for item in items if item.runs])
         if "worker" in planned:

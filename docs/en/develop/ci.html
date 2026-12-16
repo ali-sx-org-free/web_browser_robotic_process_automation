@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="translation-source" content="sha256:c1d7c5823b5b8f87">
+<meta name="translation-source" content="sha256:14cc408877c0fb81">
 <title>CI &amp; pipelines · Browser RPA Engineering Docs</title>
 <link rel="stylesheet" href="../../design-system/assets/portal.css">
 <link rel="stylesheet" href="../../assets/docs.css">
@@ -129,9 +129,9 @@ Releases (v* tags) and the Saturday full build: always a full build, nothing reu
         <table class="wrap">
           <thead><tr><th>Trigger</th><th>Workflows</th><th>Roughly</th></tr></thead>
           <tbody>
-            <tr><td>Push to a PR, merge to main</td><td>CI (Linux) every time; the other heavy jobs only when their input fingerprint has not passed yet (<a href="#layered">layered builds</a>): the Windows worker tests, the three desktop apps (only the code layer when the shell did not change), the server packages (x64 and arm64 builds, installed, started and upgraded in a Rocky 8 container), the setup scripts (the scripts and smoke tests only), the RPA Python runtime (built and self-tested on four platforms, then used to run the Python node tests; on Linux also unpacked in a Rocky 8 container). With <a href="#self-hosted">self-hosted machines</a> configured, CI and the Worker tests run on them</td><td>About 2.5–3 min (CI is the floor); about 4 min when a desktop app is built; somewhat slower on self-hosted machines, which take one job at a time</td></tr>
+            <tr><td>Push to a PR, merge to main</td><td>CI (Linux) every time; the other heavy jobs only when their input fingerprint has not passed yet (<a href="#layered">layered builds</a>): the Windows worker tests, the three desktop apps (only the code layer when the shell did not change), the server packages (x64 and arm64 builds, installed, started and upgraded in a Rocky 8 container), the setup scripts (the scripts and smoke tests only), the RPA Python runtime (built and self-tested on four platforms, then used to run the Python node tests; on Linux also unpacked in a Rocky 8 container). With <a href="#self-hosted">self-hosted machines</a> configured, CI, the Worker tests and the run scopes of these workflows run on them</td><td>About 2.5–3 min (CI is the floor); about 4 min when a desktop app is built; somewhat slower on self-hosted machines, which take one job at a time</td></tr>
             <tr><td>Pushes that only change <code>handoff/</code> or <code>docs/</code></td><td>See <a href="#docs-only">the next section</a></td><td>About 1 min</td></tr>
-            <tr><td>Version tag <code>v*</code></td><td>Release: check the version, build the desktop apps and server bundles, build and sign the update file (<a href="#update-key">key</a>), create and publish the release</td><td>About 4 min</td></tr>
+            <tr><td>Version tag <code>v*</code></td><td>Release: check the version, build the desktop apps and server bundles, build and sign the update file (<a href="#update-key">key</a>), create and publish the release. With <code>MACOS_RELEASE_RUNNER</code> set, the two macOS apps are built on the <a href="#self-hosted-mac">self-hosted Mac</a></td><td>About 4 min; about 15 min when the self-hosted Mac builds the two apps one after the other</td></tr>
             <tr><td>Saturdays 20:17 UTC</td><td>Nightly full tests (the name stays; weekly since 2026-11-30): all tests on three systems, both browsers, Python 3.12 and 3.13, with the browser tests run three times; only Ubuntu and Windows while macOS is paused; systems with a <a href="#self-hosted">self-hosted machine</a> configured run on that machine</td><td>About 30 min; macOS about 70 min</td></tr>
             <tr><td>Sundays to Fridays 20:17 UTC</td><td>Only the nightly full tests on the <a href="#self-hosted">self-hosted machines</a> (Linux, Windows, Mac, whichever are configured); the whole run is skipped when none is</td><td>Ubuntu about 50 + 20 min, Windows about 60 min, macOS about 70 min (not billed)</td></tr>
             <tr><td>Saturdays 20:17 UTC (same run)</td><td>macOS code-layer check: the nightly workflow calls the desktop build, and both macOS apps take the code-layer path (a full build when the shell is not cached); not run while macOS is paused</td><td>About 3 min</td></tr>
@@ -186,20 +186,21 @@ gh workflow run python-runtime.yml --ref branch-name</pre>
     <section class="panel" id="self-hosted">
       <div class="panel-header"><h2>Tests on self-hosted machines</h2><span class="badge blue">Since 2026-11-30</span></div>
       <div class="panel-body prose">
-        <p>Register your own Linux, Windows or Mac machine as a self-hosted runner for this repository and set the matching repository variable to its label, and the jobs in the table below run on that machine. Self-hosted machines are not billed, so the nightly full tests run there <strong>every day</strong>: the Sunday-to-Friday schedule runs only the self-hosted jobs, and on Saturdays the remaining GitHub-hosted systems join in. Without the variable (or after deleting it), the jobs use GitHub-hosted machines as before.</p>
+        <p>Register your own Linux, Windows or Mac machine as a self-hosted runner for this repository and set the matching repository variable to its label, and the jobs in the table below run on that machine. Self-hosted machines are not billed, so the nightly full tests run there <strong>every day</strong>: the Sunday-to-Friday schedule runs only the self-hosted jobs, and on Saturdays the remaining GitHub-hosted systems join in. Without the variable (or after deleting it), the jobs use GitHub-hosted machines as before. The <a href="../../../handoff/tasks/20261130-actions-cost.html">cost analysis</a> of 2026-12 estimates that with all four variables set the repository uses about 2,400 included minutes a month, within the 3,000-minute included amount (chosen by the user on 2026-12-16).</p>
       </div>
       <div class="table-scroll">
         <table class="wrap">
-          <thead><tr><th>Repository variable</th><th>Suggested label</th><th>Jobs that move to the self-hosted machine</th><th>Monthly saving (at November's usage)</th></tr></thead>
+          <thead><tr><th>Repository variable</th><th>Suggested label</th><th>Jobs that move to the self-hosted machine</th><th>Monthly saving (included minutes, at the pace of 11-09 to 12-06)</th></tr></thead>
           <tbody>
-            <tr><td><code>LINUX_RUNNER</code></td><td><code>rpa-linux</code></td><td>CI's run scope, static checks and tests (Python 3.12, 3.13); both Ubuntu entries of the nightly full tests</td><td>About USD 23</td></tr>
-            <tr><td><code>WINDOWS_RUNNER</code></td><td><code>rpa-windows</code></td><td>CI's Worker tests (Windows); the Windows entry of the nightly full tests</td><td>About USD 9</td></tr>
-            <tr><td><code>MACOS_NIGHTLY_RUNNER</code></td><td><code>rpa-macos</code></td><td>The macOS entry of the nightly full tests, regardless of <code>ENABLE_MACOS_CI</code></td><td>Saves nothing while macOS is paused, but tests macOS every day (about USD 4.4 a run on GitHub-hosted macOS)</td></tr>
+            <tr><td><code>LINUX_RUNNER</code></td><td><code>rpa-linux</code></td><td>CI's run scope, static checks and tests (Python 3.12, 3.13); both Ubuntu entries of the nightly full tests; the run scopes of the desktop build, server package, setup scripts and RPA Python runtime workflows (except on version tags)</td><td>About 3,900 (about 770 of it from the four workflows' run scopes)</td></tr>
+            <tr><td><code>WINDOWS_RUNNER</code></td><td><code>rpa-windows</code></td><td>CI's Worker tests (Windows); the Windows entry of the nightly full tests</td><td>About 2,300 (a Windows minute counts as 2)</td></tr>
+            <tr><td><code>MACOS_NIGHTLY_RUNNER</code></td><td><code>rpa-macos</code></td><td>The macOS entry of the nightly full tests, regardless of <code>ENABLE_MACOS_CI</code></td><td>Saves no minutes while macOS is paused, but tests macOS every day (about 700 minutes a run on GitHub-hosted macOS)</td></tr>
+            <tr><td><code>MACOS_RELEASE_RUNNER</code></td><td><code>rpa-macos</code> (the same Mac)</td><td>Building and testing the two macOS apps of a release (version tag): the Recorder and RPA Worker (since 2026-12-16)</td><td>About 1,400 (about 120 per release; a macOS minute counts as 10)</td></tr>
           </tbody>
         </table>
       </div>
       <div class="panel-body prose">
-        <p><strong>Staying on GitHub:</strong> the setup scripts (they test a brand-new computer); the desktop builds and the macOS code-layer check, the server package, the RPA Python runtime and releases (files people download are built on clean machines, and the signing secrets stay off personal computers); and the small jobs of those workflows such as their run scopes, bootstrap and the cost records (so a machine that is off cannot hold up a release).</p>
+        <p><strong>Staying on GitHub:</strong> the setup scripts (they test a brand-new computer); the desktop builds and the macOS code-layer check, the server package and the RPA Python runtime on PRs, main and schedules (they need clean machines, and the CI <a href="#ci-key">test key</a> stays off personal computers); a release's Windows build, server packages, update signing and release creation (the signing secret stays on GitHub's machines); the run scopes on version tags, plus small jobs such as bootstrap and the cost records (so a machine that is off cannot hold these up). A release's macOS builds are the exception: with <code>MACOS_RELEASE_RUNNER</code> set they run on the self-hosted Mac, and a release waits for that Mac while it is off; see <a href="#self-hosted-mac">Mac</a> below.</p>
         <dl class="spec-list">
           <dt>Account</dt><dd>Create a separate standard user on each machine (<code>rpa-ci</code> below) just for the runner, away from your own files. Do not give it administrator rights or passwordless sudo; the steps below do everything that needs them once.</dd>
           <dt>One runner per machine</dt><dd>The tests use local ports (the admin portal and the test site from 8080 up), so do not register two runners on one machine, and do not keep the RPA apps open there while tests run. A runner takes one job at a time: jobs that ran side by side on GitHub now queue, so CI is somewhat slower.</dd>
@@ -209,12 +210,12 @@ gh workflow run python-runtime.yml --ref branch-name</pre>
           <dt>Cost records</dt><dd>The <a href="#metrics">run duration and cost records</a> list them as self-hosted (not billed): a job taken by a runner outside the "GitHub Actions" group counts as self-hosted.</dd>
         </dl>
         <h3 id="self-hosted-linux">Linux</h3>
-        <p>Ubuntu 22.04 or 24.04 (x64). 4 cores or more (CI runs the tests in 4 processes), 16 GB of memory (8 GB works, more slowly), 40 GB of free disk for the environments of both Python versions, the browsers, the package caches and the runner. The runner is a systemd service that starts at boot; headed tests get a virtual screen from <code>xvfb-run</code>, so nobody needs to log in to a desktop.</p>
+        <p>Ubuntu 24.04 (x64). The run scopes execute <code>tools/ci_changes.py</code> with the system <code>python3</code> (3.12 or later; 22.04 only has 3.10) and query earlier runs and pass records with <code>gh</code>, so install both first. 4 cores or more (CI runs the tests in 4 processes), 16 GB of memory (8 GB works, more slowly), 40 GB of free disk for the environments of both Python versions, the browsers, the package caches and the runner. The runner is a systemd service that starts at boot; headed tests get a virtual screen from <code>xvfb-run</code>, so nobody needs to log in to a desktop.</p>
       </div>
       <pre class="source"># 1. As a user with sudo: system packages, the dedicated user and the system libraries the Playwright browsers need
 #    (run the last line again after a Playwright upgrade)
 sudo apt-get update
-sudo apt-get install -y git curl python3 xvfb xauth
+sudo apt-get install -y git curl python3 gh xvfb xauth
 sudo useradd --create-home --shell /bin/bash rpa-ci
 curl -LsSf https://astral.sh/uv/install.sh | sh
 ~/.local/bin/uvx --from playwright playwright install-deps chromium firefox
@@ -268,11 +269,12 @@ gh workflow run nightly.yml --ref main -f systems=windows -f extra=0
 # Stop: gh variable delete WINDOWS_RUNNER; remove the runner: delete actions-runner.cmd from the Startup folder, then .\config.cmd remove</pre>
       <div class="panel-body prose">
         <h3 id="self-hosted-mac">Mac</h3>
-        <p>GitHub-hosted macOS costs USD 0.062 a minute, and the macOS part of the nightly full tests takes about 70 minutes (about USD 4.4). With <code>MACOS_NIGHTLY_RUNNER</code> set, the macOS full tests run on your own Mac instead, every day. The macOS code-layer check (which builds DMGs), the desktop builds, the setup scripts and releases still use GitHub's macOS and follow the <a href="#macos">macOS pause</a> rules.</p>
+        <p>A GitHub-hosted macOS minute counts as 10 included minutes (USD 0.062), and the macOS part of the nightly full tests takes about 70 minutes (about 700 included minutes). With <code>MACOS_NIGHTLY_RUNNER</code> set, the macOS full tests run on your own Mac instead, every day. With <code>MACOS_RELEASE_RUNNER</code> set (usually to the same label), a release's two macOS apps are also built on this Mac, where they run the self-test, the window self-test and the end-to-end tests, and their artifacts go to the release workflow just like those built on GitHub. The macOS code-layer check, desktop builds and setup scripts on PRs, main and schedules still use GitHub's macOS and follow the <a href="#macos">macOS pause</a> rules: they use the CI test key and install code layers into the default folder.</p>
         <dl class="spec-list">
           <dt>Machine</dt><dd>An Apple Silicon Mac on power. 8 GB of memory or more (GitHub's macOS has 3 cores and 7 GB); keep 15 GB of disk free: browsers, package caches, the test environment and the runner take about 3–5 GB, the rest is for temporary files and recordings. Tests run one at a time, so the core count matters little.</dd>
           <dt>Account</dt><dd>A separate standard user (for example <code>rpa-ci</code>) just for the tests keeps them away from your own files. Headed browser tests need a screen, so this user must stay logged in (log in with fast user switching, then switch back to your own account). <code>svc.sh</code> installs the runner as a LaunchAgent that starts at login.</dd>
-          <dt>Install first</dt><dd>The Xcode command line tools (<code>xcode-select --install</code>). The workflow installs Python, uv and the Playwright browsers itself and reuses the caches from the second run on.</dd>
+          <dt>Install first</dt><dd>The Xcode command line tools (<code>xcode-select --install</code>). The workflow installs uv and the Playwright browsers itself and reuses the caches from the second run on. Only the nightly full tests also get Python from the workflow; building release apps needs Python 3.13 from <a href="https://www.python.org/downloads/macos/">python.org</a> (the macOS 64-bit universal2 installer, installed once with an administrator account): GitHub's macos-15 uses that build, and once bundled into the apps it runs on macOS 12 and later. The workflow only accepts <code>/Library/Frameworks/Python.framework/Versions/3.13</code> and never Homebrew's Python (which is only guaranteed to run from the macOS version it was built on); without it the build fails at its first step with an explanation.</dd>
+          <dt>Release builds</dt><dd>One runner takes one job at a time, so the two apps are built one after the other and a release takes about 15 minutes (depending on the Mac). While the Mac is off or asleep, a release waits for it for up to 24 hours, then fails without publishing. Release builds use no keys (the update file is signed on GitHub's Ubuntu machine). The window self-test opens the apps the way a double-click does, with the default folder (<code>~/Library/Application Support/rpa/</code>), and the end-to-end tests store test pairings in the Keychain, so always run the runner under the dedicated account, never the account where you use the RPA apps.</dd>
           <dt>Sleep</dt><dd>System Settings › Battery (or Energy): do not sleep automatically on power. While the machine sleeps the job waits in the queue for up to 24 hours, then fails and opens a <code>ci-schedule</code> issue.</dd>
         </dl>
       </div>
@@ -289,8 +291,16 @@ gh variable set MACOS_NIGHTLY_RUNNER --body rpa-macos
 # 3. Try one run (macOS only, no repeats)
 gh workflow run nightly.yml --ref main -f systems=macos -f extra=0
 
+# 4. Build releases on this Mac too: install Python 3.13 from python.org with an administrator account, check the path,
+#    then set the variable. The next release is the trial; if the build on the Mac fails nothing is published:
+#    fix the Mac and re-run the failed jobs in Actions, or delete the variable and re-run all jobs of that
+#    release run to go back to GitHub's macOS
+ls /Library/Frameworks/Python.framework/Versions/3.13/bin/python3.13
+gh variable set MACOS_RELEASE_RUNNER --body rpa-macos
+
 # Stop: delete the variable (back to GitHub's macOS, following ENABLE_MACOS_CI); run ./svc.sh uninstall before removing the runner
-gh variable delete MACOS_NIGHTLY_RUNNER</pre>
+gh variable delete MACOS_NIGHTLY_RUNNER
+gh variable delete MACOS_RELEASE_RUNNER</pre>
     </section>
 
     <section class="panel" id="artifacts">

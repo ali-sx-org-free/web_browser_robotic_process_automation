@@ -1,5 +1,7 @@
 """tools/ci_changes.py：執行範圍（只改文件的推送）與依層建置（輸入指紋、外殼鍵、通過紀錄）。"""
 
+import contextlib
+import io
 import json
 import subprocess
 import sys
@@ -274,7 +276,7 @@ def outputs(
     monkeypatch.setenv("GITHUB_OUTPUT", str(target))
     monkeypatch.delenv("GITHUB_REPOSITORY", raising=False)
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
-    for name in ci_changes.RUNNER_SWITCHES.values():
+    for name in (*ci_changes.RUNNER_SWITCHES.values(), ci_changes.RELEASE_MAC_SWITCH):
         monkeypatch.delenv(name, raising=False)
     if setting is None:
         monkeypatch.delenv(ci_changes.MACOS_SWITCH, raising=False)
@@ -355,6 +357,97 @@ def test_ci_runs_the_tests_on_the_self_hosted_linux_and_windows() -> None:
     for name in ("ci.yml", "nightly.yml"):
         text = (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
         assert "runner.environment" in text, name
+
+
+def test_release_mac_runner_only_on_version_tags() -> None:
+    tag = {"ref": "refs/tags/v1.2.3"}
+    assert ci_changes.release_mac_runner("push", tag, " rpa-macos ") == "rpa-macos"
+    assert ci_changes.release_mac_runner("push", tag, "") == ""
+    # PR、main、排程、手動觸發要用 CI 的測試金鑰：留在 GitHub 的 macOS
+    assert ci_changes.release_mac_runner("push", {"ref": "refs/heads/main"}, "rpa-macos") == ""
+    for event_name in ("pull_request", "schedule", "workflow_dispatch"):
+        assert ci_changes.release_mac_runner(event_name, {}, "rpa-macos") == ""
+
+
+def release_outputs(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, workflow: str, label: str | None
+) -> tuple[dict[str, str], str]:
+    """推版本標籤時執行 main，回傳 GITHUB_OUTPUT 的值與印出的註記。"""
+    event = tmp_path / "event.json"
+    event.write_text(json.dumps({"ref": "refs/tags/v0.4.0", "before": "0" * 40}), "utf-8")
+    target = tmp_path / "output.txt"
+    target.write_text("", encoding="utf-8")
+    monkeypatch.chdir(ROOT)
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "push")
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(event))
+    monkeypatch.setenv("GITHUB_OUTPUT", str(target))
+    monkeypatch.delenv("GITHUB_REPOSITORY", raising=False)
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    monkeypatch.delenv(ci_changes.MACOS_SWITCH, raising=False)
+    for name in ci_changes.RUNNER_SWITCHES.values():
+        monkeypatch.setenv(name, f"rpa-{name.lower()}")  # 測試用的 LINUX_RUNNER 等：不影響發布
+    if label is None:
+        monkeypatch.delenv(ci_changes.RELEASE_MAC_SWITCH, raising=False)
+    else:
+        monkeypatch.setenv(ci_changes.RELEASE_MAC_SWITCH, label)
+    printed = io.StringIO()
+    with contextlib.redirect_stdout(printed):
+        assert ci_changes.main(["--workflow", workflow]) == 0
+    found = dict(line.split("=", 1) for line in target.read_text(encoding="utf-8").splitlines())
+    return found, printed.getvalue()
+
+
+def test_main_builds_the_release_macos_apps_on_the_self_hosted_mac(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    found, printed = release_outputs(monkeypatch, tmp_path, "desktop.yml", "rpa-macos")
+    rows = json.loads(found["matrix"])
+    # os 不變（產物名稱 <App>-macos-15，release.yml 照名稱下載）；runs_on 是自架 Mac 的標籤
+    assert [(row["os"], row.get("runs_on")) for row in rows] == [
+        ("macos-15", "rpa-macos"),
+        ("windows-latest", None),
+        ("macos-15", "rpa-macos"),
+    ]
+    assert all(row["build"] == "full" for row in rows)
+    assert "title=macOS：自架 Mac::" in printed
+    # 沒有 macOS 的 workflow 不受影響
+    server, printed = release_outputs(monkeypatch, tmp_path, "server-package.yml", "rpa-macos")
+    assert not [row for row in json.loads(server["matrix"]) if "runs_on" in row]
+    assert "自架 Mac" not in printed
+
+
+@pytest.mark.parametrize("label", [None, "", "  "])
+def test_main_keeps_the_release_on_github_without_the_variable(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, label: str | None
+) -> None:
+    found, printed = release_outputs(monkeypatch, tmp_path, "desktop.yml", label)
+    rows = json.loads(found["matrix"])
+    assert [row["os"] for row in rows] == ["macos-15", "windows-latest", "macos-15"]
+    assert not [row for row in rows if "runs_on" in row]
+    assert "自架 Mac" not in printed
+
+
+def test_release_and_plan_jobs_follow_the_self_hosted_runners() -> None:
+    workflows = ROOT / ".github" / "workflows"
+    desktop = (workflows / "desktop.yml").read_text(encoding="utf-8")
+    switch = ci_changes.RELEASE_MAC_SWITCH
+    assert f"{switch}: ${{{{ vars.{switch} }}}}" in desktop
+    assert "runs-on: ${{ matrix.runs_on || matrix.os }}" in desktop
+    # 產物名稱照 os：發布的 macOS 改在自架 Mac 時，release.yml 下載的名稱不變
+    assert "name: ${{ matrix.app }}-${{ matrix.os }}" in desktop
+    release = (workflows / "release.yml").read_text(encoding="utf-8")
+    for job in ci_changes.GROUPS["desktop.yml"]["matrix"]:
+        assert f"name: {job.fields['app']}-{job.fields['os']}" in release, job.id
+    # 自架 Mac 用 python.org 的 Python 打包（和 GitHub 的 macos-15 相同）
+    assert "if: runner.os == 'macOS' && runner.environment == 'self-hosted'" in desktop
+    assert "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3.13" in desktop
+    # 四個依層建置的 workflow：執行範圍跟著自架 Linux，推版本標籤時用 GitHub 的機器
+    plan = (
+        "runs-on: ${{ !startsWith(github.ref, 'refs/tags/') && vars.LINUX_RUNNER "
+        "|| 'ubuntu-latest' }}"
+    )
+    for name in ("desktop.yml", "server-package.yml", "setup-scripts.yml", "python-runtime.yml"):
+        assert (workflows / name).read_text(encoding="utf-8").count(plan) == 1, name
 
 
 def test_every_workflow_with_macos_reads_the_switch() -> None:
