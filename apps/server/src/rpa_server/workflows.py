@@ -27,8 +27,10 @@ M11 PR 2：組合場景放在領域資料夾的 composites/<代號>/（:mod:`rpa
   都還在、雜湊相同。
 - **依賴**：最新與發布的版本釘住的場景版本、場景用到的角色與 Secrets；不完整時不能執行。
 
-專案空間（2026-10-23）：組合場景可以屬於一個專案（project_id，只在資料庫），專案頁只列那個專案的
-組合場景與它們的執行；還沒分到專案的組合場景在專案管理列出。
+專案空間（2026-10-23）：組合場景可以屬於一個專案，專案頁只列那個專案的組合場景與它們的執行；
+還沒分到專案的組合場景在專案管理列出。歸屬寫在所在領域資料夾的 projects.yaml、跟著領域進 git
+（2026-12-16），project_id 是它的索引；新增、改代號、搬領域、換專案、刪除時由
+:meth:`ProjectService.relocate <rpa_server.projects.ProjectService.relocate>` 改寫檔案。
 
 對外 Agent API（M14）：組合場景的執行記下觸發的用戶端（client_id），節點的執行也記同一個；
 Agent 存的版本說明由呼叫端帶（note）。路由在 :mod:`rpa_server.agent_projects`。
@@ -106,6 +108,7 @@ from rpa_server.i18n import t
 from rpa_server.models import Domain, Revision, Role, Run, Scene, WorkflowRevision
 from rpa_server.models import Workflow as WorkflowRow
 from rpa_server.models import WorkflowRun as WorkflowRunRow
+from rpa_server.projects import Placement
 
 if TYPE_CHECKING:
     from rpa_server.services import Services
@@ -432,6 +435,8 @@ class WorkflowService:
             code = code or self._next_code(session)
             if self._code_taken(session, code):
                 raise conflict("workflow_code_exists", t("error.workflow_code_exists", code=code))
+            placement = Placement(domain_id, code, project_id)
+            self.services.projects.check_relocate(None, placement)
             moment = now()
             row = WorkflowRow(
                 name=name,
@@ -456,6 +461,7 @@ class WorkflowService:
                 self._write_revision(
                     session, row, 1, workflow, note or t("workflow.note_created"), moment
                 )
+                self.services.projects.relocate(session, None, placement)
                 session.commit()
             except BaseException:
                 session.rollback()
@@ -588,8 +594,9 @@ class WorkflowService:
         代號就是資料夾的名稱：改代號是把 composites/<舊代號> 改名，搬領域是把資料夾搬到另一個
         領域資料夾（推送後在 git 裡是刪除＋新增；版本與驗證紀錄跟著走）。執行中不能改代號或搬。
 
-        project_id 是移到哪個專案（專案空間）：空字串是不屬於任何專案，None 是不變。只改資料庫，
-        資料夾不動，所以執行中也可以改。
+        project_id 是移到哪個專案（專案空間）：空字串是不屬於任何專案，None 是不變。只改
+        projects.yaml 與資料庫的索引，組合場景的資料夾不動，所以執行中也可以改。改代號、搬領域、
+        換專案都會改寫 projects.yaml（先檢查要改的檔案讀得到，讀不到時回 409，什麼都還沒動）。
         """
         packs = self.services.packs
         storage = self.services.storage
@@ -599,6 +606,15 @@ class WorkflowService:
             moving = (code is not None and code != row.code) or (
                 domain_id is not None and domain_id != row.domain_id
             )
+            before = Placement(row.domain_id, row.code, row.project_id)
+            after = Placement(
+                domain_id if domain_id is not None else row.domain_id,
+                code or row.code,
+                (project_id or None) if project_id is not None else row.project_id,
+            )
+            if project_id:
+                self.services.projects.check(session, project_id)
+            self.services.projects.check_relocate(before, after)
             if moving:
                 running = session.scalar(
                     select(func.count())
@@ -661,6 +677,9 @@ class WorkflowService:
                 )
                 packs.write_composite(manifest.model_copy(update={"archived": archived}))
                 row.archived = archived
+            self.services.projects.relocate(
+                session, before, Placement(row.domain_id, row.code, row.project_id)
+            )
             row.updated_at = now()
             session.commit()
             session.refresh(row)
@@ -705,11 +724,17 @@ class WorkflowService:
             ):
                 session.delete(revision)
             session.flush()
+            placement = Placement(row.domain_id, row.code, row.project_id)
             session.delete(row)
             session.commit()
             code = row.code
         # 資料夾一起刪除（推送之後別人拉取也會刪除；歷史在 git 裡）
         self.services.packs.remove_composite(code)
+        with self.services.packs.lock, self.sessions() as session:
+            try:  # projects.yaml 也拿掉它；檔案格式不對時照樣刪除組合場景，只記在日誌
+                self.services.projects.relocate(session, placement, None)
+            except ServiceError as error:
+                logger.warning("%s", error.message)
 
     # ------------------------------------------------------------ 執行
 

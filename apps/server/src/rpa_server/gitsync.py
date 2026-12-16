@@ -45,6 +45,7 @@ from rpa_core.pack import (
     COMPOSITES_DIR,
     FOLDERS_FILE,
     PACK_FILE,
+    PROJECTS_FILE,
     REVISIONS_DIR,
     ROLES_DIR,
     SCENE_FILE,
@@ -54,6 +55,7 @@ from rpa_core.pack import (
     CompositeManifest,
     CompositeRevisionInfo,
     PackManifest,
+    ProjectsManifest,
     RevisionInfo,
     SceneManifest,
     is_sensitive,
@@ -96,7 +98,9 @@ SyncState = Literal[
 ]
 """同步狀態（第 10.2 節）：本機領域、還沒檢查過、已同步、本機有變更、遠端有新提交、兩邊都有、
 空倉庫、遠端還沒有這個目錄、衝突、錯誤。"""
-ChangeKind = Literal["revision", "verification", "publication", "role", "pack", "folders", "other"]
+ChangeKind = Literal[
+    "revision", "verification", "publication", "role", "pack", "folders", "projects", "other"
+]
 ChangeAction = Literal["added", "modified", "deleted"]
 ProbeState = Literal["ready", "empty", "no_branch", "no_directory"]
 
@@ -246,6 +250,7 @@ class SyncStatus:
             "verifications": self.count("verification"),
             "publications": self.count("publication"),
             "folders": self.count("folders"),
+            "projects": self.count("projects"),
             "others": self.count("role", "pack", "other"),
             "total": len(self.changes),
         }
@@ -417,7 +422,7 @@ def normalize_source(source: GitSource) -> GitSource:
 
 def classify(path: str, action: ChangeAction) -> Change:
     """依路徑判斷變更的種類：版本、驗證紀錄、發布（scene.yaml、composite.yaml）、角色、
-    場景管理的文件夾（folders.yaml，2026-11-30）。"""
+    場景管理的文件夾（folders.yaml，2026-11-30）、組合場景屬於哪個專案（projects.yaml，2026-12-16）。"""
     parts = path.split("/")
     if parts[0] in (SCENES_DIR, COMPOSITES_DIR) and len(parts) >= 3:
         item = parts[1]
@@ -438,6 +443,8 @@ def classify(path: str, action: ChangeAction) -> Change:
         return Change(path, action, "pack")
     if path == FOLDERS_FILE:
         return Change(path, action, "folders")
+    if path == PROJECTS_FILE:
+        return Change(path, action, "projects")
     return Change(path, action, "other")
 
 
@@ -480,6 +487,11 @@ def _is_revision_content(path: str) -> bool:
         and parts[2] == REVISIONS_DIR
         and parts[3].isdigit()
     )
+
+
+def _memberships(manifest: ProjectsManifest) -> dict[str, frozenset[str]]:
+    """projects.yaml 的歸屬：專案代號 → 組合場景代號（不看名稱、說明與修改時間）。"""
+    return {item.id: frozenset(item.composites) for item in manifest.projects if item.composites}
 
 
 def _writable(path: Path) -> None:
@@ -1197,6 +1209,8 @@ class GitSync:
         - 版本說明檔（``revisions/<n>.yaml``）：雜湊相同就是同一個版本。
         - ``scene.yaml``、``composite.yaml``：本機沒有發布，其他欄位和遠端相同（遠端多了發布）。
         - ``pack.yaml``：第一次接上遠端時代號相同（名稱與說明以遠端為準）。
+        - ``projects.yaml``：每個專案的組合場景都相同（只有名稱、說明或修改時間不同，例如兩台各自
+          升級時寫的檔案）；名稱與說明在載入時以 updatedAt 較新的為準，本機較新時會寫回檔案。
         """
         if not result.conflicts:
             return result
@@ -1242,6 +1256,13 @@ class GitSync:
         if path == PACK_FILE and not base:
             pack, remote = self._manifests(repo, PackManifest, mine, other)
             return pack is not None and remote is not None and pack.id == remote.id
+        if path == PROJECTS_FILE:
+            projects, remote = self._manifests(repo, ProjectsManifest, mine, other)
+            return (
+                projects is not None
+                and remote is not None
+                and _memberships(projects) == _memberships(remote)
+            )
         return False
 
     def _manifests[M: BaseModel](
@@ -1608,6 +1629,7 @@ class GitSync:
         verifications: dict[str, int] = {}
         publications: list[str] = []
         roles: list[str] = []
+        projects = False
         others = 0
         for change in changes:
             if change.kind == "revision" and change.item and change.number:
@@ -1618,6 +1640,8 @@ class GitSync:
                 publications.append(change.item)
             elif change.kind == "role" and change.item:
                 roles.append(change.item)
+            elif change.kind == "projects":
+                projects = True
             else:
                 others += 1
         parts = [
@@ -1634,6 +1658,8 @@ class GitSync:
         ]
         parts += [t("sync.message_publication", item=item) for item in sorted(set(publications))]
         parts += [t("sync.message_role", item=item) for item in sorted(set(roles))]
+        if projects:
+            parts.append(t("sync.message_projects"))
         if others and not parts:
             parts.append(t("sync.message_other", count=others))
         if not parts:

@@ -214,7 +214,8 @@ def test_composites_belong_to_projects(
     assert [item["id"] for item in cast("list[JsonObject]", detail["workflows"])] == [first["id"]]
     assert error(client.delete("/api/projects/billing"), 409)["code"] == "project_not_empty"
 
-    # 移到其他專案：只改資料庫，資料夾不動；不存在的專案 404
+    # 移到其他專案：組合場景的資料夾不動（歸屬在 projects.yaml，見 test_project_files）；
+    # 不存在的專案 404
     moved = body(client.patch(f"/api/workflows/{second['id']}", json={"projectId": "orders"}))
     assert moved["projectId"] == "orders"
     bad = client.patch(f"/api/workflows/{second['id']}", json={"projectId": "nope"})
@@ -222,7 +223,7 @@ def test_composites_belong_to_projects(
     untouched = body(client.patch(f"/api/workflows/{second['id']}", json={"archived": False}))
     assert untouched["projectId"] == "orders"  # 沒帶 projectId 時不變
 
-    # 重新載入領域資料夾（資料庫是資料夾的索引）不會把專案洗掉
+    # 重新載入領域資料夾（資料庫是資料夾的索引，歸屬也在 projects.yaml）不會把專案洗掉
     body(client.post("/api/domains/composites/reload"))
     assert body(client.get(f"/api/workflows/{first['id']}"))["projectId"] == "billing"
 
@@ -333,6 +334,7 @@ def test_upgraded_project_name_follows_the_language(app: FastAPI, client: Client
                 description="升級時自動建立，原本的組合場景都放在這裡。",
                 position=0,
                 created_at=now(),
+                updated_at=now(),
             )
         )
         session.commit()

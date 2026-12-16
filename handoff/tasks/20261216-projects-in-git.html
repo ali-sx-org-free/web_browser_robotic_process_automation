@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>20261216-projects-in-git · 瀏覽器 RPA</title>
+<link rel="stylesheet" href="../../docs/design-system/assets/portal.css">
+<link rel="stylesheet" href="../handoff.css">
+</head>
+<body>
+<main id="main">
+  <nav class="handoff-nav" aria-label="任務紀錄"><a href="../index.html">交接總入口</a><a href="../collaboration.html">共用協作流程</a><a href="index.html">任務索引</a></nav>
+  <div class="heading"><div><h1>20261216-projects-in-git：專案歸屬跟著領域進 git</h1><p>組合場景屬於哪個專案，連同用到的專案名稱與說明，寫進組合場景所在領域資料夾的 <code>projects.yaml</code>，跟著領域的 git 同步；另一台伺服器拉取後組合場景回到同一個專案，沒有的專案自動建立。</p></div></div>
+  <div class="stack">
+    <section class="panel" id="identity">
+      <div class="panel-header"><h2>任務與責任</h2></div>
+      <div class="panel-body"><dl class="spec-list">
+        <dt>任務 ID／更新時間</dt><dd>20261216-projects-in-git；2026-12-16 06:45 America/Los_Angeles（PST，UTC−08:00）</dd>
+        <dt>需求來源／驗收條件</dt><dd>使用者 2026-12-16 05:45 America/Los_Angeles（PST，UTC−08:00）在 Claude 專案對話問「專案空間中的錄製的組合場景會不會記錄到git空間」；Claude 回覆組合場景跟著領域同步，但專案與歸屬只存在資料庫。使用者 06:04 要求（原文）：「設計一個專案空間中的專案也支持進入git的方案。審閲沒問題后實際操作。」Claude 寫方案文件（Claude Docs，不在倉庫），比較三種做法（A：每個領域一個 <code>projects.yaml</code>；B：指定一個領域存全部專案；C：專案空間自己一個同步目標），推薦 A。使用者 06:20（原文）：「批准A方案，開始操作。」驗收：組合場景的歸屬與專案名稱、說明寫進領域資料夾並出現在推送前的變更；另一台伺服器拉取後歸屬相同、缺的專案自動建立；升級時現有歸屬寫成檔案、不遺失；舊版伺服器讀到這個檔案不壞；文件三語。</dd>
+        <dt>範圍／不包含</dt><dd>範圍：<code>rpa_core.pack</code> 的 <code>projects.yaml</code>（模型、讀寫、校驗，<code>rpa pack check</code> 一起校驗）；遷移 0024（<code>projects.updated_at</code>）；資料目錄格式 3 → 4（升級時把資料庫的歸屬寫成檔案）；載入領域時重建 <code>workflows.project_id</code> 與建立缺的專案；組合場景新增、換專案、改代號、搬領域、刪除與專案改名、刪除時改寫檔案；git 同步的「專案」變更種類與提交說明；專案管理的說明文字；三語訊息；管理 Portal 設計頁與 ADR 0015。不包含：專案的排列順序、空專案、刪除專案的傳播（仍每台伺服器各自管理）；Agent API 用戶端的專案限制。</dd>
+        <dt>主責／審閱／接收方</dt><dd>Claude（雲端 session）設計、實作、測試與文件；使用者審閱並合併 PR。</dd>
+        <dt>修改檔案／整合者</dt><dd><code>packages/rpa_core/src/rpa_core/pack.py</code> 與訊息；<code>apps/server/src/rpa_server/</code> 的 <code>projects.py</code>、<code>packs.py</code>、<code>workflows.py</code>、<code>gitsync.py</code>、<code>models.py</code>、<code>services.py</code>、<code>migrations/versions/0024_project_files.py</code>（新）、<code>templates/projects.html</code>、<code>templates/domain_sync.html</code>、三語訊息；測試 <code>packages/rpa_core/tests/test_pack.py</code>、<code>apps/server/tests/test_project_files.py</code>（新）、<code>test_projects.py</code>；文件 <code>docs/design/portal.html</code>（#projects、#project-files、git 同步、資料表、API）、ADR 0015（三語）；handoff（本卡、任務索引、決定、20261023-projects 的追加紀錄）。Claude 整合。共用檔案：遷移編號 0024（開工時 main 最新是 0023，沒有開啟中的 PR）、三語訊息目錄、任務索引。</dd>
+        <dt>狀態</dt><dd>待審閱：實作、測試與文件完成，本地檢查通過；推送後看 CI，合併由使用者決定。</dd>
+        <dt>分支／PR／base SHA</dt><dd><code>claude/project-thread-hdol62</code>（雲端 session 指定的分支名稱），從 origin/main 761d371（#65）開；PR 未建立。</dd>
+        <dt>交接版本／同步狀態</dt><dd>基準 761d371＋本任務的提交；推送到 <code>claude/project-thread-hdol62</code>，最新遠端 head 以 PR 為準。</dd>
+        <dt>工作區／環境</dt><dd>Linux 雲端容器，Python 3.13、uv 0.11.32，<code>uv sync --locked</code>；瀏覽器測試用容器預裝的 Chromium 1243（Python Playwright 1.66 預期 1259，以 <code>PLAYWRIGHT_BROWSERS_PATH</code> 指到暫存區的符號連結），Firefox、WebKit 沒有裝。</dd>
+      </dl></div>
+    </section>
+    <section class="panel" id="design">
+      <div class="panel-header"><h2>設計摘要</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>檔案：</strong>領域資料夾根目錄的 <code>projects.yaml</code>：<code>projects: [{id, name, description, updatedAt, composites}]</code>。只列在這個領域有組合場景的專案；專案、組合場景都依代號排序；沒有歸屬時刪檔。<code>updatedAt</code> 是名稱或說明最後修改的時間，調整歸屬不改它。</li>
+        <li><strong>以誰為準：</strong>歸屬以組合場景所在領域的檔案為準，<code>workflows.project_id</code> 是載入時重建的索引（來源缺失的組合場景保留原本的歸屬）。<code>projects</code> 表仍是這台伺服器的專案清單（順序、空專案）。載入時本機沒有的專案自動建立、排在最後；檔案的 <code>updatedAt</code> 比本機新就改用檔案的名稱與說明。</li>
+        <li><strong>讀檔的問題都是提醒：</strong>列了這個領域沒有的組合場景先不套用但保留；同一個組合場景在兩個專案算第一個；代號重複只用第一個；檔案讀不到就不套用歸屬，寫入時回 409，不覆蓋。</li>
+        <li><strong>寫入：</strong>新增、換專案、改代號、搬領域、刪除組合場景時改寫所在領域的檔案（先檢查要改的檔案讀得到，讀不到回 409 <code>projects_invalid</code>，什麼都還沒動；刪除組合場景不被擋）；專案改名稱或說明時更新 <code>updated_at</code>（到秒）並改寫每個列了它的領域檔案；刪除專案時從每個領域檔案拿掉它，否則下次載入會建立回來。新增專案、調整順序只改資料庫。</li>
+        <li><strong>收斂：</strong>載入時本機的 <code>updatedAt</code> 較新、而名稱或說明不同，就把本機的寫回檔案（推送後其他伺服器換上）；git 拉取時兩邊的 <code>projects.yaml</code> 只有名稱、說明或修改時間不同（每個專案的組合場景相同）不算衝突、用遠端的那份，再由上一條寫回較新的名稱。</li>
+        <li><strong>升級：</strong>資料目錄格式 3 → 4（<code>LAYOUT_VERSION</code>）在載入領域之前把資料庫的歸屬寫成檔案，只做一次；遷移 0024 加 <code>projects.updated_at</code>（等於 <code>created_at</code>）。順手修正：格式 2 → 3 的組合場景搬遷改成只在 <code>current &lt; 3</code> 時做（原本靠格式版本只到 3 而隱含成立）。</li>
+        <li><strong>相容：</strong>不寫進 <code>composite.yaml</code>（說明檔不接受未知欄位，舊版會讀不到那個組合場景）；舊版讀領域資料夾時略過不認得的檔案，推送時原樣保留。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="progress">
+      <div class="panel-header"><h2>進度、決定與下一步</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>已完成：</strong>方案文件與決定；上面「範圍」列的實作、測試與文件。</li>
+        <li><strong>未完成／阻礙：</strong>CI、審閱與合併；Firefox、WebKit 的瀏覽器測試只在 CI 跑；PostgreSQL 的遷移交給 CI；人工驗收（真的兩台伺服器經同一個倉庫推送與拉取、正式資料升級）。</li>
+        <li><strong>決定：</strong>採用方案 A（使用者 06:20 批准，已確認，見<a href="../decisions.html">決定</a>）；取代 <a href="20261023-projects.html">20261023-projects</a> 的實作選擇「專案歸屬只存在資料庫、不進 git」。</li>
+        <li><strong>下一個具體動作：</strong>看 PR 的 CI；使用者審閱、合併後，正式伺服器升級時設定了 git 的領域會多一項「專案歸屬」變更，推送一次。</li>
+        <li><strong>未提交／stash／ignored 產物：</strong>無（瀏覽器的符號連結在容器的 <code>/tmp</code>，不屬於倉庫）。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="validation">
+      <div class="panel-header"><h2>驗證與審閱</h2></div>
+      <div class="table-scroll"><table class="wrap">
+        <thead><tr><th>版本／環境</th><th>命令或步驟</th><th>結果／證據</th><th>未覆蓋範圍</th></tr></thead>
+        <tbody>
+          <tr><td>761d371＋本任務差異；Linux、Python 3.13</td><td><code>uv run ruff check .</code>、<code>uv run ruff format --check .</code></td><td>通過</td><td>無</td></tr>
+          <tr><td>同上</td><td><code>uv run pyright</code></td><td>0 個錯誤（11 個警告都是桌面端在 Linux 上沒有的平台套件，既有）</td><td>無</td></tr>
+          <tr><td>同上</td><td><code>uv run pytest packages/rpa_core/tests/test_pack.py apps/server/tests/test_project_files.py apps/server/tests/test_projects.py apps/server/tests/test_composites.py apps/server/tests/test_packs.py apps/server/tests/test_migrations.py apps/server/tests/test_agent_projects.py apps/server/tests/test_gitsync.py apps/server/tests/test_workflow_api.py</code></td><td>通過（新增：<code>projects.yaml</code> 的讀取、提醒、讀不到、寫入；伺服器的各寫入點、改名與刪除專案、載入時重建與建立專案、較新的名稱為準與寫回、讀不到時保留歸屬並回 409、升級匯出只做一次、兩台伺服器經本機裸倉庫推送與拉取（缺的專案建立在最後、改名跟著走、兩台都改名不衝突且收斂、換專案推回））；<code>test_gitsync.py</code> 的部署金鑰測試因為沒有 ssh-keygen 略過</td><td>PostgreSQL 的遷移由 CI 跑</td></tr>
+          <tr><td>同上（文件與訊息之外的程式碼與最後一版相同）</td><td><code>uv run pytest -m "not browser" -n 8</code></td><td>2702 個通過、7 個略過（只在 Windows、要真的運行環境、ssh-keygen），0 個失敗，2 分 4 秒</td><td>瀏覽器測試另外跑</td></tr>
+          <tr><td>同上；Chromium 1243（容器預裝）</td><td><code>uv run pytest -m browser apps/server/tests/test_portal.py -k "projects or sync"</code></td><td>1 個通過（專案管理、專案頁新增組合場景；頁面多了 git 說明）</td><td>Firefox、WebKit 與其他瀏覽器測試交給 CI</td></tr>
+          <tr><td>同上</td><td><code>uv run python tools/i18n.py stamp</code>（英文 portal、ADR 0015）、<code>sync</code>、<code>check</code>；<code>uv run pytest tests/docs tests/i18n</code></td><td>通過（432 個）</td><td>handoff 的相對連結另外人工檢查</td></tr>
+        </tbody>
+      </table></div>
+      <div class="panel-body"><p>CI：推送後確認；人工驗收：未執行；審閱者／SHA／發現與處理：未審閱。</p></div>
+    </section>
+    <section class="panel" id="receipt">
+      <div class="panel-header"><h2>接收確認</h2></div>
+      <div class="panel-body"><p>未接收。</p></div>
+    </section>
+    <section class="panel" id="log">
+      <div class="panel-header"><h2>追加紀錄</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li>2026-12-16 05:45～06:20 America/Los_Angeles（PST，UTC−08:00），Claude：回答組合場景存放與 git 的問題；讀專案、組合場景、git 同步與文件夾的實作，寫方案文件並送審；使用者 06:20 批准方案 A。</li>
+        <li>2026-12-16 06:23 America/Los_Angeles（PST，UTC−08:00），Claude：開工，從 main 761d371。</li>
+        <li>2026-12-16 06:45 America/Los_Angeles（PST，UTC−08:00），Claude：實作、測試與文件完成，本地檢查結果見驗證；提交並推送，開 PR。</li>
+      </ul></div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

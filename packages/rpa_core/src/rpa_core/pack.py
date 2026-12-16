@@ -5,6 +5,7 @@
     <領域資料夾>/
       pack.yaml                                    領域說明檔（必須有）
       folders.yaml                                 場景的文件夾（選填；只影響場景管理的顯示）
+      projects.yaml                                組合場景屬於哪個專案（選填；專案空間的分組）
       scenes/<場景>/scene.yaml                      場景說明檔：封存、目前發布的版本
       scenes/<場景>/revisions/<n>/                  版本內容：scenario.yaml（腳本場景另有兩支腳本）
       scenes/<場景>/revisions/<n>.yaml              版本說明：雜湊、建立時間、建立者、伺服器、說明
@@ -25,6 +26,9 @@
 - 資料夾裡沒有登入狀態、Secrets 的值、執行的入參與出參、截圖與錄製稿。
 - 文件夾（folders.yaml，2026-11-30）把場景分組，只影響場景管理的顯示，不影響代號、版本、驗證、
   發布與執行；一個場景最多在一個文件夾，沒列在任何文件夾的場景在領域的根目錄。
+- 專案（projects.yaml，2026-12-16）記下這個領域的組合場景屬於專案空間的哪個專案，以及那些專案的
+  名稱與說明；只影響專案空間的分組。一個組合場景最多屬於一個專案；專案的順序與還沒有組合場景的
+  專案不在資料夾裡（每台伺服器各自管理）。
 
 讀取時單一項目有問題只略過那一項，問題列在 :attr:`Pack.issues`；``pack.yaml`` 不見或不能讀時
 整個資料夾不能用（:attr:`Pack.manifest` 是 None）。此模組不依賴資料庫或瀏覽器，管理 Portal 載入
@@ -71,6 +75,8 @@ __all__ = [
     "FOLDERS_FILE",
     "FOLDER_NAME_MAX",
     "PACK_FILE",
+    "PROJECTS_FILE",
+    "PROJECT_NAME_MAX",
     "REVISIONS_DIR",
     "ROLES_DIR",
     "SCENARIO_FILE",
@@ -93,6 +99,9 @@ __all__ = [
     "PackManifest",
     "PackRequirement",
     "PackSource",
+    "ProjectDefinition",
+    "ProjectLayout",
+    "ProjectsManifest",
     "PublishedRef",
     "RequirementProblem",
     "RevisionEntry",
@@ -118,15 +127,18 @@ __all__ = [
     "read_folders",
     "read_model",
     "read_pack",
+    "read_projects",
     "read_scene",
     "requirement_problems",
     "resolve_folders",
+    "resolve_projects",
     "role_problems",
     "timestamp",
     "workflow_digest",
     "workflow_text",
     "write_folders",
     "write_model",
+    "write_projects",
 ]
 
 SPEC_VERSION: Final = 1
@@ -145,6 +157,9 @@ WORKFLOW_FILE: Final = "workflow.json"
 FOLDERS_FILE: Final = "folders.yaml"
 FOLDER_NAME_MAX: Final = 100
 """文件夾名稱最長的字數。"""
+PROJECTS_FILE: Final = "projects.yaml"
+PROJECT_NAME_MAX: Final = 100
+"""專案名稱最長的字數（和伺服器資料庫的 projects.name 相同）。"""
 
 _NAME: Final = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 """場景、角色、領域代號的規則（與 DSL 的 id 相同）。"""
@@ -385,6 +400,28 @@ class FoldersManifest(_PackModel):
     folders: list[FolderDefinition] = Field(default_factory=list[FolderDefinition])
 
 
+class ProjectDefinition(_PackModel):
+    """projects.yaml 的一個專案：代號、名稱與說明、名稱與說明最後修改的時間，以及這個領域裡
+    屬於它的組合場景代號。同一個專案可以出現在好幾個領域的 projects.yaml，各存一份名稱與說明，
+    讀取的一方採用 ``updatedAt`` 最新的那份。"""
+
+    id: Slug
+    name: Annotated[str, Field(min_length=1, max_length=PROJECT_NAME_MAX)]
+    description: str | None = None
+    updated_at: Timestamp
+    """名稱或說明最後修改的時間；調整專案裡的組合場景不改它。"""
+    composites: list[Slug] = Field(default_factory=list[str])
+
+
+class ProjectsManifest(_PackModel):
+    """projects.yaml：這個領域的組合場景屬於專案空間的哪個專案（2026-12-16）。
+
+    只列在這個領域有組合場景的專案；沒有這個檔案就是這個領域的組合場景都不屬於任何專案。
+    """
+
+    projects: list[ProjectDefinition] = Field(default_factory=list[ProjectDefinition])
+
+
 # ---------------------------------------------------------------- 讀取的結果
 
 
@@ -547,6 +584,20 @@ class FolderLayout:
     """整理時發現的問題：(問題代碼, 參數)，都是提醒。"""
 
 
+@dataclass(frozen=True, slots=True)
+class ProjectLayout:
+    """projects.yaml 整理後的結果：去掉重複的專案，每個組合場景只算在第一個列出它的專案。"""
+
+    projects: tuple[ProjectDefinition, ...] = ()
+    """要套用的專案（照檔案裡的順序，代號不重複）；composites 只留這個領域有、第一次出現的。"""
+    project_of: Mapping[str, str] = field(default_factory=dict[str, str])
+    """組合場景代號 → 專案代號；不屬於任何專案的組合場景不在這裡。"""
+    problems: tuple[tuple[str, Mapping[str, object]], ...] = ()
+    """整理時發現的問題：(問題代碼, 參數)，都是提醒。"""
+    readable: bool = True
+    """檔案讀得到（或沒有這個檔案）；False 時不套用歸屬，伺服器保留上一次的索引。"""
+
+
 @dataclass(slots=True)
 class Pack:
     """讀取一個領域資料夾的結果。"""
@@ -558,6 +609,8 @@ class Pack:
     composites: dict[str, CompositeEntry] = field(default_factory=dict[str, CompositeEntry])
     folders: FolderLayout = field(default_factory=FolderLayout)
     """場景的文件夾（folders.yaml）；沒有這個檔案或讀不到時是空的。"""
+    projects: ProjectLayout = field(default_factory=ProjectLayout)
+    """組合場景屬於哪個專案（projects.yaml）；沒有這個檔案時是空的。"""
     issues: list[PackIssue] = field(default_factory=list[PackIssue])
 
     @property
@@ -713,6 +766,7 @@ def read_pack(folder: Path, *, expected_id: str | None = None) -> Pack:
         if composite is not None:
             pack.composites[composite.id] = composite
     pack.folders = _read_folders(reader, folder, pack.scenes)
+    pack.projects = _read_projects(reader, folder, pack.composites)
     if pack.manifest is not None:
         _check_declared(reader, pack)
     for path in _all_files(folder):
@@ -1245,6 +1299,87 @@ def write_folders(folder: Path, manifest: FoldersManifest) -> None:
             ]
         ),
     )
+
+
+# ---------------------------------------------------------------- 專案
+
+
+def read_projects(folder: Path) -> tuple[ProjectsManifest | None, list[PackIssue]]:
+    """讀取領域資料夾的 projects.yaml，不整理（寫入時用：保留這台還沒有的組合場景代號）。
+
+    沒有這個檔案時回傳空的說明檔；檔案讀不到或格式不對時回傳 (None, 問題)。
+    """
+    path = folder / PROJECTS_FILE
+    if not path.is_file():
+        return ProjectsManifest(), []
+    reader = _Reader(folder)
+    return reader.model(path, ProjectsManifest), reader.issues
+
+
+def resolve_projects(manifest: ProjectsManifest, composites: Collection[str]) -> ProjectLayout:
+    """整理專案：代號重複的專案只留第一個；列了這個領域沒有的組合場景、同一個組合場景在兩個
+    專案都只提醒。這個領域沒有的組合場景（例如資料夾讀不到）不套用但不刪除。
+    """
+    problems: list[tuple[str, Mapping[str, object]]] = []
+    kept: list[ProjectDefinition] = []
+    ids: set[str] = set()
+    project_of: dict[str, str] = {}
+    for item in manifest.projects:
+        if item.id in ids:
+            problems.append(("project_duplicate_id", {"id": item.id}))
+            continue
+        ids.add(item.id)
+        members: list[str] = []
+        for code in item.composites:
+            if code not in composites:
+                problems.append(("project_unknown_composite", {"project": item.id, "code": code}))
+                continue
+            first = project_of.get(code)
+            if first is not None:
+                if first != item.id:
+                    problems.append(
+                        (
+                            "project_composite_twice",
+                            {"code": code, "project": item.id, "first": first},
+                        )
+                    )
+                continue
+            project_of[code] = item.id
+            members.append(code)
+        kept.append(item.model_copy(update={"composites": members}))
+    return ProjectLayout(tuple(kept), project_of, tuple(problems))
+
+
+def _read_projects(reader: _Reader, folder: Path, composites: Collection[str]) -> ProjectLayout:
+    """projects.yaml 的問題都是提醒：歸屬只影響專案空間的分組，不擋領域的載入與拉取。"""
+    path = folder / PROJECTS_FILE
+    if not path.is_file():
+        return ProjectLayout()
+    own = _Reader(folder)
+    manifest = own.model(path, ProjectsManifest)
+    if manifest is None:
+        reader.issues.extend(replace(issue, severity="warning") for issue in own.issues)
+        reader.add(path, "projects_ignored", severity="warning")
+        return ProjectLayout(readable=False)
+    layout = resolve_projects(manifest, composites)
+    for code, params in layout.problems:
+        reader.record(path, code, params, severity="warning")
+    return layout
+
+
+def write_projects(folder: Path, manifest: ProjectsManifest) -> None:
+    """寫 projects.yaml：專案與組合場景代號都依代號排序（diff 穩定），沒有組合場景的專案不寫；
+    一個都不剩時刪除檔案。"""
+    path = folder / PROJECTS_FILE
+    projects = [
+        item.model_copy(update={"composites": sorted(dict.fromkeys(item.composites))})
+        for item in sorted(manifest.projects, key=lambda item: item.id)
+        if item.composites
+    ]
+    if not projects:
+        path.unlink(missing_ok=True)
+        return
+    write_model(path, ProjectsManifest(projects=projects))
 
 
 # ---------------------------------------------------------------- 角色

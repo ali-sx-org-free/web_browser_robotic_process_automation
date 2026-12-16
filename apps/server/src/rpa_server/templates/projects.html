@@ -27,6 +27,7 @@
       </tbody>
     </table></div>
     {% else %}<div class="empty">{{ t("projects.empty") }}</div>{% endif %}
+    <p class="panel-body muted" id="projects-git-hint">{{ t("projects.git_hint") }}</p>
   </section>
   {% if unassigned %}
   <section class="panel" id="unassigned-composites">
