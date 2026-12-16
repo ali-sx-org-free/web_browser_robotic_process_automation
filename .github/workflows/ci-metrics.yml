@@ -1,16 +1,17 @@
 # 運行耗時與費用紀錄：每天一次，把前幾天結束的運行（全部流程）追加到 ci-metrics 分支（tools/ci_metrics.py），
 # 記一筆產物與快取的用量、取官方帳單（有 token 時），重新產生那裡的 README.md（含費用估算）；
-# 本月用量第一次到內含額度的 50%／80%／100% 時，開（或留言在）一個 ci-cost 標籤的 issue。
+# 本月用量第一次到內含額度的 50%／80%／90%／100% 時，開（或留言在）一個 ci-cost 標籤的 issue。
 #
 # - 2026-11-30 以前每個流程結束後各跑一次（workflow_run），每次至少計 1 分鐘，一個月約 700 分鐘、
-#   約 4 美元（內含 18 美元的四分之一），而且只記六個流程。改成每天一次、全部流程都記
+#   約 4 美元（內含 3,000 分鐘的四分之一），而且只記六個流程。改成每天一次、全部流程都記
 #   （handoff/tasks/20261130-actions-cost.html）。
 # - 資料在獨立的 ci-metrics 分支，不碰 main；GITHUB_TOKEN 的推送不會觸發任何流程（包括 bootstrap）。
 # - 排程與手動觸發只對 main 上的這個檔案生效（GitHub 的限制）。修改本流程或 tools/ci_metrics.py 的 PR
 #   會試跑：補記最近兩天、總覽寫到運行摘要，不寫入分支、不開 issue。
 # - 手動觸發填 since（UTC 日期）會補記那天之後的運行；空白＝最近三天。已經記過的不會重複。
 # - 官方帳單：倉庫 Secret ACTIONS_BILLING_TOKEN（組織的唯讀帳單 token）有設才取，沒有就只有估算。
-# - 內含額度：倉庫變數 ACTIONS_INCLUDED_USD，沒設是 18（GitHub Team 每月內含的美元）。
+# - 內含額度：倉庫變數 ACTIONS_INCLUDED_MINUTES，沒設是 3000（GitHub Team 每月內含的分鐘，
+#   Windows 一分鐘算 2 分、macOS 算 10 分；2026-12-07 被擋時估算只有 17.29 美元，所以不以美元計）。
 # - 所有寫入依序執行（concurrency 不取消），不會互相覆蓋。
 name: 運行耗時紀錄
 
@@ -46,7 +47,7 @@ jobs:
     timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
-      INCLUDED: ${{ vars.ACTIONS_INCLUDED_USD || '18' }}
+      INCLUDED: ${{ vars.ACTIONS_INCLUDED_MINUTES || '3000' }}
     steps:
       - uses: actions/checkout@v7
       - name: 取出 ci-metrics 分支

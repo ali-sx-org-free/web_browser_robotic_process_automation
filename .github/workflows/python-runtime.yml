@@ -35,7 +35,9 @@ permissions:
 jobs:
   changes:
     name: 執行範圍
-    runs-on: ubuntu-latest
+    # 自架 Linux（倉庫變數 LINUX_RUNNER，docs/develop/ci.html#self-hosted）；推版本標籤（發布）時
+    # 用 GitHub 的機器，不卡發布
+    runs-on: ${{ !startsWith(github.ref, 'refs/tags/') && vars.LINUX_RUNNER || 'ubuntu-latest' }}
     outputs:
       matrix: ${{ steps.decide.outputs.matrix }}
     steps:

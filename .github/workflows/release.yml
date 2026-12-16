@@ -2,7 +2,9 @@
 #   1. 確認標籤是 v主.次.修、和每個套件與 uv.lock 的版本一致（tools/release_version.py），
 #      而且標籤指向的提交已經在 main 上。
 #   2. 呼叫桌面端建置（desktop.yml）：建置、自我測試、Windows 上安裝 → 端到端 → 升級 → 解除安裝，
-#      macOS 上錄製端的視窗自我測試與端到端（M10.2）。
+#      macOS 上錄製端的視窗自我測試與端到端（M10.2）。倉庫變數 MACOS_RELEASE_RUNNER 有值時，
+#      兩個 macOS App 在那個標籤的自架 Mac 建置（2026-12-16 起，docs/develop/ci.html#self-hosted-mac），
+#      Mac 沒開時發布等它；其餘工作與簽章仍在 GitHub 的機器。
 #   3. 呼叫伺服器分發包的建置（server-package.yml）：x64、arm64 的 tar.gz，在 Rocky 8 容器裡安裝、
 #      啟動、重裝與升級。
 #   4. 產生更新檔 RPA-Update-<版本>.zip（ADR 0018）：只有程式碼層，用 GitHub Secrets 的

@@ -48,6 +48,12 @@
 # macOS 暫停（2026-11-25 起，docs/develop/ci.html#macos）：倉庫變數 ENABLE_MACOS_CI 不是 true 時，
 #   PR、main、排程都不建兩個 macOS App（執行範圍標成「暫停」）；推版本標籤（發布）照建，手動觸發時
 #   targets 明確寫了 macOS 的目標也照建。
+# 自架機器（2026-12-16 起，docs/develop/ci.html#self-hosted）：
+#   - 執行範圍在推版本標籤以外跟著倉庫變數 LINUX_RUNNER（自架 Linux）；發布時仍用 GitHub 的機器，
+#     自架機器沒開時不卡發布。
+#   - 推版本標籤（發布）時倉庫變數 MACOS_RELEASE_RUNNER 有值，兩個 macOS App 改在那個標籤的自架 Mac
+#     建置與測試（矩陣的 runs_on，tools/ci_changes.py 第五節），不計費；產物名稱照 os，不變。
+#     發布的建置不用金鑰。自架 Mac 用 python.org 的 Python 3.13 打包，和 GitHub 的 macos-15 相同。
 name: 桌面端建置
 
 on:
@@ -90,7 +96,8 @@ jobs:
   # 這次要建哪些 App、走哪條路（tools/ci_changes.py，規則見 docs/develop/ci.html#layered）
   plan:
     name: 執行範圍
-    runs-on: ubuntu-latest
+    # 自架 Linux（倉庫變數 LINUX_RUNNER）；推版本標籤（發布）時用 GitHub 的機器，不卡發布
+    runs-on: ${{ !startsWith(github.ref, 'refs/tags/') && vars.LINUX_RUNNER || 'ubuntu-latest' }}
     outputs:
       matrix: ${{ steps.decide.outputs.matrix }}
     steps:
@@ -102,6 +109,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           # macOS 的開關（docs/develop/ci.html#macos）：倉庫變數不是 true 時不跑 macOS（發布照建）
           ENABLE_MACOS_CI: ${{ vars.ENABLE_MACOS_CI }}
+          # 發布時 macOS 改在這個標籤的自架 Mac 建置（docs/develop/ci.html#self-hosted-mac）
+          MACOS_RELEASE_RUNNER: ${{ vars.MACOS_RELEASE_RUNNER }}
           TARGETS: ${{ inputs.targets }}
           BUILD: ${{ inputs.build }}
         run: python3 tools/ci_changes.py --workflow desktop.yml --targets "$TARGETS" --build "$BUILD"
@@ -113,9 +122,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # app、os、name、target、job、fingerprint、record、shell_key、build（tools/ci_changes.py）
+        # app、os、name、target、job、fingerprint、record、shell_key、build，
+        # 發布的 macOS 改在自架 Mac 時另有 runs_on（tools/ci_changes.py）
         include: ${{ fromJSON(needs.plan.outputs.matrix) }}
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.runs_on || matrix.os }}
     timeout-minutes: 60
     defaults:
       run:
@@ -127,6 +137,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
+      - name: 自架 Mac：和 GitHub 的 macos-15 一樣用 python.org 的 Python 3.13 打包
+        # PyInstaller 把建置用的 Python 打包進 App。GitHub 的 macos-15 用 python.org 的安裝檔
+        # （/Library/Frameworks/Python.framework，支援舊版 macOS）；自架 Mac 上 uv 可能先找到
+        # Homebrew 的 Python，它只保證在建置的那一版 macOS 起能跑，App 卻宣告 12.0 起（Info.plist）
+        if: runner.os == 'macOS' && runner.environment == 'self-hosted'
+        run: |
+          python=/Library/Frameworks/Python.framework/Versions/3.13/bin/python3.13
+          if [ ! -x "$python" ]; then
+            echo "::error title=自架 Mac::沒有 python.org 的 Python 3.13（$python）：照 docs/develop/ci.html#self-hosted-mac 安裝，或刪掉倉庫變數 MACOS_RELEASE_RUNNER 改回 GitHub 的 macOS"
+            exit 1
+          fi
+          "$python" --version
+          echo "UV_PYTHON=$python" >> "$GITHUB_ENV"
       - name: 安裝依賴（含打包工具）
         run: uv sync --locked --group desktop-build
       - name: 單元測試（Worker：自動啟動、單一執行、認證管理員或鑰匙圈用真的）

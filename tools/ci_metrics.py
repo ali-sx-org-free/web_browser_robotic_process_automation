@@ -17,7 +17,8 @@
 - ``README.md``：由上面這些產生的總覽。
 
 費用是估算：每個工作的執行時間無條件進位到分鐘（GitHub 的計費規則）乘上 :data:`PRICES` 的單價，
-只算這個倉庫、不含儲存。內含額度（:data:`INCLUDED_USD`）是整個組織共用的。
+只算這個倉庫、不含儲存。內含額度以分鐘計（:data:`INCLUDED_MINUTES`，Windows 與 macOS 照
+:data:`MULTIPLIERS` 加倍），是整個組織共用的。
 
 用法::
 
@@ -97,11 +98,28 @@ SKU_NAMES: Final[Mapping[str, str]] = {
     "free": "Dependabot（不計費）",
 }
 
-INCLUDED_USD: Final = 18.0
-"""方案每月內含的 Actions 運算額度（美元，GitHub Team／Pro；以金額計，不是分鐘）。
-workflow 用倉庫變數 ``ACTIONS_INCLUDED_USD`` 覆寫。"""
+MULTIPLIERS: Final[Mapping[str, int]] = {
+    "linux": 1,
+    "linux_arm": 1,
+    "linux_slim": 1,
+    "windows": 2,
+    "windows_arm": 2,
+    "macos": 10,
+    "self_hosted": 0,
+    "free": 0,
+}
+"""內含分鐘的倍率：方案內含的分鐘以 Linux 計，Windows 一分鐘算 2 分、macOS 算 10 分。
 
-ALERT_LEVELS: Final = (0.5, 0.8, 1.0)
+2026-12-07 07:25 UTC 起工作因額度用完被擋（「spending limit needs to be increased」），
+那時估算只有 17.29 美元，照這個倍率算的分鐘數約 3,100：額度是以分鐘計的 3,000 分鐘，不是
+2026-11-30 以為的 18 美元（handoff/tasks/20261130-actions-cost.html）。Windows 用掉額度的速度
+比它的價錢快，所以預警以分鐘計。"""
+
+INCLUDED_MINUTES: Final = 3000.0
+"""方案每月內含的分鐘（GitHub Team，以 :data:`MULTIPLIERS` 換算）。workflow 用倉庫變數
+``ACTIONS_INCLUDED_MINUTES`` 覆寫。"""
+
+ALERT_LEVELS: Final = (0.5, 0.8, 0.9, 1.0)
 """本月用量第一次到達內含額度的這些比例時發預警。"""
 
 ARTIFACTS_INCLUDED_GB: Final = 2.0
@@ -537,6 +555,11 @@ class Charge:
     def usd(self) -> float:
         return self.minutes * PRICES[self.sku]
 
+    @property
+    def quota(self) -> int:
+        """用掉的內含分鐘（:data:`MULTIPLIERS`）。"""
+        return self.minutes * MULTIPLIERS[self.sku]
+
 
 def charges(runs: Sequence[Json], jobs: Sequence[Json]) -> list[Charge]:
     """每個實際執行過的工作一筆，時間用那次嘗試的開始時間。"""
@@ -560,34 +583,67 @@ def charges(runs: Sequence[Json], jobs: Sequence[Json]) -> list[Charge]:
     return items
 
 
-def official_compute(rows: Sequence[Json], start: datetime) -> float | None:
-    """官方帳單裡本月 Actions 運算（分鐘計價）的原價合計；本月沒有資料時是 None。"""
+def _official_rows(rows: Sequence[Json], start: datetime) -> list[Json]:
+    """官方帳單裡本月 Actions 運算（分鐘計價）的那幾筆。"""
     month = f"{start:%Y-%m}"
-    found = [
+    return [
         row
         for row in rows
         if str(row.get("date"))[:7] == month
         and str(row.get("product")).lower() == "actions"
         and "minute" in str(row.get("unit")).lower()
     ]
+
+
+def official_compute(rows: Sequence[Json], start: datetime) -> float | None:
+    """官方帳單裡本月 Actions 運算（分鐘計價）的原價合計；本月沒有資料時是 None。"""
+    found = _official_rows(rows, start)
     return sum(_number(row, "gross") for row in found) if found else None
+
+
+def billing_multiplier(sku: object) -> int:
+    """官方帳單的項目名稱（例如 ``Actions Windows``）對應的 :data:`MULTIPLIERS`。"""
+    name = str(sku).lower()
+    if "macos" in name:
+        return MULTIPLIERS["macos"]
+    if "windows" in name:
+        return MULTIPLIERS["windows"]
+    return MULTIPLIERS["linux"]
+
+
+def official_minutes(rows: Sequence[Json], start: datetime) -> float | None:
+    """官方帳單換算的本月內含分鐘用量；本月沒有資料時是 None。"""
+    found = _official_rows(rows, start)
+    if not found:
+        return None
+    return sum(_number(row, "quantity") * billing_multiplier(row.get("sku")) for row in found)
 
 
 @dataclass(frozen=True, slots=True)
 class Month:
-    """本帳單月（UTC）到目前的用量與預估。"""
+    """本帳單月（UTC）到目前的用量與預估。用量以內含分鐘計（:data:`MULTIPLIERS`），
+    金額只是參考。"""
 
     start: datetime
     end: datetime
     spent: float
+    """估算的美元（每個工作照單價，不扣內含）。"""
+    quota: int
+    """估算用掉的內含分鐘。"""
     official: float | None
+    """官方帳單的美元原價；沒有 token 時是 None。"""
+    official_quota: float | None
+    """官方帳單換算的內含分鐘。"""
     rate: float
+    """近 7 天平均每天用掉的內含分鐘。"""
     included: float
     exhausted_at: datetime | None
+    over: float
+    """估算超出內含之後那些工作的美元（預算不夠時它們會排不到機器）。"""
 
     @property
     def used(self) -> float:
-        return max(self.spent, self.official or 0.0)
+        return max(float(self.quota), self.official_quota or 0.0)
 
     @property
     def ratio(self) -> float:
@@ -604,24 +660,34 @@ def month_status(
     end = next_month(start)
     this_month = sorted((c for c in items if start <= c.when < end), key=lambda c: c.when)
     spent = sum(c.usd for c in this_month)
+    quota = sum(c.quota for c in this_month)
     official = official_compute(billing, start)
+    official_quota = official_minutes(billing, start)
     week = now - timedelta(days=7)
-    rate = sum(c.usd for c in items if week <= c.when < now) / 7
+    rate = sum(c.quota for c in items if week <= c.when < now) / 7
     exhausted: datetime | None = None
+    over = 0.0
     if included > 0:
-        total = 0.0
+        total = 0
         for item in this_month:
-            total += item.usd
-            if total >= included:
+            before, total = total, total + item.quota
+            if exhausted is None and total >= included:
                 exhausted = item.when
-                break
-        used = max(spent, official or 0.0)
+            if total > included and item.quota:
+                over += item.usd * (total - max(before, included)) / item.quota
+        used = max(float(quota), official_quota or 0.0)
         if exhausted is None and used < included and rate > 0:
             at = now + timedelta(days=(included - used) / rate)
             exhausted = at if at < end else None
         elif exhausted is None and used >= included:
             exhausted = now
-    return Month(start, end, spent, official, rate, included, exhausted)
+    return Month(
+        start, end, spent, quota, official, official_quota, rate, included, exhausted, over
+    )
+
+
+def quota_text(value: float) -> str:
+    return f"{value:,.0f} 分"
 
 
 def usd(value: float) -> str:
@@ -668,7 +734,7 @@ def _when(row: Mapping[str, object]) -> datetime:
     return parse_time(row.get("started_at")) or datetime.min.replace(tzinfo=UTC)
 
 
-def report(data: Path, now: datetime, included: float = INCLUDED_USD) -> str:
+def report(data: Path, now: datetime, included: float = INCLUDED_MINUTES) -> str:
     runs = read_jsonl(data / RUNS)
     jobs = read_jsonl(data / JOBS)
     files = read_jsonl(data / FILES)
@@ -701,15 +767,22 @@ def _costs(
 ) -> list[str]:
     month = month_status(items, billing, now, included)
     summary = (
-        f"帳單月 {month.start:%Y-%m}（UTC，從 {la_text(month.start)}起）到目前估算 "
-        f"**{usd(month.spent)}**"
+        f"帳單月 {month.start:%Y-%m}（UTC，從 {la_text(month.start)}起）到目前用了內含分鐘 "
+        f"**{quota_text(month.used)}**，是每月 {quota_text(included)}的 "
+        f"{share(month.used, included)}；估算 {usd(month.spent)}"
     )
     if month.official is not None:
-        summary += f"（官方帳單 {usd(month.official)}）"
-    summary += f"，是每月內含 {usd(included)}的 {share(month.used, included)}。"
-    summary += f"近 7 天平均每天 {usd(month.rate)}，照這個速度本月約 {usd(month.projected(now))}"
+        summary += f"，官方帳單 {usd(month.official)}"
+    summary += "。"
+    summary += (
+        f"近 7 天平均每天 {quota_text(month.rate)}，照這個速度本月約 "
+        f"{quota_text(month.projected(now))}"
+    )
     if month.used >= included and month.exhausted_at:
-        summary += f"；內含額度已在 {la_text(month.exhausted_at)}前後用完。"
+        summary += f"；內含額度已在 {la_text(month.exhausted_at)}前後用完"
+        if month.over > 0:
+            summary += f"，之後的工作估算 {usd(month.over)}（預算不夠時它們排不到機器）"
+        summary += "。"
     elif month.exhausted_at:
         summary += f"；內含額度約在 {la_text(month.exhausted_at)}用完。"
     else:
@@ -717,13 +790,17 @@ def _costs(
     prices = "、".join(
         f"{SKU_NAMES[key]} {PRICES[key]:.3f}" for key in ("linux", "linux_arm", "windows", "macos")
     )
+    weights = "、".join(
+        f"{SKU_NAMES[key]} {MULTIPLIERS[key]}" for key in ("linux", "windows", "macos")
+    )
     lines = [
         "## 費用估算",
         "",
         summary,
         "",
-        f"估算＝每個工作的計費分鐘 × 單價（每分鐘美元：{prices}；自架機器與 Dependabot 不計），"
-        "只算這個倉庫、不含儲存；以官方帳單為準。內含額度是整個組織共用的，用完後若預算是 0，"
+        f"內含分鐘＝每個工作的計費分鐘 × 倍率（{weights}）；估算＝計費分鐘 × 單價"
+        f"（每分鐘美元：{prices}）。自架機器與 Dependabot 都不計。只算這個倉庫、不含儲存；"
+        "以官方帳單為準。內含額度是整個組織共用的，用完後若預算是 0，"
         "工作會排不到機器，CI 與發布都會停。",
         "",
     ]
@@ -996,7 +1073,9 @@ def _recent(runs: Sequence[Json], count: int = 40) -> list[str]:
 # ------------------------------------------------------------------ 額度預警
 
 
-def alert(data: Path, now: datetime, included: float = INCLUDED_USD, link: str = "") -> str | None:
+def alert(
+    data: Path, now: datetime, included: float = INCLUDED_MINUTES, link: str = ""
+) -> str | None:
     """本月用量第一次到達 :data:`ALERT_LEVELS` 的某個門檻時，回傳預警內容並記下來；否則 None。
 
     用量取估算與官方帳單（有的話）較大的一個。同一個月同一個門檻只發一次。
@@ -1015,33 +1094,39 @@ def alert(data: Path, now: datetime, included: float = INCLUDED_USD, link: str =
         data / ALERTS,
         [{"month": key, "level": level, "ratio": round(month.ratio, 3), "at": now.isoformat()}],
     )
-    source = f"估算 {usd(month.spent)}"
+    source = f"{quota_text(month.used)}，估算 {usd(month.spent)}"
     if month.official is not None:
         source += f"、官方帳單 {usd(month.official)}"
     lines = [
-        f"本月（{key}，UTC）的 Actions 用量已到每月內含 {usd(included)}的 "
-        f"**{share(month.used, included)}**（{source}；{la_text(now)}）。",
+        f"本月（{key}，UTC）的 Actions 用量已到每月內含 {quota_text(included)}的 "
+        f"**{share(month.used, included)}**（{source}；{la_text(now)}）。"
+        "Windows 一分鐘算 2 分、macOS 算 10 分。",
         "",
-        f"近 7 天平均每天 {usd(month.rate)}，照這個速度本月約 {usd(month.projected(now))}。",
+        f"近 7 天平均每天 {quota_text(month.rate)}，照這個速度本月約 "
+        f"{quota_text(month.projected(now))}。",
     ]
     if month.used < included and month.exhausted_at:
         lines.append(f"內含額度約在 {la_text(month.exhausted_at)}用完。")
     lines += [
         "內含額度用完後，預算是 0 時工作會排不到機器，CI 與發布都會停到下個月。",
         "",
-        "本月最貴的流程：",
+        "本月用掉最多內含分鐘的流程：",
         "",
     ]
     this_month = [c for c in items if month.start <= c.when < month.end]
-    costs: dict[tuple[str, str], float] = defaultdict(float)
+    usage: dict[tuple[str, str], list[float]] = defaultdict(lambda: [0.0, 0.0])
     for item in this_month:
-        costs[(item.workflow, EVENTS.get(item.event, item.event))] += item.usd
-    for (workflow, event), cost in sorted(costs.items(), key=lambda kv: -kv[1])[:5]:
-        lines.append(f"- {workflow}（{event}）：{usd(cost)}")
+        row = usage[(item.workflow, EVENTS.get(item.event, item.event))]
+        row[0] += item.quota
+        row[1] += item.usd
+    for (workflow, event), (quota, cost) in sorted(usage.items(), key=lambda kv: -kv[1][0])[:5]:
+        lines.append(f"- {workflow}（{event}）：{quota_text(quota)}（{usd(cost)}）")
     lines += [
         "",
-        "可以做的事：暫停 macOS（倉庫變數 `ENABLE_MACOS_CI`）、減少排程、"
-        "在組織的帳單設定調高預算；見 `docs/develop/ci.html` 的「運行耗時與費用紀錄」。",
+        "可以做的事：把 CI 與每週完整測試交給自架機器"
+        "（倉庫變數 `LINUX_RUNNER`、`WINDOWS_RUNNER`）、"
+        "暫停 macOS（`ENABLE_MACOS_CI`）、減少排程、在組織的帳單設定調高預算；"
+        "見 `docs/develop/ci.html` 的「運行耗時與費用紀錄」與「自架機器跑測試」。",
     ]
     if link:
         lines.append(f"總覽：{link}")
@@ -1066,7 +1151,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     summary = sub.add_parser("report", help="重新產生總覽")
     summary.add_argument("--out", required=True, type=Path)
     for item in (warn, summary):
-        item.add_argument("--included", type=float, default=INCLUDED_USD)
+        item.add_argument("--included", type=float, default=INCLUDED_MINUTES, help="每月內含的分鐘")
     for item in (backfill, storage, billing, warn, summary):
         item.add_argument("--data", required=True, type=Path)
     args = parser.parse_args(argv)
