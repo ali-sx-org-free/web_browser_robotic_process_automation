@@ -152,6 +152,11 @@ jobs:
           netsh int ipv4 show dynamicport tcp
       - name: 安裝依賴
         run: uv sync --locked
+      # 假的 RPA Python 運行環境要和運行環境 1 同一個 Python 次版本（套件 #1 是 cp313 的 wheel），
+      # Python 3.12 的工作另外裝一個給它用（apps/server/tests/test_browser_python_flow.py，issue #17）
+      - name: 運行環境 1 的 Python 3.13
+        if: matrix.python != '3.13'
+        run: uv python install 3.13
       - name: 安裝瀏覽器（Chromium、Firefox）
         id: browsers
         env:
