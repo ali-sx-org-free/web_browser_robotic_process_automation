@@ -15,11 +15,11 @@
     <section class="panel" id="identity">
       <div class="panel-header"><h2>任務與責任</h2></div>
       <div class="panel-body"><dl class="spec-list">
-        <dt>任務 ID／更新時間</dt><dd>20261216-release-0-14-0；2026-12-16 20:40 America/Los_Angeles（PST，UTC−08:00）</dd>
+        <dt>任務 ID／更新時間</dt><dd>20261216-release-0-14-0；2026-12-16 20:50 America/Los_Angeles（PST，UTC−08:00）</dd>
         <dt>需求來源／驗收條件</dt><dd>使用者 2026-12-16 16:58 America/Los_Angeles（PST，UTC−08:00）在 Claude 專案討論串（原文）：「給我一個驗收手冊。作爲PM，分任務 打tag 發佈上綫。」Claude 交付驗收手冊（<a href="https://claude.ai/artifact/F3HZescKtYS8dJhoKzBaTM">發版驗收手冊</a>，Claude Doc，不在倉庫），建議 v0.14.0、升級用完整安裝包，並列出 T0 版本 PR、T1 打標籤、T2 用完整分發包升級正式伺服器。使用者 20:29（原文）：「好的，繼續做開pr、打tag、發版本。」驗收：版本一致、版本 PR 的 CI 通過並合併；標籤 v0.14.0 位於 main、發布流程通過並自己發布 Release、「從 v0.12.5 升級」寫明每個目標的升級方式（預期都要完整安裝包）；正式伺服器用分發包的 <code>install.sh</code> 升到 0.14.0，遷移到 0024，資料保留。</dd>
-        <dt>範圍／不包含</dt><dd>範圍：版本號（<code>tools/release_version.py bump 0.14.0</code>）、本紀錄、任務索引；agent-pm 的派工與 review。不包含：功能的人工驗收（手冊的 V1、V6、V7，要 Portal 登入、API 金鑰與裝置，由使用者做）；裝置重裝 App；每個設了 git 的領域推送一次「專案歸屬」；自架 runner 的註冊與倉庫變數（手冊的 V3，使用者做）；文檔站對齊。</dd>
+        <dt>範圍／不包含</dt><dd>範圍：版本號（<code>tools/release_version.py bump 0.14.0</code>）、本紀錄、任務索引；agent-pm 的派工與 review；版本 PR 的 CI 遇到的競態修正（組合場景驗證通過後馬上發布回 <code>workflow_not_validated</code>，見「發布內容與升級」）。不包含：功能的人工驗收（手冊的 V1、V6、V7，要 Portal 登入、API 金鑰與裝置，由使用者做）；裝置重裝 App；每個設了 git 的領域推送一次「專案歸屬」；自架 runner 的註冊與倉庫變數（手冊的 V3，使用者做）；文檔站對齊。</dd>
         <dt>主責／審閱／接收方</dt><dd>Claude（agent-pm 的 PM 身分 <code>rpa_new_pm</code>）準備版本與本紀錄、開版本 PR，CI 通過後合併（使用者這次直接要求開 PR、打標籤、發版本，版本 PR 只改版本號與紀錄），在 hub 派工、review 並照自動審批的決定批准。worker <code>devpos-chatgpt-rpa--worker</code> 推標籤、升級正式伺服器。使用者照驗收手冊人工驗收。</dd>
-        <dt>修改檔案／整合者</dt><dd>九個套件的 <code>pyproject.toml</code>、<code>uv.lock</code>（只有工作區套件的版本）；本紀錄、任務索引。Claude 整合。任務索引另有開啟中的 PR #67 改了 projects-in-git 那一行，本分支只在最上面加一行，不動那一行。</dd>
+        <dt>修改檔案／整合者</dt><dd>九個套件的 <code>pyproject.toml</code>、<code>uv.lock</code>（只有工作區套件的版本）；<code>apps/server/src/rpa_server/workflows.py</code>（<code>_finish</code>）與 <code>apps/server/tests/test_composites.py</code> 的回歸測試；本紀錄、任務索引。Claude 整合。任務索引另有開啟中的 PR #67 改了 projects-in-git 那一行，本分支只在最上面加一行，不動那一行。</dd>
         <dt>狀態</dt><dd>進行中：版本 PR 待 CI。</dd>
         <dt>分支／PR／base SHA</dt><dd>claude/project-thread-vww46d（雲端 session 指定的分支名稱），base origin/main <span class="mono">0c0f3a6</span>（PR #66 合併）；PR 見追加紀錄。</dd>
         <dt>交接版本／同步狀態</dt><dd>以分支最新 head 為準。</dd>
@@ -32,6 +32,7 @@
         <li><strong>和 v0.12.5（標籤指向 <span class="mono">ba6cac1</span>）的差異：</strong>PR #59 依賴更新（<code>uv lock --upgrade</code>，25 個套件，含 Playwright 1.65.2 → 1.66.0、cryptography 50.0.2 → 51.0.1、FastAPI 0.165.0 → 0.168.0、SQLAlchemy 2.1.9 → 2.1.10、uvicorn 0.54.0 → 0.56.0）；PR #62 setup-uv 10.4.0 → 10.4.2；PR #63 v0.12.5 的發布紀錄（只改 handoff）；PR #64 Actions 降低成本（自架 runner 的倉庫變數、發布的 macOS 可在自架 Mac 建置、費用紀錄以內含分鐘計，<a href="20261130-actions-cost.html">actions-cost</a>）；PR #65 issue #17、#21（<a href="20261215-ci-issues-17-21.html">ci-issues-17-21</a>）；PR #66 專案歸屬跟著領域進 git（<a href="20261216-projects-in-git.html">projects-in-git</a>）。</li>
         <li><strong>版本：</strong>大版本 v0.14.0。第三方套件換版、環境代號改變、要完整安裝，和 v0.11.0 的做法相同；號碼照 2026-11-28 的決定「下一個大版本號從0.14.0開始」（<a href="../decisions.html">決定</a>）。</li>
         <li><strong>升級時要注意（從 v0.12.5）：</strong>執行時用到的第三方套件算進環境代號，預期五個目標都要完整安裝包，以 Release 說明的「從 v0.12.5 升級」為準。伺服器用分發包的 <code>install.sh</code>（不是 <code>bin/rpa update</code>），啟動時套用遷移 0024（<code>projects.updated_at</code>）並把現有歸屬寫成各領域的 <code>projects.yaml</code>（資料目錄格式 3 → 4）；之後再執行一次 <code>bin/rpa update RPA-Update-0.14.0.zip</code> 放好供裝置用的更新檔。0.12.5 讀不了遷移後的資料，回滾要切回舊版本並還原升級前的完整備份。Worker 與錄製端重裝 App，配對與設定保留。<code>runtimes/</code>、<code>scripts/</code> 沒有改。</li>
+        <li><strong>版本 PR 裡的修正：</strong>PR #68 第一次 CI 的「測試（Python 3.13）」在 <code>test_browser_python_flow</code> 失敗：組合場景的驗證已回 <code>passed</code>，馬上發布卻回 409 <code>workflow_not_validated</code>。原因是 <code>WorkflowService._finish</code> 先把結束的狀態寫進資料庫，刪掉共用工作資料夾之後才寫驗證紀錄（<code>record_workflow_run</code>），中間的空檔裡發布找不到驗證紀錄；main 推送那次剛好沒撞上，Python 3.12 的同一個測試這次也通過。Agent 照 API 指南輪詢到 <code>passed</code> 就發布時也會遇到。修正：結束的狀態與驗證紀錄在領域資料夾的同一把鎖（<code>packs.lock</code>）裡寫完，發布也拿這把鎖，所以會等驗證紀錄；刪工作資料夾移到鎖外面。原本 <code>_finish</code> 就在持有組合場景的鎖時去拿 <code>packs.lock</code>（<code>record_workflow_run</code> 裡），鎖的順序沒有變。回歸測試在狀態已寫、驗證紀錄未寫的那一刻從另一個執行緒發布：修正前回 <code>workflow_not_validated</code>，修正後成功。</li>
         <li><strong>發布的 macOS：</strong>PR #64 起，倉庫變數 <code>MACOS_RELEASE_RUNNER</code> 有值時兩個 macOS App 在自架 Mac 建置，Mac 沒開時發布會等。驗收手冊建議這次不設；這個環境讀不到倉庫變數，以發布流程的運行為準。</li>
       </ul></div>
     </section>
@@ -48,7 +49,7 @@
       <div class="panel-body"><ul class="points">
         <li><strong>已完成：</strong><code>python3 tools/release_version.py bump 0.14.0</code>，<code>check v0.14.0</code> 一致；本紀錄。</li>
         <li><strong>決定：</strong>開版本 PR、打標籤、發版本（使用者 20:29，已確認），範圍照驗收手冊的 T0～T2。實作選擇（Claude）：大版本 v0.14.0；版本 PR 的 CI 通過由 Claude 合併；項目建好先暫停派工。</li>
-        <li><strong>下一個具體動作：</strong>版本 PR 的 CI 通過後合併，打開派工。</li>
+        <li><strong>下一個具體動作：</strong>PR #68 最新 head 的 CI 通過後合併，打開派工。</li>
         <li><strong>未提交／stash／ignored 產物：</strong>無。派工計劃 JSON 在 Claude 雲端 session 的暫存目錄，內容以 hub 上的 Issue 為準。</li>
       </ul></div>
     </section>
@@ -58,6 +59,8 @@
         <thead><tr><th>版本／環境</th><th>命令或步驟</th><th>結果／證據</th><th>未覆蓋範圍</th></tr></thead>
         <tbody>
           <tr><td>0c0f3a6＋本分支差異；Linux</td><td><code>python3 tools/release_version.py check v0.14.0</code></td><td>版本一致：v0.14.0</td><td>無</td></tr>
+          <tr><td>cab7539＋競態修正；Linux、Python 3.13</td><td><code>uv run pytest apps/server/tests/test_composites.py -k soon</code>，先拿掉修正再跑一次</td><td>修正後通過；拿掉修正時失敗（<code>workflow_not_validated</code>）</td><td>無</td></tr>
+          <tr><td>同上</td><td><code>uv run ruff check</code>、<code>ruff format --check</code>、<code>pyright</code>（改到的兩個檔案）；<code>uv run pytest -m "not browser" -n 8 apps/server/tests</code></td><td>通過；557 個通過、1 個略過（ssh-keygen）</td><td>瀏覽器測試（含 <code>test_browser_python_flow</code>）交給 CI</td></tr>
           <tr><td>main 0c0f3a6</td><td>GitHub 的 check runs</td><td>靜態檢查、測試（Python 3.12、3.13）通過（2026-12-16 07:33 America/Los_Angeles（PST，UTC−08:00）），其他依層略過</td><td>每晚完整測試與一鍵安裝腳本的下一次排程在 2026-12-19</td></tr>
         </tbody>
       </table></div>
@@ -73,7 +76,9 @@
         <li>2026-12-16 16:58 America/Los_Angeles（PST，UTC−08:00），使用者：「給我一個驗收手冊。作爲PM，分任務 打tag 發佈上綫。」</li>
         <li>2026-12-16 17:00～17:45 America/Los_Angeles（PST，UTC−08:00），Claude：讀 v0.12.5 之後的 PR、發布流程與過去的發布紀錄，交付驗收手冊（Claude Doc）。</li>
         <li>2026-12-16 20:29 America/Los_Angeles（PST，UTC−08:00），使用者：「好的，繼續做開pr、打tag、發版本。」</li>
-        <li>2026-12-16 20:30～20:40 America/Los_Angeles（PST，UTC−08:00），Claude：從 main 0c0f3a6 bump 0.14.0，寫本紀錄與任務索引，開版本 PR。</li>
+        <li>2026-12-16 20:30～20:40 America/Los_Angeles（PST，UTC−08:00），Claude：從 main 0c0f3a6 bump 0.14.0，寫本紀錄與任務索引，開版本 PR #68（head cab7539）；用 apm 建項目 #44 與任務 #45 打標籤、#46 升級（並行數 0）。</li>
+        <li>2026-12-16 20:36 America/Los_Angeles（PST，UTC−08:00），CI：PR #68 的「測試（Python 3.13）」失敗在 <code>test_browser_python_flow</code>（驗證通過後馬上發布回 <code>workflow_not_validated</code>），Python 3.12 通過。</li>
+        <li>2026-12-16 20:37～20:50 America/Los_Angeles（PST，UTC−08:00），Claude：查到 <code>_finish</code> 先寫狀態、後寫驗證紀錄的競態，修正並加回歸測試，推到 PR #68。</li>
       </ul></div>
     </section>
   </div>
