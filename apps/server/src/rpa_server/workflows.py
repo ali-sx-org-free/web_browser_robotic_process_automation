@@ -1302,26 +1302,30 @@ class WorkflowService:
     def _finish(
         self, run_id: str, status: WorkflowRunStatus, node: str | None, error: str | None
     ) -> None:
-        with self.sessions() as session:
-            row = self._run_row(session, run_id)
-            if row.status != "running":
-                return
-            row.status = status
-            row.failed_node = node
-            row.error = error
-            row.finished_at = now()
-            workers = {row.worker_id} | set(
-                session.scalars(
-                    select(Run.worker_id).where(Run.workflow_run_id == run_id).distinct()
+        packs = self.services.packs
+        # 結束的狀態與驗證紀錄在領域資料夾的同一把鎖裡寫完：發布也拿這把鎖，所以查到「通過」
+        # 馬上發布（Agent 輪詢到 passed 就發布）會等驗證紀錄寫好，不會回 workflow_not_validated
+        with packs.lock:
+            with self.sessions() as session:
+                row = self._run_row(session, run_id)
+                if row.status != "running":
+                    return
+                row.status = status
+                row.failed_node = node
+                row.error = error
+                row.finished_at = now()
+                workers = {row.worker_id} | set(
+                    session.scalars(
+                        select(Run.worker_id).where(Run.workflow_run_id == run_id).distinct()
+                    )
                 )
-            )
-            session.commit()
+                session.commit()
+            # run.json；驗證另外寫進領域資料夾的驗證紀錄（M11 PR 2）
+            packs.record_workflow_run(run_id)
         # 共用工作資料夾（ADR 0020）：本機的直接刪；遠端的請跑過節點的每台 worker 下次領取或心跳時刪
         self.services.storage.drop_workspace(run_id)
         for worker in sorted(item for item in workers if item and item != LOCAL_WORKER):
             self.services.workers.queue_cleanup(worker, run_id)
-        # run.json；驗證另外寫進領域資料夾的驗證紀錄（M11 PR 2）
-        self.services.packs.record_workflow_run(run_id)
 
     def node_finished(self, run_id: str) -> None:
         """一個節點的執行結束：依目前的結果排接下來的節點、停下或完成。

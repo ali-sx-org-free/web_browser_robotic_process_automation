@@ -36,6 +36,7 @@ from rpa_runner.run import RunResult, StageName
 from rpa_server.app import create_app
 from rpa_server.config import Settings
 from rpa_server.domain import now
+from rpa_server.errors import ServiceError
 from rpa_server.models import Revision, Scene, Setting, WorkflowRevision
 from rpa_server.models import Workflow as WorkflowRow
 from rpa_server.packs import RUN_MANIFEST
@@ -304,6 +305,41 @@ def test_validation_record_publish_gate_and_execution(
     assert pack.ok, pack.issues
     assert lab.ok, lab.issues
     assert 'id="composite-revisions"' in client.get(f"/playground/{workflow_id}").text
+
+
+def test_publishing_as_soon_as_validation_passes_waits_for_the_record(
+    app: FastAPI, chain: JsonObject, client: Client, worker: Worker, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """查到驗證通過就馬上發布（Agent 輪詢到 passed 就發布）：結束的狀態已經寫進資料庫、驗證紀錄
+    還沒寫的那一刻，發布要等驗證紀錄，不能回 workflow_not_validated（PR #68 的 CI 遇到過）。
+    """
+    service = services(app)
+    workflow_id = cast("int", chain["id"])
+    record = service.packs.record_workflow_run
+    attempts: list[threading.Thread] = []
+    outcomes: list[object] = []
+
+    def publish() -> None:
+        try:
+            outcomes.append(service.workflows.publish(workflow_id, 1))
+        except ServiceError as problem:
+            outcomes.append(problem.code)
+
+    def record_later(run_id: str) -> None:
+        if not attempts and service.workflows.get_run(run_id).status == "passed":
+            attempts.append(threading.Thread(target=publish))
+            attempts[0].start()
+            attempts[0].join(timeout=0.5)  # 發布不等驗證紀錄時，這段時間內就已經回 409
+        record(run_id)
+
+    monkeypatch.setattr(service.packs, "record_workflow_run", record_later)
+    run_to_end(client, worker, workflow_id, headless=True)
+    assert len(attempts) == 1
+    attempts[0].join(timeout=10)
+    assert len(outcomes) == 1
+    published = outcomes[0]
+    assert not isinstance(published, str), published
+    assert body(client.get(f"/api/workflows/{workflow_id}"))["publishedRevision"] == 1
 
 
 def test_dependencies_block_a_changed_scene_revision(
