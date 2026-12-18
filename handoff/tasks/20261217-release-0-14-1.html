@@ -10,18 +10,18 @@
 <body>
 <main id="main">
   <nav class="handoff-nav" aria-label="任務紀錄"><a href="../index.html">交接總入口</a><a href="../collaboration.html">共用協作流程</a><a href="index.html">任務索引</a></nav>
-  <div class="heading"><div><h1>20261217-release-0-14-1：發布 v0.14.1</h1><p>把組合場景「下游入參引用上游出參」（PR #69）發布為小版本 v0.14.1。沒有換 Python 與第三方套件、沒有遷移（仍是 0024），從 v0.14.0 只要更新檔。照 v0.12.5 的流程：發布流程自己發布 Release，打標籤與用更新檔升級正式伺服器派給 agent-pm 的 worker。</p></div></div>
+  <div class="heading"><div><h1>20261217-release-0-14-1：發布 v0.14.1</h1><p>把組合場景「下游入參引用上游出參」（PR #69）發布為小版本 v0.14.1。沒有換 Python 與第三方套件、沒有遷移（仍是 0024），伺服器從 v0.14.0 只要更新檔；發布流程比較環境代號後，桌面三端要用完整安裝包（見「發布內容與升級」）。照 v0.12.5 的流程：發布流程自己發布 Release，打標籤與用更新檔升級正式伺服器派給 agent-pm 的 worker。</p></div></div>
   <div class="stack">
     <section class="panel" id="identity">
       <div class="panel-header"><h2>任務與責任</h2></div>
       <div class="panel-body"><dl class="spec-list">
-        <dt>任務 ID／更新時間</dt><dd>20261217-release-0-14-1；2026-12-17 20:20 America/Los_Angeles（PST，UTC−08:00）</dd>
+        <dt>任務 ID／更新時間</dt><dd>20261217-release-0-14-1；2026-12-18 00:25 America/Los_Angeles（PST，UTC−08:00）</dd>
         <dt>需求來源／驗收條件</dt><dd>使用者 2026-12-17 20:14 America/Los_Angeles（PST，UTC−08:00）在 Claude 專案討論串（原文）：「做PM，分任務、打tag、服務器升級。」當時 v0.14.0 已發布並升級正式伺服器，之後合併的是 PR #69。版本由 Claude 決定為小版本 v0.14.1（新功能，但沒有遷移、沒有換 Python 與第三方套件，從 v0.14.0 只要更新檔；照 v0.12.2 起的慣例不升次版本，2026-11-28 的決定「要是你不做大版本就按照現有版本號碼繼續」）。驗收：版本一致、版本 PR 的 CI 通過並合併；標籤 v0.14.1 位於 main、發布流程通過並自己發布 Release、「從 v0.14.0 升級」只要更新檔；正式伺服器用更新檔升到 0.14.1，遷移維持 0024，資料保留。</dd>
         <dt>範圍／不包含</dt><dd>範圍：版本號（<code>tools/release_version.py bump 0.14.1</code>）、本紀錄、任務索引、v0.14.0 紀錄的回填；agent-pm 的派工與 review。不包含：PR #69 功能的人工驗收（要 Portal 登入與真的上游場景，由使用者做）；PR #70（只有文件，合併與否不影響這一版的程式）；v0.14.0 留下的裝置重裝與人工驗收；文檔站對齊。</dd>
         <dt>主責／審閱／接收方</dt><dd>Claude（agent-pm 的 PM 身分 <code>rpa_new_pm</code>）準備版本與本紀錄、開版本 PR，CI 通過後合併（使用者這次直接要求打標籤並升級伺服器，版本 PR 只改版本號與紀錄），在 hub 派工、review 並照自動審批的決定批准。worker <code>devpos-chatgpt-rpa--worker</code> 推標籤、升級正式伺服器。</dd>
         <dt>修改檔案／整合者</dt><dd>九個套件的 <code>pyproject.toml</code>、<code>uv.lock</code>（只有工作區套件的版本）；本紀錄、任務索引、v0.14.0 紀錄。Claude 整合。任務索引另有開啟中的 PR #67、#70 各改了自己那一行，本分支只在最上面加一行。</dd>
-        <dt>狀態</dt><dd>進行中：版本 PR 待 CI。</dd>
-        <dt>分支／PR／base SHA</dt><dd>claude/project-thread-vww46d（PR #68 合併後從 main 重開），base origin/main <span class="mono">0366470</span>（PR #69 合併）；PR 見追加紀錄。</dd>
+        <dt>狀態</dt><dd>完成（人工驗收待執行）：v0.14.1 已發布，正式伺服器已用更新檔升到 0.14.1；hub 項目 <code>release-0-14-1</code>（#50）已交付。桌面裝置重裝與 PR #69 功能的人工驗收由使用者安排。</dd>
+        <dt>分支／PR／base SHA</dt><dd>claude/project-thread-vww46d（PR #68 合併後從 main 重開），base origin/main <span class="mono">0366470</span>（PR #69 合併）；版本 PR #71，2026-12-17 20:23 America/Los_Angeles（PST，UTC−08:00）以合併提交 <span class="mono">b40f9d0</span> 合併進 main；本次回填另開 PR（同一分支，#71 合併後從 main 重開）。</dd>
         <dt>交接版本／同步狀態</dt><dd>以分支最新 head 為準。</dd>
         <dt>工作區／環境</dt><dd>Linux 雲端容器，Python 3.13、Node 22、apm 0.2.3；GitHub 只能用 REST（<code>gh api</code>），推不了標籤（HTTP 403）。</dd>
       </dl></div>
@@ -30,7 +30,9 @@
       <div class="panel-header"><h2>發布內容與升級</h2></div>
       <div class="panel-body"><ul class="points">
         <li><strong>和 v0.14.0（標籤指向 <span class="mono">c790150</span>）的差異：</strong>PR #69：組合場景的出參綁定可以加 <code>path</code> 取陣列、物件裡的一個值並保留型別，新增 <code>template</code> 綁定把文字和多個引用接成文字；存檔與執行前檢查，執行時下游開始前取值；編輯器的「引用上游」、樣例與解析預覽 API（<a href="20261217-composite-output-references.html">composite-output-references</a>，ADR 0028）。</li>
-        <li><strong>升級時要注意（從 v0.14.0）：</strong><code>git diff v0.14.0 0366470</code> 沒有改 <code>uv.lock</code>、<code>runtimes/</code>、<code>scripts/</code>、<code>.github/</code>、<code>tools/</code>、<code>rpa_update</code> 或遷移（仍是 0024）。伺服器用 <code>bin/rpa update RPA-Update-0.14.1.zip</code>；已經是 0.14.0 的 Worker 與錄製端從伺服器自動更新。還停在 0.12.5 的裝置要先用 v0.14.x 的完整安裝包重裝（v0.14.0 換了執行環境）。</li>
+        <li><strong>升級時要注意（從 v0.14.0）：</strong><code>git diff v0.14.0 0366470</code> 沒有改 <code>uv.lock</code>、<code>runtimes/</code>、<code>scripts/</code>、<code>.github/</code>、<code>tools/</code>、<code>rpa_update</code> 或遷移（仍是 0024）。伺服器用 <code>bin/rpa update RPA-Update-0.14.1.zip</code>；原本預期已經是 0.14.0 的 Worker 與錄製端從伺服器自動更新，實際不行（見下一條）。還停在 0.12.5 的裝置要先用 v0.14.x 的完整安裝包重裝（v0.14.0 換了執行環境）。</li>
+        <li><strong>實際結果（發布流程比較環境代號）：</strong>伺服器 Linux x64、arm64 的環境代號和 v0.14.0 相同，只要更新檔；Windows Worker（<span class="mono">9390d417d3e0d9da → 8c8725bc68e26a76</span>）、macOS Worker（<span class="mono">a51a2371b925d733 → d151270d304f743f</span>）、macOS 錄製端（<span class="mono">46f62c9eb0f88d1f → 6b61a95e105f8950</span>）不同，Release 說明要求用完整安裝包。所以已經是 0.14.0 的桌面裝置不會從伺服器自動更新到 0.14.1；還沒重裝 0.14.0 的裝置直接裝 0.14.1。</li>
+        <li><strong>桌面環境代號為什麼變（推測，未證實）：</strong>兩次建置的 Python（3.13.14）、PyInstaller（6.22.3）、<code>uv.lock</code> 的第三方套件都一樣；不同的是 <code>astral-sh/setup-uv</code> 沒有固定 uv 版本，v0.14.0 建置時裝的是 uv 0.13.17，v0.14.1 是 uv 0.14.0（Windows、macOS 的建置日誌都是這樣）。桌面的環境代號算 App 收進的 site-packages 檔案內容，uv 換版可能改了安裝出來的檔案。另一個可能是 PR #69 的新程式讓 PyInstaller 多收了模組。要確認得比較兩次建置的 <code>runtime-*.json</code> 或收進 App 的檔案清單；固定 uv 版本是後續可以考慮的修正，這一版沒有做。</li>
         <li><strong>相容：</strong>引用在伺服器解析，下游節點開始前就取好值，交給 Worker 的是一般的入參；舊定義照常執行。</li>
       </ul></div>
     </section>
@@ -45,9 +47,10 @@
     <section class="panel" id="progress">
       <div class="panel-header"><h2>進度、決定與下一步</h2></div>
       <div class="panel-body"><ul class="points">
-        <li><strong>已完成：</strong><code>python3 tools/release_version.py bump 0.14.1</code>，<code>check v0.14.1</code> 一致；本紀錄；v0.14.0 紀錄回填。</li>
+        <li><strong>已完成：</strong><code>python3 tools/release_version.py bump 0.14.1</code>，<code>check v0.14.1</code> 一致；版本 PR #71 合併（<span class="mono">b40f9d0</span>）；標籤 v0.14.1 → <span class="mono">b40f9d0</span>；發布流程自己發布 Release；正式伺服器用更新檔升到 0.14.1（遷移 0024）；hub #51、#52 批准，項目 #50 已交付。</li>
         <li><strong>決定：</strong>打標籤並升級正式伺服器（使用者 20:14，已確認）。實作選擇（Claude）：小版本 v0.14.1；版本 PR 的 CI 通過由 Claude 合併；項目建好先暫停派工。</li>
-        <li><strong>下一個具體動作：</strong>版本 PR 的 CI 通過後合併，打開派工。</li>
+        <li><strong>下一個具體動作（使用者）：</strong>Windows／macOS Worker 與 macOS 錄製端用 v0.14.1 的完整安裝包重裝（取代 v0.14.0 留下的重裝）；在 Portal 驗收 PR #69 的「引用上游」；v0.14.0 的人工驗收 V1／V6／V7 照舊。</li>
+        <li><strong>後續可以考慮（未排程）：</strong>發布與桌面建置固定 uv 版本，避免環境代號因建置工具換版而變；apm 的續約競態回報給 agent-pm（見追加紀錄 21:15）。</li>
         <li><strong>未提交／stash／ignored 產物：</strong>無。派工計劃 JSON 在 Claude 雲端 session 的暫存目錄，內容以 hub 上的 Issue 為準。</li>
       </ul></div>
     </section>
@@ -58,9 +61,13 @@
         <tbody>
           <tr><td>0366470＋本分支差異；Linux</td><td><code>python3 tools/release_version.py check v0.14.1</code></td><td>版本一致：v0.14.1</td><td>無</td></tr>
           <tr><td>c790150（v0.14.0）～0366470</td><td><code>git diff --stat v0.14.0 origin/main -- uv.lock runtimes scripts .github apps/server/src/rpa_server/migrations packages/rpa_update tools</code></td><td>沒有差異</td><td>運行環境代號由發布流程比較</td></tr>
+          <tr><td>7304d10（版本 PR #71 head）；GitHub Actions</td><td>CI（測試 Python 3.12／3.13、靜態檢查等；其餘依變更範圍略過）</td><td>全部通過，合併時 mergeable_state clean</td><td>無</td></tr>
+          <tr><td>標籤 v0.14.1（<span class="mono">b40f9d0</span>）；GitHub Actions</td><td>發布流程 run 50226194520（push，2026-12-17 20:38～20:46 PST）</td><td>9 個工作全部成功，含兩個 macOS 工作與「建立並發布 Release」；Release 20:46 PST 由流程發布，非草稿、非預發布，8 個附件：RPA-Recorder-0.14.1-macos-arm64.dmg 103,457,447、RPA-Server-0.14.1-linux-arm64.tar.gz 184,658,579、RPA-Server-0.14.1-linux-x64.tar.gz 197,281,292、RPA-Update-0.14.1.zip 3,451,113、RPA-Worker-0.14.1-macos-arm64.dmg 175,583,024、RPA-Worker-0.14.1-windows-x64.zip 147,719,074、RPA-Worker-Setup-0.14.1-windows-x64.exe 128,807,089、SHA256SUMS.txt 700 bytes</td><td>無</td></tr>
+          <tr><td>RPA-Update-0.14.0.zip 與 0.14.1.zip 的清單</td><td>Claude 用 REST 下載兩個更新檔，比較 <code>manifest.json</code> 的 <code>runtimes</code></td><td>伺服器兩個目標相同，桌面三個目標不同（代號見上）；0.14.1 清單的 commit 是 b40f9d0</td><td>變更原因（見推測）</td></tr>
+          <tr><td>正式伺服器（x64）；worker 執行</td><td>hub #52：一致性備份後 <code>bin/rpa update RPA-Update-0.14.1.zip</code>；第 2 次領取唯讀複核</td><td>0.14.0 → 0.14.1，alembic_version 維持 0024，PRAGMA integrity_check ok；場景、運行紀錄、專案、組合場景與有專案的組合場景數和升級前相同；服務設定、開機啟動保留；裝置更新包已放好；21:13～22:22 PST 日誌沒有錯誤或重啟</td><td>舊版退出時有優雅關閉逾時與 CancelledError（記錄，不阻擋）；Portal 功能、Worker 任務、錄製端未實測</td></tr>
         </tbody>
       </table></div>
-      <div class="panel-body"><p>CI：版本 PR 見追加紀錄。發布流程、升級正式伺服器：未執行。人工驗收：未執行。</p></div>
+      <div class="panel-body"><p>CI、發布流程、正式伺服器升級：通過（見上表）。人工驗收：未執行。hub 的審閱：#51 由 sgsuxiong 帳號在 2026-12-17 20:51 PST 批准（沒有意見文字，不是本 session 做的）；#52 由 Claude（<code>rpa_new_pm</code>）在 2026-12-18 00:18 PST 批准。</p></div>
     </section>
     <section class="panel" id="receipt">
       <div class="panel-header"><h2>接收確認</h2></div>
@@ -70,7 +77,13 @@
       <div class="panel-header"><h2>追加紀錄</h2></div>
       <div class="panel-body"><ul class="points">
         <li>2026-12-17 20:14 America/Los_Angeles（PST，UTC−08:00），使用者：「做PM，分任務、打tag、服務器升級。」</li>
-        <li>2026-12-17 20:15～20:25 America/Los_Angeles（PST，UTC−08:00），Claude：確認 v0.14.0 已發布並升級（hub #45、#46 已批准）；從 main 0366470 bump 0.14.1，寫本紀錄、回填 v0.14.0 紀錄，開版本 PR。</li>
+        <li>2026-12-17 20:15～20:25 America/Los_Angeles（PST，UTC−08:00），Claude：確認 v0.14.0 已發布並升級（hub #45、#46 已批准）；從 main 0366470 bump 0.14.1，寫本紀錄、回填 v0.14.0 紀錄，開版本 PR #71；在 hub 建項目 #50（任務 #51 打標籤、#52 升級），並行數 0。</li>
+        <li>2026-12-17 20:23 America/Los_Angeles（PST，UTC−08:00），Claude：PR #71 的 CI 全部通過，以合併提交合併（<span class="mono">b40f9d0</span>），並行數改為 1 打開派工。</li>
+        <li>2026-12-17 20:34～20:48 America/Los_Angeles（PST，UTC−08:00），worker <code>devpos-chatgpt-rpa--worker</code>（hub #51）：只推 v0.14.1 → <span class="mono">b40f9d0</span>，發布流程 50226194520 全部通過並自己發布 Release；交付時把「桌面三端要完整安裝包」標在最前面。20:51 sgsuxiong 帳號批准 #51。</li>
+        <li>2026-12-17 21:04～21:13 America/Los_Angeles（PST，UTC−08:00），worker（hub #52 第 1 次領取）：一致性備份後用更新檔升級，21:13 交付。</li>
+        <li>2026-12-17 21:15 America/Los_Angeles（PST，UTC−08:00），apm 0.2.3 的續約競態：交付之後背景 keepalive 又把鎖寫回「執行中」（held），21:25 租約到期，任務被當成可領取（ready），PM 沒辦法 review。Claude 21:30 在 #52 的說明前面加了 PM 註記：重新領取只做唯讀複核、先停 keepalive 再交付。原因推測是 keepalive 的續約在 <code>submit</code> 寫完「已交付」、清掉本機狀態之前讀到了狀態，用新的鎖 SHA 推成 held 並把本機狀態寫回去；沒有回報到 agent-pm 倉庫（不在這個 session 的權限內）。</li>
+        <li>2026-12-17 22:19～22:23 America/Los_Angeles（PST，UTC−08:00），worker（#52 第 2 次領取）：唯讀複核通過，沒有重新備份、更新或重啟，停掉 keepalive 後重新交付。</li>
+        <li>2026-12-18 00:18 America/Los_Angeles（PST，UTC−08:00），Claude：逐條核對後批准 #52，項目 release-0-14-1 自動交付；比較兩個更新檔的環境代號與建置日誌（uv 0.13.17 → 0.14.0），回填本紀錄與任務索引。</li>
       </ul></div>
     </section>
   </div>
