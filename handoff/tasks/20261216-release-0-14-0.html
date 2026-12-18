@@ -15,12 +15,12 @@
     <section class="panel" id="identity">
       <div class="panel-header"><h2>任務與責任</h2></div>
       <div class="panel-body"><dl class="spec-list">
-        <dt>任務 ID／更新時間</dt><dd>20261216-release-0-14-0；2026-12-16 20:50 America/Los_Angeles（PST，UTC−08:00）</dd>
+        <dt>任務 ID／更新時間</dt><dd>20261216-release-0-14-0；2026-12-17 20:20 America/Los_Angeles（PST，UTC−08:00）</dd>
         <dt>需求來源／驗收條件</dt><dd>使用者 2026-12-16 16:58 America/Los_Angeles（PST，UTC−08:00）在 Claude 專案討論串（原文）：「給我一個驗收手冊。作爲PM，分任務 打tag 發佈上綫。」Claude 交付驗收手冊（<a href="https://claude.ai/artifact/F3HZescKtYS8dJhoKzBaTM">發版驗收手冊</a>，Claude Doc，不在倉庫），建議 v0.14.0、升級用完整安裝包，並列出 T0 版本 PR、T1 打標籤、T2 用完整分發包升級正式伺服器。使用者 20:29（原文）：「好的，繼續做開pr、打tag、發版本。」驗收：版本一致、版本 PR 的 CI 通過並合併；標籤 v0.14.0 位於 main、發布流程通過並自己發布 Release、「從 v0.12.5 升級」寫明每個目標的升級方式（預期都要完整安裝包）；正式伺服器用分發包的 <code>install.sh</code> 升到 0.14.0，遷移到 0024，資料保留。</dd>
         <dt>範圍／不包含</dt><dd>範圍：版本號（<code>tools/release_version.py bump 0.14.0</code>）、本紀錄、任務索引；agent-pm 的派工與 review；版本 PR 的 CI 遇到的競態修正（組合場景驗證通過後馬上發布回 <code>workflow_not_validated</code>，見「發布內容與升級」）。不包含：功能的人工驗收（手冊的 V1、V6、V7，要 Portal 登入、API 金鑰與裝置，由使用者做）；裝置重裝 App；每個設了 git 的領域推送一次「專案歸屬」；自架 runner 的註冊與倉庫變數（手冊的 V3，使用者做）；文檔站對齊。</dd>
         <dt>主責／審閱／接收方</dt><dd>Claude（agent-pm 的 PM 身分 <code>rpa_new_pm</code>）準備版本與本紀錄、開版本 PR，CI 通過後合併（使用者這次直接要求開 PR、打標籤、發版本，版本 PR 只改版本號與紀錄），在 hub 派工、review 並照自動審批的決定批准。worker <code>devpos-chatgpt-rpa--worker</code> 推標籤、升級正式伺服器。使用者照驗收手冊人工驗收。</dd>
         <dt>修改檔案／整合者</dt><dd>九個套件的 <code>pyproject.toml</code>、<code>uv.lock</code>（只有工作區套件的版本）；<code>apps/server/src/rpa_server/workflows.py</code>（<code>_finish</code>）與 <code>apps/server/tests/test_composites.py</code> 的回歸測試；本紀錄、任務索引。Claude 整合。任務索引另有開啟中的 PR #67 改了 projects-in-git 那一行，本分支只在最上面加一行，不動那一行。</dd>
-        <dt>狀態</dt><dd>進行中：版本 PR 待 CI。</dd>
+        <dt>狀態</dt><dd>完成（人工驗收待執行）：PR #68 已合併（main <span class="mono">c790150</span>）；v0.14.0 已由發布流程發布；正式伺服器已用分發包升到 0.14.0、遷移 0024（hub #45、#46 已批准，項目 #44 已結束）。裝置重裝、git 同步的領域推送一次「專案歸屬」與驗收手冊的人工驗收由使用者做。</dd>
         <dt>分支／PR／base SHA</dt><dd>claude/project-thread-vww46d（雲端 session 指定的分支名稱），base origin/main <span class="mono">0c0f3a6</span>（PR #66 合併）；PR 見追加紀錄。</dd>
         <dt>交接版本／同步狀態</dt><dd>以分支最新 head 為準。</dd>
         <dt>工作區／環境</dt><dd>Linux 雲端容器，Python 3.13、Node 22、apm（ali-sx-org-free/project_manager_and_worker 的 main）；GitHub 只能用 REST（<code>gh api</code>），讀不到倉庫的 Actions 變數與 runner 清單。</dd>
@@ -47,9 +47,9 @@
     <section class="panel" id="progress">
       <div class="panel-header"><h2>進度、決定與下一步</h2></div>
       <div class="panel-body"><ul class="points">
-        <li><strong>已完成：</strong><code>python3 tools/release_version.py bump 0.14.0</code>，<code>check v0.14.0</code> 一致；本紀錄。</li>
+        <li><strong>已完成：</strong><code>python3 tools/release_version.py bump 0.14.0</code>，<code>check v0.14.0</code> 一致；本紀錄；PR #68 合併（含競態修正）；標籤 v0.14.0 與 Release（流程自己發布）；正式伺服器用分發包升到 0.14.0。</li>
         <li><strong>決定：</strong>開版本 PR、打標籤、發版本（使用者 20:29，已確認），範圍照驗收手冊的 T0～T2。實作選擇（Claude）：大版本 v0.14.0；版本 PR 的 CI 通過由 Claude 合併；項目建好先暫停派工。</li>
-        <li><strong>下一個具體動作：</strong>PR #68 最新 head 的 CI 通過後合併，打開派工。</li>
+        <li><strong>下一個具體動作：</strong>使用者照驗收手冊做 V1、V6、V7 與上線後檢查；裝置用 v0.14.0 的完整安裝包重裝；設了 git 的領域在同步頁各推送一次「專案歸屬」。結果回填本紀錄。</li>
         <li><strong>未提交／stash／ignored 產物：</strong>無。派工計劃 JSON 在 Claude 雲端 session 的暫存目錄，內容以 hub 上的 Issue 為準。</li>
       </ul></div>
     </section>
@@ -64,7 +64,7 @@
           <tr><td>main 0c0f3a6</td><td>GitHub 的 check runs</td><td>靜態檢查、測試（Python 3.12、3.13）通過（2026-12-16 07:33 America/Los_Angeles（PST，UTC−08:00）），其他依層略過</td><td>每晚完整測試與一鍵安裝腳本的下一次排程在 2026-12-19</td></tr>
         </tbody>
       </table></div>
-      <div class="panel-body"><p>CI：版本 PR 見追加紀錄。發布流程、升級正式伺服器：未執行。人工驗收：未執行。</p></div>
+      <div class="panel-body"><p>CI：PR #68 head <span class="mono">31b39b5</span> 全部通過（靜態檢查、測試 Python 3.12 與 3.13、分發包 x64 與 arm64；其他依層略過），2026-12-16 20:49 America/Los_Angeles（PST，UTC−08:00）以 merge commit <span class="mono">c790150</span> 合併。發布流程：<a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/actions/runs/50030250154">50030250154</a> 由標籤 v0.14.0（指向 c790150）觸發，九個工作全部成功；兩個 macOS App 在 GitHub 的機器建置（沒有用自架 Mac）；Release 2026-12-17 02:27 America/Los_Angeles（PST，UTC−08:00）由流程發布（draft=false），8 個附件，<code>RPA-Update-0.14.0.zip</code> 3413382 bytes；「從 v0.12.5 升級」五個目標都要完整安裝包（環境代號改變）。升級正式伺服器（#46）：第一次（04:47）完整備份後在安裝階段失敗，worker 的維運工具自動回復到 0.12.5／0023，原因是 worker 背景環境缺少 <code>HOME</code>（worker 端的工具問題，不是分發包）；worker 修好工具後第二次（05:56 交付）用新的交易成功，沒有自動退回，實際版本 0.14.0、遷移 0024、integrity_check 通過、四類資料筆數與備份一致、<code>projects.yaml</code> 已產生、設定與開機啟動保留，同版本 <code>bin/rpa update</code> 已放好供裝置下載的更新檔；停止舊版時有優雅退出逾時的紀錄，新版啟動後沒有錯誤。人工驗收：未執行。</p></div>
     </section>
     <section class="panel" id="receipt">
       <div class="panel-header"><h2>接收確認</h2></div>
@@ -78,7 +78,10 @@
         <li>2026-12-16 20:29 America/Los_Angeles（PST，UTC−08:00），使用者：「好的，繼續做開pr、打tag、發版本。」</li>
         <li>2026-12-16 20:30～20:40 America/Los_Angeles（PST，UTC−08:00），Claude：從 main 0c0f3a6 bump 0.14.0，寫本紀錄與任務索引，開版本 PR #68（head cab7539）；用 apm 建項目 #44 與任務 #45 打標籤、#46 升級（並行數 0）。</li>
         <li>2026-12-16 20:36 America/Los_Angeles（PST，UTC−08:00），CI：PR #68 的「測試（Python 3.13）」失敗在 <code>test_browser_python_flow</code>（驗證通過後馬上發布回 <code>workflow_not_validated</code>），Python 3.12 通過。</li>
-        <li>2026-12-16 20:37～20:50 America/Los_Angeles（PST，UTC−08:00），Claude：查到 <code>_finish</code> 先寫狀態、後寫驗證紀錄的競態，修正並加回歸測試，推到 PR #68。</li>
+        <li>2026-12-16 20:37～20:50 America/Los_Angeles（PST，UTC−08:00），Claude：查到 <code>_finish</code> 先寫狀態、後寫驗證紀錄的競態，修正並加回歸測試，推到 PR #68；20:49 CI 全部通過後合併（c790150），<code>apm project set release-0-14-0 --max-parallel 1</code> 打開派工。</li>
+        <li>2026-12-16 21:20～23:41 America/Los_Angeles（PST，UTC−08:00），Claude：worker 從 12-14 起離線，#45 沒人領；使用者在決定卡片選「我直接推 tag」，Claude 的雲端環境推標籤回 HTTP 403（和以前相同），改請使用者在自己的電腦推。</li>
+        <li>2026-12-17 02:17～02:29 America/Los_Angeles（PST，UTC−08:00），worker：上線後領 #45，推 v0.14.0 標籤，發布流程 50030250154 全部成功，02:27 流程自己發布 Release；交付。04:38 hub 上以 sgsuxiong 帳號批准（不是本 session）。</li>
+        <li>2026-12-17 04:47～06:31 America/Los_Angeles（PST，UTC−08:00），worker：領 #46，第一次安裝失敗並自動回復（worker 工具缺 <code>HOME</code>），05:09 阻擋、05:23 解除；修好工具後第二次成功，05:56 交付；06:31 hub 上以 sgsuxiong 帳號批准，項目 #44 結束。</li>
       </ul></div>
     </section>
   </div>
