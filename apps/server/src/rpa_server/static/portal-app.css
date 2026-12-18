@@ -304,6 +304,27 @@ fieldset.choice.inline{display:flex;flex-wrap:wrap;gap:4px 20px}
 .binding-modes button:focus-visible{outline:2px solid var(--blue)}
 .binding-method select{margin-top:5px}
 .binding-value .binding-summary{display:block;background:#f4f8fc;padding:5px 7px;border-radius:4px;color:#386c9d}
+/* 引用上游出參（2026-12-17）：輸入框、依節點與欄位展開的上游出參、解析預覽 */
+/* 參數區固定高度放不下引用編輯器；打開時隨內容長高，超過上限才捲動。 */
+.flow-parameters:has(.reference-editor){height:auto;max-height:640px}
+.reference-editor{grid-column:1/-1;display:grid;gap:6px;margin:2px 0 4px 14px;padding:8px 10px;border:1px solid #dce7f3;border-radius:6px;background:#fbfdff;min-width:0}
+.reference-field{display:grid;gap:4px;font-size:11px;color:#53677f}
+.reference-field input{width:100%;font-size:12px}
+.reference-picker{display:grid;gap:6px;max-height:260px;overflow:auto;min-width:0}
+.reference-source{border:1px solid var(--line);border-radius:5px;background:#fff;min-width:0}
+.reference-source-head{display:flex;align-items:center;gap:8px;padding:4px 8px;border-bottom:1px solid var(--line);font-size:12px;flex-wrap:wrap}
+.reference-source-head .cell-sub{display:inline}
+.reference-source-head select,.reference-source-head .badge{margin-left:auto}
+.reference-source-head select{width:auto;max-width:220px;min-height:24px;padding:1px 4px;font-size:11px}
+.reference-tree,.reference-tree ul{list-style:none;margin:0;padding:0}
+.reference-tree ul{padding-left:14px;border-left:1px dashed #d8e2ee;margin-left:8px}
+.reference-tree>li{padding:2px 4px}
+.reference-item{display:grid;grid-template-columns:minmax(90px,max-content) auto minmax(0,1fr);gap:8px;align-items:baseline;width:100%;padding:2px 6px;border:1px solid transparent;border-radius:4px;background:none;text-align:left;font-size:11px}
+.reference-item:hover,.reference-item:focus-visible{background:var(--active);border-color:#cfe0f3}
+.reference-item .cell-sub{display:inline}
+.reference-value{color:var(--ink);overflow-wrap:anywhere;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.reference-preview{font-size:12px;padding:4px 8px;background:#f4f8fc;border-radius:4px;overflow-wrap:anywhere}
+.reference-result{color:var(--ink)}
 .required-mark{color:var(--blue-strong);font-weight:700}
 .source-picker{display:flex;align-items:center;gap:8px;font-weight:600;font-size:12px}
 .source-picker select{min-width:0;max-width:180px;font-size:11px;padding:2px 4px;flex:1}

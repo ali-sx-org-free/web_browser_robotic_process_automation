@@ -9,7 +9,8 @@
 {% macro value(item) %}{% if item.hasValue %}<code>{{ item.value | compact_json }}</code>{% else %}<span class="muted">—</span>{% endif %}{% endmacro %}
 
 {% macro source(source) -%}
-{%- if source.kind == "output" -%}<span class="muted">←</span> <code>{{ source.node }}.{{ source.output }}</code>
+{%- if source.kind == "output" -%}<span class="muted">←</span> <code>{{ source.get("reference") or (source.node ~ "." ~ source.output) }}</code>
+{%- elif source.kind == "template" -%}<span class="muted">{{ t("workflow_run.source_template") }}</span> <code>{{ source.reference }}</code>
 {%- elif source.kind == "value" -%}<span class="muted">{{ t("workflow_run.source_value") }}</span>
 {%- elif source.kind == "default" -%}<span class="muted">{{ t("workflow_run.source_default") }}</span>
 {%- elif source.kind == "auto" -%}<span class="muted">{{ t("creport.source_auto") }}</span>

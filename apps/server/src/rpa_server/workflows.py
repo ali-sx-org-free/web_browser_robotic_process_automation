@@ -71,18 +71,21 @@ from rpa_core.workflow import (
     NodeState,
     OutputBinding,
     Progress,
+    TemplateBinding,
     Workflow,
     WorkflowNode,
     WorkflowProblem,
     advance,
+    binding_sources,
     check_workflow,
     input_sources,
     parse_workflow,
     plan_workflow,
+    resolve_input,
     resolve_inputs,
 )
 from rpa_runner.run import new_run_id
-from rpa_server.access import CURRENT, Actor, Principal, resolve_actor
+from rpa_server.access import CURRENT, Actor, Principal, current_access, resolve_actor
 from rpa_server.auth import visible_domains
 from rpa_server.domain import (
     FINISHED,
@@ -113,12 +116,15 @@ from rpa_server.projects import Placement
 if TYPE_CHECKING:
     from rpa_server.services import Services
 
-__all__ = ["BATCH_SEPARATOR", "RUN_LIST_LIMIT", "WorkflowService", "batch_inputs"]
+__all__ = ["BATCH_SEPARATOR", "RUN_LIST_LIMIT", "SAMPLE_LIMIT", "WorkflowService", "batch_inputs"]
 
 logger = logging.getLogger("rpa_server")
 
 RUN_LIST_LIMIT: Final = 50
 """組合場景執行清單最多顯示的筆數。"""
+
+SAMPLE_LIMIT: Final = 5
+"""編輯器「引用上游」的樣例：一個場景版本最多列幾次通過的執行。"""
 
 _NAME_LIMIT: Final = 200
 _CODE: Final = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
@@ -131,7 +137,8 @@ BATCH_SEPARATOR: Final = "."
 def batch_inputs(
     workflow: Workflow, scenarios: Mapping[str, Scenario | None]
 ) -> dict[str, InputSpec]:
-    """組合場景的批次可以從表格給值的入參（M7 收尾）：每個節點沒有接上游出參的入參，依執行順序。
+    """組合場景的批次可以從表格給值的入參（M7 收尾）：每個節點沒有接上游出參（含路徑與模板）的
+    入參，依執行順序。
 
     名稱是「節點代號.入參」；節點寫了固定值時，固定值當成預設值（表格那一格空白就照用）。
     ``type: file`` 的入參不能從表格給，不列出。``workflow`` 是解析過同名匹配的定義。
@@ -143,7 +150,7 @@ def batch_inputs(
             continue
         for name, source in input_sources(node, scenario).items():
             spec = scenario.inputs[name]
-            if spec.type == "file" or source.kind in ("output", "auto"):
+            if spec.type == "file" or source.kind in ("output", "auto", "template"):
                 continue
             if source.kind == "value":
                 spec = spec.model_copy(update={"default": source.value})
@@ -239,6 +246,97 @@ class WorkflowService:
         if workflow is None:
             return None, problems
         return workflow, self.check(workflow)
+
+    def samples(self, scene_id: str, number: int) -> list[dict[str, object]]:
+        """編輯器「引用上游」的樣例（2026-12-17）：這個場景版本最近幾次通過的執行與它們的出參。
+
+        只列看得到的領域裡的執行（和運行清單相同）；出參就是運行頁看得到的那份，不另外還原或
+        加工。存檔的定義不含樣例，執行時一律讀那次組合運行的實際出參。
+        """
+        runs = self.services.list_runs(
+            scenes=[scene_id], statuses=["passed"], revision=number, limit=SAMPLE_LIMIT * 4
+        )
+        items: list[dict[str, object]] = []
+        for run in runs:
+            if run.output is None or run.revision_number != number:
+                continue
+            data = run.to_json()
+            items.append(
+                {key: data[key] for key in ("id", "purpose", "finishedAt", "nodeId", "output")}
+            )
+            if len(items) == SAMPLE_LIMIT:
+                break
+        return items
+
+    def preview(self, data: object, node_id: str, samples: Mapping[str, str]) -> dict[str, object]:
+        """解析預覽（2026-12-17）：用選的樣例算出一個節點的出參綁定（含路徑）與模板會得到什麼。
+
+        ``samples`` 是「上游節點 → 那個場景版本通過的一次執行」；執行要看得到（看不到時和不存在
+        一樣回 404）、要通過、場景與版本要和節點相同。取值和執行時是同一份程式
+        （:func:`rpa_core.workflow.resolve_input`），問題只說位置與原因，不帶值；不寫日誌。
+        沒有樣例的引用回 ``noSample``，只做靜態檢查。
+        """
+        workflow, problems = parse_workflow(data)
+        if workflow is None:
+            raise invalid(
+                "workflow_invalid",
+                t("workflow.preview_invalid"),
+                problems=[item.to_json() for item in problems],
+            )
+        node = workflow.node(node_id)
+        if node is None:
+            raise invalid("workflow_node_missing", t("workflow.preview_node", node=node_id))
+        outputs: dict[str, Mapping[str, object] | None] = {}
+        for source, run_id in samples.items():
+            upstream = workflow.node(source)
+            if upstream is None:
+                continue
+            run = self._sample_run(run_id)
+            if run.scene_id != upstream.scene_id or run.revision_number != upstream.revision:
+                raise invalid(
+                    "sample_mismatch",
+                    t(
+                        "workflow.preview_sample_mismatch",
+                        node=source,
+                        scene=upstream.scene_id,
+                        revision=upstream.revision,
+                    ),
+                )
+            outputs[source] = dict(run.output or {})
+        scenario = self._scenario(node.scene_id, node.revision)
+        results: dict[str, object] = {}
+        for name, binding in node.inputs.items():
+            if not isinstance(binding, TemplateBinding | OutputBinding):
+                continue
+            missing = [source for source in binding_sources(binding) if source not in outputs]
+            if missing:
+                results[name] = {"status": "noSample", "nodes": missing}
+                continue
+            value, found = resolve_input(node, name, outputs)
+            if found:
+                results[name] = {"status": "problem", "message": found[0].message}
+                continue
+            spec = scenario.inputs.get(name) if scenario is not None else None
+            rules = list(spec.violations(value)) if spec is not None else []
+            if rules:
+                results[name] = {
+                    "status": "problem",
+                    "message": t("workflow.preview_input_invalid", input=name, rule=rules[0]),
+                }
+                continue
+            results[name] = {"status": "ok", "value": value}
+        return {"node": node.id, "inputs": results}
+
+    def _sample_run(self, run_id: str) -> RunRecord:
+        """預覽用的一次執行：看得到、通過、有出參；看不到的和不存在的一樣回 404。"""
+        found, domain = self.services.resource_domain("run", run_id)
+        access = current_access()
+        if not found or (access is not None and not access.can("view", domain)):
+            raise not_found("run_not_found", t("error.run_not_found", id=run_id))
+        run = self.services.get_run(run_id)
+        if run.status != "passed" or run.output is None:
+            raise invalid("sample_not_passed", t("workflow.preview_sample_not_passed", id=run_id))
+        return run
 
     def library(self) -> list[dict[str, object]]:
         """編輯組合場景時的場景庫：有發布過版本的場景，每個發布過的版本的入參與出參。
@@ -1218,7 +1316,7 @@ class WorkflowService:
         if explicit is not None:
             return explicit
         for binding in node.inputs.values():
-            if not isinstance(binding, OutputBinding):
+            if not isinstance(binding, OutputBinding) or binding.path is not None:
                 continue
             upstream = workflow.node(binding.node)
             scenario = (
