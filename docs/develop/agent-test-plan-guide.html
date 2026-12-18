@@ -146,7 +146,7 @@ PATCH /agent-api/v1/projects/order-regression  {"description": "…"}</pre>
  "edges": [{"source": "create", "target": "query"}]}</pre>
         <ul class="points">
           <li>最多 50 個節點；節點 <code>id</code> 在組合場景裡不能重複。</li>
-          <li>入參的來源：<code>{"value": …}</code> 固定值（可以是動態值）；<code>{"node": "create", "output": "orderId"}</code> 上游節點的出參；<code>{"auto": true}</code> 從直接上游找唯一同名的出參。沒寫的入參用場景的預設值，沒有預設值的一定要給。</li>
+          <li>入參的來源：<code>{"value": …}</code> 固定值（可以是動態值）；<code>{"node": "create", "output": "orderId"}</code> 上游節點的出參，加 <code>"path": [0, "code"]</code> 取出參裡的一個值（下標從 0 開始，保留型別）；<code>{"template": "完成 AND {{create.rows[0][0]}}"}</code> 把文字和上游的值接成文字，只能填文字入參（<a href="../design/portal.html#composite-references">寫法</a>）；<code>{"auto": true}</code> 從直接上游找唯一同名的出參。沒寫的入參用場景的預設值，沒有預設值的一定要給。</li>
           <li>出參綁定本身就形成先後；沒有資料關係但要有先後時才加 <code>edges</code>。</li>
           <li>同時就緒的節點依定義的順序逐個執行；任何節點沒有通過就停，後面的節點標為略過。</li>
         </ul>

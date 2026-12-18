@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="translation-source" content="sha256:35e29b33b6a8b8c0">
+<meta name="translation-source" content="sha256:f37183e9c947676b">
 <title>Test plan guide · Browser RPA Engineering Docs</title>
 <link rel="stylesheet" href="../../design-system/assets/portal.css">
 <link rel="stylesheet" href="../../assets/docs.css">
@@ -147,7 +147,7 @@ PATCH /agent-api/v1/projects/order-regression  {"description": "…"}</pre>
  "edges": [{"source": "create", "target": "query"}]}</pre>
         <ul class="points">
           <li>At most 50 nodes; node <code>id</code>s are unique within a composite.</li>
-          <li>Input sources: <code>{"value": …}</code> a fixed value (dynamic values allowed); <code>{"node": "create", "output": "orderId"}</code> an output of an upstream node; <code>{"auto": true}</code> the single output with the same name on a direct upstream node. Inputs left out use the scene's default; inputs without a default must be given.</li>
+          <li>Input sources: <code>{"value": …}</code> a fixed value (dynamic values allowed); <code>{"node": "create", "output": "orderId"}</code> an output of an upstream node, with <code>"path": [0, "code"]</code> for one value inside it (indexes from 0, type kept); <code>{"template": "完成 AND {{create.rows[0][0]}}"}</code> joins text and upstream values into text and fills only text inputs (<a href="../design/portal.html#composite-references">syntax</a>); <code>{"auto": true}</code> the single output with the same name on a direct upstream node. Inputs left out use the scene's default; inputs without a default must be given.</li>
           <li>Output bindings already order the nodes; add <code>edges</code> only for an order without a data dependency.</li>
           <li>Nodes ready at the same time run one by one in definition order; when a node does not pass, the run stops and later nodes are marked skipped.</li>
         </ul>

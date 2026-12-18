@@ -1,0 +1,162 @@
+<!doctype html>
+<!-- 本页由 tools/i18n.py 从 docs/adr/0028-composite-output-references.html 自动生成，请勿直接修改；请修改繁体中文原文后执行 uv run python tools/i18n.py sync。 -->
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ADR 0028 · 浏览器 RPA 工程文档</title>
+<link rel="stylesheet" href="../../design-system/assets/portal.css">
+<link rel="stylesheet" href="../../assets/docs.css">
+<script defer src="../../assets/nav.js"></script>
+<script defer src="../../assets/docs-shell.js"></script>
+</head>
+<body data-page="adr-0028" data-root="../">
+<main id="main">
+  <div class="heading">
+    <div>
+      <h1>ADR 0028：组合场景的下游入参用路径或模板引用上游出参里的值</h1>
+      <p>出参绑定多一个可选的 <code>path</code>，取数组、对象里的一个值并保留类型；另加 <code>template</code>，把文字和多个引用接成一段文字。保存只存规则，运行时读这次组合运行的实际出参；编辑器用看得到的通过运行当样例实时预览。</p>
+    </div>
+    <span class="badge amber">提议中</span>
+  </div>
+
+  <div class="stack">
+    <section class="panel panel-body">
+      <dl class="spec-list">
+        <dt>日期</dt><dd class="mono">2026-12-17</dd>
+        <dt>状态</dt><dd>提议中，在 PR 中讨论。用户 2026-12-17 18:34 America/Los_Angeles（PST，UTC−08:00）在 Claude 项目对话贴了需求「<span translate="no">组合场景 · 在下游入参中引用上游出参</span>」，要求「<span translate="no">看下方案是不是合理 合理就实际操作</span>」；18:51 对敏感字段选了「<span translate="no">先做功能，敏感另开任务</span>」：这次照现有的权限规则，出参的敏感标记另外设计（见<a href="#limits">限制与之后</a>）。</dd>
+        <dt>影响范围</dt><dd>rpa-core（组合场景定义的绑定格式、引用语法、静态检查、运行时取值）、rpa-server（保存与运行前检查、样例与解析预览 API、组合运行报告的来源、组合场景编辑器）、文档。场景 DSL、场景契约、Runner、Worker 不改；没用到新字段的定义 JSON 与哈希不变。</dd>
+        <dt>相关</dt><dd><a href="0022-composite-flow.html">ADR 0022</a>（组合场景的条件、同时运行、重复）、<a href="0020-python-nodes.html">ADR 0020</a>（数组、对象入参与出参）、<a href="0025-multi-user.html">ADR 0025</a>（以领域为单位的权限、Secrets）、<a href="0017-agent-api.html">ADR 0017</a>（Agent API）、<a href="../design/dsl.html#dynamic">DSL › 动态值</a>。</dd>
+      </dl>
+    </section>
+
+    <div class="two-col">
+      <section class="panel" id="context">
+        <div class="panel-header"><h2>背景</h2></div>
+        <div class="panel-body prose">
+          <p>组合场景的入参原本有四种来源：同名匹配（<code>{"auto":true}</code>）、场景默认（省略）、人工指定（<code>{"value":…}</code>，可以是动态值）、上游出参（<code>{"node":"n1","output":"quantity"}</code>，整个出参）。整数可以传给数字，其他类型必须相同。</p>
+          <p>Python 节点（ADR 0020）之后，上游常回传表格或清单，例如 <code>rows: [["DEMO_A"]]</code>、<code>items: [{"code":"TAG_A"}]</code>，下游却要其中一个值，或要把它接进一段查询条件。现在只能在中间多加一个 Python 节点专门拆值，或改上游场景多发布一个出参。</p>
+        </div>
+      </section>
+      <section class="panel" id="goals">
+        <div class="panel-header"><h2>目标</h2></div>
+        <div class="panel-body">
+          <ul class="points">
+            <li>在下游入参直接取上游出参里的一个值（嵌套对象、二维数组），或把文字和几个值接成一段文字。</li>
+            <li>点击上游的字段插入，也能手写；有样例时实时看到结果，没有样例也能写、也做静态检查。</li>
+            <li>保存只存规则，不存样例的值；上游换一笔数据，下游自动用新的值。</li>
+            <li>旧定义不用迁移；固定值、动态值、整个出参的绑定行为不变。</li>
+            <li>取不到值时不运行下游，错误说清楚位置与原因，但不带值。</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel" id="decision">
+      <div class="panel-header"><h2>决策</h2></div>
+      <div class="panel-body prose">
+        <div class="table-scroll">
+          <table class="wrap">
+            <thead><tr><th>要做的事</th><th>保存格式</th><th>上游出参 <code>{"rows":[["DEMO_A"]],"items":[{"code":"TAG_A"}],"rowCount":1}</code> 时</th></tr></thead>
+            <tbody>
+              <tr><td>整个出参（照旧）</td><td><code>{"node":"lookup","output":"rows"}</code></td><td><code>[["DEMO_A"]]</code></td></tr>
+              <tr><td>取一个值</td><td><code>{"node":"lookup","output":"rows","path":[0,0]}</code></td><td><code>"DEMO_A"</code></td></tr>
+              <tr><td>取嵌套字段</td><td><code>{"node":"lookup","output":"items","path":[0,"code"]}</code></td><td><code>"TAG_A"</code></td></tr>
+              <tr><td>单一引用保留类型</td><td><code>{"node":"lookup","output":"rowCount"}</code></td><td><code>1</code>（整数）</td></tr>
+              <tr><td>接成文字</td><td><code>{"template":"完成 AND {{lookup.rows[0][0]}}"}</code></td><td><code>"完成 AND DEMO_A"</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li><strong>两种新写法互斥。</strong>出参绑定多一个可选的 <code>path</code>（1～16 段，非负整数是下标、文字是字段名称）；省略就是整个出参，和以前相同。<code>template</code> 是另一种绑定，不能和 <code>node</code>、<code>value</code>、<code>auto</code> 同时写。</li>
+          <li><strong>单一引用存成路径。</strong>模板只有一个引用、前后没有任何文字时（例如 <code>{{lookup.rowCount}}</code>），读定义时就换成出参绑定加 <code>path</code>（没有路径就是整个出参），保留原来的类型；编辑器、Portal API、Agent API 读写的都是同一个格式，所以来回编辑的语意相同。其他情况存成 <code>template</code>，结果一律是文字。</li>
+          <li><strong>引用语法。</strong><code>{{节点代号.出参名称}}</code> 后面接 <code>[0]</code>（下标，从 0 开始，<code>[0]</code> 是第一项）、<code>.字段</code> 或 <code>["字段名称"]</code>（名称有空白、点或非 ASCII 时用 JSON 字符串）；大括号里可以有空白。要写两个左大括号本身时写 <code>{{"{{"}}</code>。一个模板最多 20 个引用、4,000 字。节点代号用稳定的节点 <code>id</code>，可以引用不同的上游。</li>
+          <li><strong>不是表达式。</strong>没有函数、运算、筛选或脚本；不能用 <code>__proto__</code>、<code>prototype</code>、<code>constructor</code> 当字段名称，只取对象自己的字段与数组的下标。模板里不能写动态值（<code>{{today}}</code> 等），要用动态值请改用人工指定。</li>
+          <li><strong>依赖。</strong>引用到的上游就是这个节点的依赖（和整个出参的绑定相同）；编辑器同时画出那条连接。条件连接、同时运行、重复照 ADR 0022；重复的节点用最后一次的出参。</li>
+          <li><strong>取出的值不再解析。</strong>取出的值（包括模板接好的结果）先跳脱再交给场景，值里出现 <code>{{today}}</code> 这样的文字也不会被当成动态值；固定值与动态值的写法和解析方式不变。</li>
+        </ul>
+      </div>
+    </section>
+
+    <div class="two-col">
+      <section class="panel" id="checks">
+        <div class="panel-header"><h2>保存时与运行前的检查</h2></div>
+        <div class="panel-body">
+          <ul class="points">
+            <li><strong>保存与「运行前检查」。</strong>语法、引用的节点存在而且在上游（不会形成循环）、出参名称在那个场景版本的契约里、目标入参存在。已知类型也检查：纯量出参不能接路径；数组出参的第一段要是下标、对象出参的第一段要是字段名称；模板只能填文字体别的入参；模板引用整个数组或对象出参不行；路径与模板不能填文件入参；单一引用没有路径时照旧比较类型。问题和其他检查一样列出节点、入参与原因，有问题时不能运行。</li>
+            <li><strong>结构不明时留到运行时。</strong>契约只写到 <code>array</code>、<code>object</code>，里面的结构与取出来的类型要到运行时才知道。</li>
+            <li><strong>下游开始前。</strong>先取值，再照目标入参的规则（类型、必填、格式、范围）检查，和固定值相同。上游略过或没有出参、字段不存在、下标超出范围或数组是空的、路径中间不是数组或对象、取到 <code>null</code>、模板里的值不是文字／数字／布尔、类型不符时，这个节点不排入队列，组合运行照现有的失败策略停下。错误写节点、入参、引用与原因（例如「<span translate="no">節點 search：入參 query 引用 lookup.rows[0][0] 取不到值：lookup.rows 是空清單</span>」），不带任何取到的值。</li>
+            <li><strong>合法的值照传。</strong><code>0</code>、<code>false</code>、空字符串都照传；空字符串能不能用由目标入参的规则决定。模板里的布尔写成 <code>true</code>／<code>false</code>，数字照 JSON 的写法。</li>
+          </ul>
+        </div>
+      </section>
+      <section class="panel" id="editor">
+        <div class="panel-header"><h2>编辑器与预览</h2></div>
+        <div class="panel-body">
+          <ul class="points">
+            <li><strong>「引用上游」。</strong>参数区的匹配方式多一个「引用上游」。输入框可以手写；下方依节点列出能当上游的节点（不是自己、不会形成循环），依出参与字段展开（显示到第 4 层，数组前 20 项、对象前 30 个字段），点一下插入光标处或取代选取的文字，原有的文字保留。打开时参数区跟着长高。</li>
+            <li><strong>样例。</strong>每个上游有一个样例菜单：那个场景版本最近 5 次通过、有出参的运行（验证或正式运行），只列用户看得到的领域，和运行清单相同（<code>GET /api/scenes/{id}/revisions/{n}/samples</code>）。没有时显示「暂无样例」，只列契约里的出参名称与类型。</li>
+            <li><strong>解析预览。</strong><code>POST /api/workflows/preview</code> 带着目前的定义（可以还没保存）、节点与每个上游选的样例运行，用和运行时同一份程序取值、照入参规则检查，回传每个入参的结果、问题或「没有样例」。样例运行要看得到（看不到和不存在一样回 404）、要通过、场景与版本要和节点相同。预览不写日志、不保存。</li>
+            <li><strong>运行报告。</strong>组合运行页与汇总报告的入参来源写出引用（<code>lookup.rows[0][0]</code>）或「模板」与原文；流程上的数据流也算进引用的上游。</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <div class="two-col">
+      <section class="panel" id="security">
+        <div class="panel-header"><h2>权限与数据</h2></div>
+        <div class="panel-body">
+          <ul class="points">
+            <li><strong>照现有的规则。</strong>权限以领域为单位（ADR 0025）：样例清单与预览只用用户看得到的领域里的运行；预览的值就是那次运行的运行页本来就看得到的出参，不另外还原。Secrets 照旧遮罩。</li>
+            <li><strong>错误与日志不带值。</strong>静态检查、运行前的错误、预览的问题只写位置与原因；不记取到的中间值、接好的模板结果或整份出参。</li>
+            <li><strong>下游运行的入参照旧看得到。</strong>下游节点的运行页与组合运行报告本来就显示每个入参的实际值（和整个出参的绑定相同），取出的值也一样。</li>
+            <li><strong>只是数据绑定。</strong>模板把值接成文字，不负责转义；目标场景照旧负责查询的参数化或转义。需要唯一结果时用条件连接保证，路径只负责取值。</li>
+          </ul>
+        </div>
+      </section>
+      <section class="panel" id="limits">
+        <div class="panel-header"><h2>限制与之后</h2></div>
+        <div class="panel-body">
+          <ul class="points">
+            <li><strong>没有字段级的权限或敏感标记。</strong>仓库目前没有，所以「敏感标记随取值与拼接传播、遮罩后不还原」这一条这次做不到；设计草案写在任务记录，之后另外实现（出参的 <code>sensitive: true</code>）。</li>
+            <li><strong>Agent API 没有样例与预览。</strong>Agent 可以照同一个格式写定义（同一套检查），但没有预览端点。</li>
+            <li><strong>批量。</strong>组合场景的批量照旧只列没有接上游出参的入参；路径与模板绑定的入参不能从表格给值。</li>
+            <li><strong>结构。</strong>数组、对象里面的类型要到运行时才知道；编辑器只能看样例猜，没有样例时只检查到出参这一层。</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <div class="two-col">
+      <section class="panel" id="consequences">
+        <div class="panel-header"><h2>后果</h2></div>
+        <div class="panel-body">
+          <ul class="points">
+            <li>拆值不用再多加一个 Python 节点，也不用改上游场景多发布出参。</li>
+            <li>定义格式多两个写法；没用到的定义 JSON 与哈希不变，旧版程序读到新写法会拒绝（不会误解），所以用到的组合场景要在新版服务器上运行。</li>
+            <li>引用坏了（上游改出参、数据换形状）在保存时或下游开始前就停下，错误指出是哪个引用；不会用默认值顶替。</li>
+            <li>预览多一个看运行出参的入口，靠领域权限控制；字段级的遮罩要等敏感标记。</li>
+          </ul>
+        </div>
+      </section>
+      <section class="panel" id="alternatives">
+        <div class="panel-header"><h2>没有选的方案</h2></div>
+        <div class="panel-body">
+          <table class="table">
+            <thead><tr><th>方案</th><th>没有选的原因</th></tr></thead>
+            <tbody>
+              <tr><td>JSONPath、JMESPath 或 Jinja 表达式</td><td>能筛选、调用函数，范围太大，也难保证不碰到原型或不运行程序；这里只需要取一个值。</td></tr>
+              <tr><td>所有引用都存成模板</td><td>单一引用会变成文字，<code>rowCount</code> 这样的整数就不能直接填数字入参。</td></tr>
+              <tr><td>把模板放进 <code>value</code>、和动态值共用 <code>{{ }}</code></td><td>和动态值的解析混在一起，取出的值可能被再解析一次；旧的固定值也可能被误读成引用。</td></tr>
+              <tr><td>保存时连样例的值一起存</td><td>值会过期，也会把数据写进定义与 git；运行时要读的是这次的实际出参。</td></tr>
+              <tr><td>中间一律加 Python 节点拆值</td><td>多一个节点、一次运行与一份报告，只为了取一个值。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+</body>
+</html>

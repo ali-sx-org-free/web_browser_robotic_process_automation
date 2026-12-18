@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>20261217-composite-output-references · 瀏覽器 RPA</title>
+<link rel="stylesheet" href="../../docs/design-system/assets/portal.css">
+<link rel="stylesheet" href="../handoff.css">
+</head>
+<body>
+<main id="main">
+  <nav class="handoff-nav" aria-label="任務紀錄"><a href="../index.html">交接總入口</a><a href="../collaboration.html">共用協作流程</a><a href="index.html">任務索引</a></nav>
+  <div class="heading"><div><h1>20261217-composite-output-references：組合場景的下游入參引用上游出參</h1><p>出參綁定加可選的 <code>path</code>，取陣列、物件裡的一個值並保留型別；新增 <code>template</code> 綁定，把文字和多個引用接成文字。編輯器的「引用上游」可以點選插入、手寫，用看得到的通過執行當樣例即時預覽。敏感標記照使用者的選擇另外做，設計草案在本頁。</p></div></div>
+  <div class="stack">
+    <section class="panel" id="identity">
+      <div class="panel-header"><h2>任務與責任</h2></div>
+      <div class="panel-body"><dl class="spec-list">
+        <dt>任務 ID／更新時間</dt><dd>20261217-composite-output-references；2026-12-17 19:15 America/Los_Angeles（PST，UTC−08:00）</dd>
+        <dt>需求來源／驗收條件</dt><dd>使用者 2026-12-17 18:34 America/Los_Angeles（PST，UTC−08:00）在 Claude 專案對話貼了需求「<span translate="no">组合场景 · 在下游入参中引用上游出参</span>」，要求「<span translate="no">看下方案是不是合理 合理就实际操作</span>」，並註明範例都是合成資料、不用改具體的業務場景、不連正式環境也不發布。驗收（摘要）：同一份定義用 DEMO_A、DEMO_B 兩組樣例執行結果跟著變、存檔不含樣例值；涵蓋巢狀物件、二維陣列、單一引用保留型別、多引用拼接、編輯後重開、API 往返；空陣列、缺欄位、不合法的下標、越權引用、型別衝突與敏感欄位；下游不誤執行、錯誤與日誌沒有明文；舊定義不用遷移，動態值與整個出參的綁定回歸通過；交付時說明範圍、測試結果與限制。</dd>
+        <dt>範圍／不包含</dt><dd>範圍：<code>rpa_core</code> 的綁定格式、引用語法、靜態檢查、執行時取值與訊息；<code>rpa_server</code> 的樣例與解析預覽 API、權限規則、組合運行報告的來源、組合場景編輯器（JS、CSS）、介面文字；文件（Portal 設計、Agent API 與測試計畫指南、ADR 0028，三種語言）；測試。不包含：出參的敏感標記與欄位級遮罩（使用者 18:51 選「<span translate="no">先做功能，敏感另开任务</span>」，草案見<a href="#sensitive-draft">下方</a>）、Agent API 的預覽端點、組合場景批次從表格給路徑或模板綁定的入參。</dd>
+        <dt>主責／審閱／接收方</dt><dd>Claude（雲端 session）設計、實作、測試與文件；使用者審閱並合併 PR。</dd>
+        <dt>修改檔案／整合者</dt><dd><code>packages/rpa_core/src/rpa_core/references.py</code>（新）、<code>workflow.py</code>、<code>locales/*.json</code>；<code>apps/server/src/rpa_server/</code> 的 <code>workflows.py</code>、<code>api.py</code>、<code>gate.py</code>、<code>composite_report.py</code>、<code>templates/_macros.html</code>、<code>templates/_composite_report.html</code>、<code>static/portal.js</code>、<code>static/portal-app.css</code>、<code>locales/*.json</code>；測試 <code>packages/rpa_core/tests/test_workflow_references.py</code>、<code>apps/server/tests/test_workflow_references_api.py</code>、<code>apps/server/tests/test_workflow_references_ui.py</code>（都是新的）；文件 <code>docs/adr/0028-composite-output-references.html</code>（新）、<code>docs/adr/index.html</code>、<code>docs/assets/nav.js</code>、<code>docs/design/portal.html</code>、<code>docs/develop/agent-api-guide.html</code>、<code>docs/develop/agent-test-plan-guide.html</code> 與 en、zh-Hans 對應頁。</dd>
+        <dt>狀態</dt><dd>待審閱：實作、測試與文件完成，本地檢查通過；推送後看 CI，合併由使用者決定。ADR 0028 標「提議中」，合併時改「已接受」。</dd>
+        <dt>分支／PR／base SHA</dt><dd><code>claude/project-thread-g2u8my</code>（雲端 session 指定的分支名稱），從 origin/main c790150（#68）開；PR 見分支的 PR。</dd>
+        <dt>交接版本／同步狀態</dt><dd>基準 c790150＋本任務的提交；推送到 <code>claude/project-thread-g2u8my</code>，最新遠端 head 以 PR 為準。</dd>
+        <dt>工作區／環境</dt><dd>Linux 雲端容器，Python 3.13.18、uv 0.11.32，<code>uv sync --locked</code>；瀏覽器測試用容器預裝的 Chromium 1243（Python Playwright 1.66 預期 1259，以 <code>PLAYWRIGHT_BROWSERS_PATH</code> 指到暫存區的符號連結），Firefox、WebKit 沒有裝。</dd>
+      </dl></div>
+    </section>
+    <section class="panel" id="design">
+      <div class="panel-header"><h2>設計摘要</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>格式：</strong><code>{"node":"lookup","output":"rows","path":[0,0]}</code>（1～16 段，非負整數是下標、文字是欄位）與 <code>{"template":"完成 AND {{lookup.rows[0][0]}}"}</code> 互斥；省略 <code>path</code> 就是整個出參。只有一個引用、前後沒有文字的模板在讀定義時換成路徑形式，保留型別；編輯器、Portal API、Agent API 都走同一份解析，來回編輯語意相同。詳見 <a href="../../docs/adr/0028-composite-output-references.html">ADR 0028</a>。</li>
+        <li><strong>語法：</strong><code>{{節點.出參}}</code> 接 <code>[0]</code>、<code>.欄位</code>、<code>["欄位"]</code>；字面的 <code>{{</code> 寫 <code>{{"{{"}}</code>；最多 20 個引用、4,000 字；不能寫動態值、函式或運算；<code>__proto__</code>、<code>prototype</code>、<code>constructor</code> 不能當欄位；只取物件自己的欄位與陣列下標。</li>
+        <li><strong>檢查：</strong>存檔與執行前檢查：語法、上游（依賴與不循環）、出參名稱、已知型別（純量不能接路徑、第一段是下標或欄位、模板只填文字入參、模板不能引用整個陣列或物件、檔案入參不能用路徑或模板）。執行時下游開始前取值並照入參規則檢查，取不到（上游略過或沒有出參、缺欄位、超出範圍、空清單、<code>null</code>、型別不符）就不排入這個節點、組合運行停下；訊息寫節點、入參、引用與原因，不帶值。取出的值先跳脫，不再當動態值解析。</li>
+        <li><strong>樣例與預覽：</strong><code>GET /api/scenes/{id}/revisions/{n}/samples</code>（那個版本最近 5 次通過的執行，只列看得到的領域）；<code>POST /api/workflows/preview</code>（登入即可，樣例執行看不到時和不存在一樣回 404，要通過、場景與版本要相符），用和執行時同一份 <code>resolve_input</code> 取值，不寫日誌、不存檔。</li>
+        <li><strong>編輯器：</strong>第五種匹配方式「引用上游」：輸入框、依節點與欄位展開的上游出參（4 層、陣列 20 項、物件 30 欄）、樣例選單或「暫無樣例」、解析預覽；點選插入游標處或取代選取的文字；引用到的上游自動加連線並更新左側的出參欄；打開時參數區長高（最高 640px）。截圖：<code>RPA_PORTAL_ARTIFACTS=&lt;資料夾&gt;</code> 跑 <code>test_workflow_references_ui.py</code> 會留 <code>reference-editor.png</code>。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="progress">
+      <div class="panel-header"><h2>進度、決定與下一步</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li><strong>已完成：</strong>上面「範圍」列的實作、測試與文件。</li>
+        <li><strong>未完成／阻礙：</strong>CI、審閱與合併；Firefox、WebKit 的瀏覽器測試只在 CI 跑；需要真的執行場景的瀏覽器測試在這個容器跑不起來（見驗證，和 main 相同）；人工驗收（在正式資料以外的伺服器上用真的上游場景走一次）。敏感標記另開任務。</li>
+        <li><strong>決定：</strong>方案評估為合理、照做（使用者 18:34「合理就实际操作」）；敏感欄位選「先做功能，敏感另开任务」（使用者 18:51，已確認）。實作選擇：單一引用存成路徑、模板只填文字入參、模板不收動態值、樣例取同一個場景版本通過的執行（不另做驗證紀錄選擇器）、Agent API 這次不做預覽；都寫在 ADR 0028，待審閱。</li>
+        <li><strong>下一個具體動作：</strong>看 PR 的 CI；使用者審閱、合併時把 ADR 0028 改成「已接受」；之後照<a href="#sensitive-draft">敏感標記草案</a>開新任務。</li>
+        <li><strong>未提交／stash／ignored 產物：</strong>無（瀏覽器的符號連結與截圖在容器的 <code>/tmp</code>，不屬於倉庫）。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="validation">
+      <div class="panel-header"><h2>驗證與審閱</h2></div>
+      <div class="table-scroll"><table class="wrap">
+        <thead><tr><th>版本／環境</th><th>命令或步驟</th><th>結果／證據</th><th>未覆蓋範圍</th></tr></thead>
+        <tbody>
+          <tr><td>c790150＋本任務差異；Linux、Python 3.13.18</td><td><code>uv run ruff check .</code>、<code>uv run ruff format --check .</code>、<code>git diff --check</code></td><td>通過</td><td>無</td></tr>
+          <tr><td>同上</td><td><code>uv run pyright</code></td><td>0 個錯誤（11 個警告都是桌面端在 Linux 上沒有的平台套件，既有）</td><td>無</td></tr>
+          <tr><td>同上</td><td><code>uv run python tools/i18n.py check</code>（stamp 5 個英文頁、sync 簡中之後）</td><td>通過</td><td>無</td></tr>
+          <tr><td>同上</td><td><code>uv run pytest packages/rpa_core/tests/test_workflow_references.py apps/server/tests/test_workflow_references_api.py</code></td><td>62 個通過：語法與格式往返、單一引用轉路徑、舊定義不變、靜態檢查、DEMO_A／DEMO_B 執行結果跟著變、0／false／空字串、null 與各種取不到值擋下、錯誤不帶 SECRET、樣例與預覽、看不到的領域回 404</td><td>無</td></tr>
+          <tr><td>同上</td><td><code>uv run pytest -m "not browser" -n 8</code></td><td>2773 個通過、7 個略過（只在 Windows、要真的運行環境、ssh-keygen），0 個失敗，2 分</td><td>瀏覽器測試另外跑</td></tr>
+          <tr><td>同上；Chromium 1243（容器預裝）</td><td><code>uv run pytest apps/server/tests/test_workflow_references_ui.py</code></td><td>通過：只列能當上游的節點、暫無樣例、插入游標處、換樣例、取代選取、缺出參與沒有樣例的提示、單一引用存成路徑、存檔後重開還原</td><td>Firefox、WebKit 交給 CI</td></tr>
+          <tr><td>同上</td><td><code>uv run pytest -m browser -n 4 apps/server/tests/</code></td><td>25 個通過、16 個略過、16 個失敗、3 個錯誤；失敗與錯誤都是要真的執行場景的測試（「這台電腦還沒有下載 Chromium…」），在乾淨的 origin/main c790150 跑同一個命令是同樣 16 個失敗、3 個錯誤（24 個通過，少的 1 個是本任務新增的測試）</td><td>真的執行場景的瀏覽器測試交給 CI</td></tr>
+        </tbody>
+      </table></div>
+      <div class="panel-body"><p>CI：推送後看；人工驗收：未執行；審閱者／SHA／發現與處理：未審閱。</p></div>
+    </section>
+    <section class="panel" id="sensitive-draft">
+      <div class="panel-header"><h2>敏感標記設計草案（另開任務）</h2></div>
+      <div class="panel-body prose">
+        <p>需求的「敏感標記隨路徑提取和拼接傳播、已遮罩的內容不得還原」這次沒做：倉庫目前只有領域權限（ADR 0025）與 Secrets 遮罩，沒有欄位級的權限或出參的敏感標記。下面是之後實作的草案，狀態是建議，開工前要和使用者確認 D1～D4。</p>
+        <ul>
+          <li><strong>標在契約上。</strong>場景出參（與入參）的契約可以寫 <code>sensitive: true</code>，預設 false；沒寫的契約雜湊不變。舊版伺服器讀到會拒絕（契約不接受未知欄位），所以用到的場景要在新版伺服器上驗證與執行。</li>
+          <li><strong>傳播。</strong>組合場景解析入參時一起算出「這個入參是否敏感」：整個出參、路徑取值、同名匹配都沿用來源出參的標記；模板只要有一個引用是敏感的，整個結果就是敏感的；目標入參自己標了 <code>sensitive</code> 也算。結果記在節點執行的入參旁邊（例如 <code>sensitiveInputs: ["query"]</code>），不另存值。</li>
+          <li><strong>顯示一律遮罩。</strong>運行頁、組合運行頁與匯總報告、下載的離線報告、回看的轉場卡與運行資訊、批次結果與匯出、Agent API（<code>/runs/{id}</code>、<code>/composite-runs/{id}/report</code>）、樣例清單與解析預覽：敏感的值換成固定的「•••（敏感）」，不顯示長度與部分內容。編輯器的欄位樹仍顯示結構與型別，值遮罩；預覽只說「取得到，型別是文字」。遮罩後的字串不能當輸入送回（伺服器不接受遮罩符號做為值），不存在還原的路徑。</li>
+          <li><strong>日誌與畫面。</strong>執行時把這次的敏感值加進既有的 Secrets 遮罩清單（依值遮罩主控台、步驟記錄與錯誤訊息），和登入用的 Secrets 同一套機制；截圖與錄影裡出現的值遮不掉，照舊由場景負責（文件寫清楚）。</li>
+          <li><strong>儲存（D1）。</strong>建議敏感出參在資料庫與執行目錄的 <code>result.json</code> 用 Secrets 的金鑰加密，只有解析下游入參時解密；替代方案是明文存、每個讀取路徑都遮罩（簡單，但檔案與備份仍是明文）。</li>
+          <li><strong>誰能看明文（D2）。</strong>建議預設沒有人能在介面看明文；要不要讓領域管理員按「顯示」並記進稽核紀錄，待定。</li>
+          <li><strong>樣例（D3）。</strong>敏感出參的樣例只顯示結構與型別；解析預覽對敏感的結果只回「取得到」與型別，不回值。</li>
+          <li><strong>範圍（D4）。</strong>先做組合場景的出參與入參；單一場景執行頁的入參、出參與批次表格的遮罩是否同一期做，待定。</li>
+          <li><strong>測試。</strong>傳播（路徑、模板混合敏感與非敏感、同名匹配）；每個顯示與匯出路徑沒有明文（用固定的假值掃描回應、報告 HTML、zip、日誌）；加密後的往返與金鑰輪替；舊定義與舊契約不變；Agent API 回應遮罩。</li>
+        </ul>
+      </div>
+    </section>
+    <section class="panel" id="limits">
+      <div class="panel-header"><h2>仍有限制的情況</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li>沒有欄位級的權限與敏感標記：樣例與預覽靠領域權限，下游的入參在運行頁照舊看得到（和整個出參的綁定相同）。</li>
+        <li>陣列、物件裡面的結構與型別要到執行時才知道；沒有樣例時只檢查到出參這一層。</li>
+        <li>模板只填文字入參，結果一律是文字；要保留型別只能放一個引用。</li>
+        <li>模板裡不能寫動態值；Agent API 沒有樣例與預覽；組合場景批次不能從表格給路徑或模板綁定的入參。</li>
+        <li>樣例只取同一個場景版本最近 5 次通過的執行；上游換版本後要重新跑過才有樣例。</li>
+      </ul></div>
+    </section>
+    <section class="panel" id="receipt">
+      <div class="panel-header"><h2>接收確認</h2></div>
+      <div class="panel-body"><p>未接收。由接收方填寫姓名／工具、時間、取得的 SHA、工作區差異、重現檢查、接手範圍與下一步。送出方不能代填「已接收」。</p></div>
+    </section>
+    <section class="panel" id="log">
+      <div class="panel-header"><h2>追加紀錄</h2></div>
+      <div class="panel-body"><ul class="points">
+        <li>2026-12-17 19:15 America/Los_Angeles（PST，UTC−08:00），Claude：建立紀錄；實作、測試、文件完成，待推送與開 PR。</li>
+      </ul></div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

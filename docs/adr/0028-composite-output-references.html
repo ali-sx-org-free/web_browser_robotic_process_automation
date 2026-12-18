@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ADR 0028 · 瀏覽器 RPA 工程文檔</title>
+<link rel="stylesheet" href="../design-system/assets/portal.css">
+<link rel="stylesheet" href="../assets/docs.css">
+<script defer src="../assets/nav.js"></script>
+<script defer src="../assets/docs-shell.js"></script>
+</head>
+<body data-page="adr-0028" data-root="../">
+<main id="main">
+  <div class="heading">
+    <div>
+      <h1>ADR 0028：組合場景的下游入參用路徑或模板引用上游出參裡的值</h1>
+      <p>出參綁定多一個可選的 <code>path</code>，取陣列、物件裡的一個值並保留型別；另加 <code>template</code>，把文字和多個引用接成一段文字。存檔只存規則，執行時讀這次組合運行的實際出參；編輯器用看得到的通過執行當樣例即時預覽。</p>
+    </div>
+    <span class="badge amber">提議中</span>
+  </div>
+
+  <div class="stack">
+    <section class="panel panel-body">
+      <dl class="spec-list">
+        <dt>日期</dt><dd class="mono">2026-12-17</dd>
+        <dt>狀態</dt><dd>提議中，在 PR 中討論。使用者 2026-12-17 18:34 America/Los_Angeles（PST，UTC−08:00）在 Claude 專案對話貼了需求「<span translate="no">组合场景 · 在下游入参中引用上游出参</span>」，要求「<span translate="no">看下方案是不是合理 合理就实际操作</span>」；18:51 對敏感欄位選了「<span translate="no">先做功能，敏感另开任务</span>」：這次照現有的權限規則，出參的敏感標記另外設計（見<a href="#limits">限制與之後</a>）。</dd>
+        <dt>影響範圍</dt><dd>rpa-core（組合場景定義的綁定格式、引用語法、靜態檢查、執行時取值）、rpa-server（存檔與執行前檢查、樣例與解析預覽 API、組合運行報告的來源、組合場景編輯器）、文件。場景 DSL、場景契約、Runner、Worker 不改；沒用到新欄位的定義 JSON 與雜湊不變。</dd>
+        <dt>相關</dt><dd><a href="0022-composite-flow.html">ADR 0022</a>（組合場景的條件、同時執行、重複）、<a href="0020-python-nodes.html">ADR 0020</a>（陣列、物件入參與出參）、<a href="0025-multi-user.html">ADR 0025</a>（以領域為單位的權限、Secrets）、<a href="0017-agent-api.html">ADR 0017</a>（Agent API）、<a href="../design/dsl.html#dynamic">DSL › 動態值</a>。</dd>
+      </dl>
+    </section>
+
+    <div class="two-col">
+      <section class="panel" id="context">
+        <div class="panel-header"><h2>背景</h2></div>
+        <div class="panel-body prose">
+          <p>組合場景的入參原本有四種來源：同名匹配（<code>{"auto":true}</code>）、場景預設（省略）、人工指定（<code>{"value":…}</code>，可以是動態值）、上游出參（<code>{"node":"n1","output":"quantity"}</code>，整個出參）。整數可以傳給數字，其他型別必須相同。</p>
+          <p>Python 節點（ADR 0020）之後，上游常回傳表格或清單，例如 <code>rows: [["DEMO_A"]]</code>、<code>items: [{"code":"TAG_A"}]</code>，下游卻要其中一個值，或要把它接進一段查詢條件。現在只能在中間多加一個 Python 節點專門拆值，或改上游場景多發布一個出參。</p>
+        </div>
+      </section>
+      <section class="panel" id="goals">
+        <div class="panel-header"><h2>目標</h2></div>
+        <div class="panel-body">
+          <ul class="points">
+            <li>在下游入參直接取上游出參裡的一個值（巢狀物件、二維陣列），或把文字和幾個值接成一段文字。</li>
+            <li>點選上游的欄位插入，也能手寫；有樣例時即時看到結果，沒有樣例也能寫、也做靜態檢查。</li>
+            <li>存檔只存規則，不存樣例的值；上游換一筆資料，下游自動用新的值。</li>
+            <li>舊定義不用遷移；固定值、動態值、整個出參的綁定行為不變。</li>
+            <li>取不到值時不執行下游，錯誤說清楚位置與原因，但不帶值。</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel" id="decision">
+      <div class="panel-header"><h2>決策</h2></div>
+      <div class="panel-body prose">
+        <div class="table-scroll">
+          <table class="wrap">
+            <thead><tr><th>要做的事</th><th>存檔格式</th><th>上游出參 <code>{"rows":[["DEMO_A"]],"items":[{"code":"TAG_A"}],"rowCount":1}</code> 時</th></tr></thead>
+            <tbody>
+              <tr><td>整個出參（照舊）</td><td><code>{"node":"lookup","output":"rows"}</code></td><td><code>[["DEMO_A"]]</code></td></tr>
+              <tr><td>取一個值</td><td><code>{"node":"lookup","output":"rows","path":[0,0]}</code></td><td><code>"DEMO_A"</code></td></tr>
+              <tr><td>取巢狀欄位</td><td><code>{"node":"lookup","output":"items","path":[0,"code"]}</code></td><td><code>"TAG_A"</code></td></tr>
+              <tr><td>單一引用保留型別</td><td><code>{"node":"lookup","output":"rowCount"}</code></td><td><code>1</code>（整數）</td></tr>
+              <tr><td>接成文字</td><td><code>{"template":"完成 AND {{lookup.rows[0][0]}}"}</code></td><td><code>"完成 AND DEMO_A"</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li><strong>兩種新寫法互斥。</strong>出參綁定多一個可選的 <code>path</code>（1～16 段，非負整數是下標、文字是欄位名稱）；省略就是整個出參，和以前相同。<code>template</code> 是另一種綁定，不能和 <code>node</code>、<code>value</code>、<code>auto</code> 同時寫。</li>
+          <li><strong>單一引用存成路徑。</strong>模板只有一個引用、前後沒有任何文字時（例如 <code>{{lookup.rowCount}}</code>），讀定義時就換成出參綁定加 <code>path</code>（沒有路徑就是整個出參），保留原來的型別；編輯器、Portal API、Agent API 讀寫的都是同一個格式，所以來回編輯的語意相同。其他情況存成 <code>template</code>，結果一律是文字。</li>
+          <li><strong>引用語法。</strong><code>{{節點代號.出參名稱}}</code> 後面接 <code>[0]</code>（下標，從 0 開始，<code>[0]</code> 是第一項）、<code>.欄位</code> 或 <code>["欄位名稱"]</code>（名稱有空白、點或非 ASCII 時用 JSON 字串）；大括號裡可以有空白。要寫兩個左大括號本身時寫 <code>{{"{{"}}</code>。一個模板最多 20 個引用、4,000 字。節點代號用穩定的節點 <code>id</code>，可以引用不同的上游。</li>
+          <li><strong>不是運算式。</strong>沒有函式、運算、篩選或腳本；不能用 <code>__proto__</code>、<code>prototype</code>、<code>constructor</code> 當欄位名稱，只取物件自己的欄位與陣列的下標。模板裡不能寫動態值（<code>{{today}}</code> 等），要用動態值請改用人工指定。</li>
+          <li><strong>依賴。</strong>引用到的上游就是這個節點的依賴（和整個出參的綁定相同）；編輯器同時畫出那條連線。條件連線、同時執行、重複照 ADR 0022；重複的節點用最後一次的出參。</li>
+          <li><strong>取出的值不再解析。</strong>取出的值（包括模板接好的結果）先跳脫再交給場景，值裡出現 <code>{{today}}</code> 這樣的文字也不會被當成動態值；固定值與動態值的寫法和解析方式不變。</li>
+        </ul>
+      </div>
+    </section>
+
+    <div class="two-col">
+      <section class="panel" id="checks">
+        <div class="panel-header"><h2>存檔時與執行前的檢查</h2></div>
+        <div class="panel-body">
+          <ul class="points">
+            <li><strong>存檔與「執行前檢查」。</strong>語法、引用的節點存在而且在上游（不會形成循環）、出參名稱在那個場景版本的契約裡、目標入參存在。已知型別也檢查：純量出參不能接路徑；陣列出參的第一段要是下標、物件出參的第一段要是欄位名稱；模板只能填文字型別的入參；模板引用整個陣列或物件出參不行；路徑與模板不能填檔案入參；單一引用沒有路徑時照舊比對型別。問題和其他檢查一樣列出節點、入參與原因，有問題時不能執行。</li>
+            <li><strong>結構不明時留到執行時。</strong>契約只寫到 <code>array</code>、<code>object</code>，裡面的結構與取出來的型別要到執行時才知道。</li>
+            <li><strong>下游開始前。</strong>先取值，再照目標入參的規則（型別、必填、格式、範圍）檢查，和固定值相同。上游略過或沒有出參、欄位不存在、下標超出範圍或陣列是空的、路徑中間不是陣列或物件、取到 <code>null</code>、模板裡的值不是文字／數字／布林、型別不符時，這個節點不排入佇列，組合運行照現有的失敗策略停下。錯誤寫節點、入參、引用與原因（例如「<span translate="no">節點 search：入參 query 引用 lookup.rows[0][0] 取不到值：lookup.rows 是空清單</span>」），不帶任何取到的值。</li>
+            <li><strong>合法的值照傳。</strong><code>0</code>、<code>false</code>、空字串都照傳；空字串能不能用由目標入參的規則決定。模板裡的布林寫成 <code>true</code>／<code>false</code>，數字照 JSON 的寫法。</li>
+          </ul>
+        </div>
+      </section>
+      <section class="panel" id="editor">
+        <div class="panel-header"><h2>編輯器與預覽</h2></div>
+        <div class="panel-body">
+          <ul class="points">
+            <li><strong>「引用上游」。</strong>參數區的匹配方式多一個「引用上游」。輸入框可以手寫；下方依節點列出能當上游的節點（不是自己、不會形成循環），依出參與欄位展開（顯示到第 4 層，陣列前 20 項、物件前 30 個欄位），點一下插入游標處或取代選取的文字，原有的文字保留。打開時參數區跟著長高。</li>
+            <li><strong>樣例。</strong>每個上游有一個樣例選單：那個場景版本最近 5 次通過、有出參的執行（驗證或正式執行），只列使用者看得到的領域，和運行清單相同（<code>GET /api/scenes/{id}/revisions/{n}/samples</code>）。沒有時顯示「暫無樣例」，只列契約裡的出參名稱與型別。</li>
+            <li><strong>解析預覽。</strong><code>POST /api/workflows/preview</code> 帶著目前的定義（可以還沒存檔）、節點與每個上游選的樣例執行，用和執行時同一份程式取值、照入參規則檢查，回傳每個入參的結果、問題或「沒有樣例」。樣例執行要看得到（看不到和不存在一樣回 404）、要通過、場景與版本要和節點相同。預覽不寫日誌、不存檔。</li>
+            <li><strong>運行報告。</strong>組合運行頁與匯總報告的入參來源寫出引用（<code>lookup.rows[0][0]</code>）或「模板」與原文；流程上的資料流也算進引用的上游。</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <div class="two-col">
+      <section class="panel" id="security">
+        <div class="panel-header"><h2>權限與資料</h2></div>
+        <div class="panel-body">
+          <ul class="points">
+            <li><strong>照現有的規則。</strong>權限以領域為單位（ADR 0025）：樣例清單與預覽只用使用者看得到的領域裡的執行；預覽的值就是那次執行的運行頁本來就看得到的出參，不另外還原。Secrets 照舊遮罩。</li>
+            <li><strong>錯誤與日誌不帶值。</strong>靜態檢查、執行前的錯誤、預覽的問題只寫位置與原因；不記取到的中間值、接好的模板結果或整份出參。</li>
+            <li><strong>下游執行的入參照舊看得到。</strong>下游節點的運行頁與組合運行報告本來就顯示每個入參的實際值（和整個出參的綁定相同），取出的值也一樣。</li>
+            <li><strong>只是資料綁定。</strong>模板把值接成文字，不負責轉義；目標場景照舊負責查詢的參數化或轉義。需要唯一結果時用條件連線保證，路徑只負責取值。</li>
+          </ul>
+        </div>
+      </section>
+      <section class="panel" id="limits">
+        <div class="panel-header"><h2>限制與之後</h2></div>
+        <div class="panel-body">
+          <ul class="points">
+            <li><strong>沒有欄位級的權限或敏感標記。</strong>倉庫目前沒有，所以「敏感標記隨取值與拼接傳播、遮罩後不還原」這一條這次做不到；設計草案寫在任務紀錄，之後另外實作（出參的 <code>sensitive: true</code>）。</li>
+            <li><strong>Agent API 沒有樣例與預覽。</strong>Agent 可以照同一個格式寫定義（同一套檢查），但沒有預覽端點。</li>
+            <li><strong>批次。</strong>組合場景的批次照舊只列沒有接上游出參的入參；路徑與模板綁定的入參不能從表格給值。</li>
+            <li><strong>結構。</strong>陣列、物件裡面的型別要到執行時才知道；編輯器只能看樣例猜，沒有樣例時只檢查到出參這一層。</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <div class="two-col">
+      <section class="panel" id="consequences">
+        <div class="panel-header"><h2>後果</h2></div>
+        <div class="panel-body">
+          <ul class="points">
+            <li>拆值不用再多加一個 Python 節點，也不用改上游場景多發布出參。</li>
+            <li>定義格式多兩個寫法；沒用到的定義 JSON 與雜湊不變，舊版程式讀到新寫法會拒絕（不會誤解），所以用到的組合場景要在新版伺服器上執行。</li>
+            <li>引用壞了（上游改出參、資料換形狀）在存檔時或下游開始前就停下，錯誤指出是哪個引用；不會用預設值頂替。</li>
+            <li>預覽多一個看執行出參的入口，靠領域權限控制；欄位級的遮罩要等敏感標記。</li>
+          </ul>
+        </div>
+      </section>
+      <section class="panel" id="alternatives">
+        <div class="panel-header"><h2>沒有選的方案</h2></div>
+        <div class="panel-body">
+          <table class="table">
+            <thead><tr><th>方案</th><th>沒有選的原因</th></tr></thead>
+            <tbody>
+              <tr><td>JSONPath、JMESPath 或 Jinja 運算式</td><td>能篩選、呼叫函式，範圍太大，也難保證不碰到原型或不執行程式；這裡只需要取一個值。</td></tr>
+              <tr><td>所有引用都存成模板</td><td>單一引用會變成文字，<code>rowCount</code> 這樣的整數就不能直接填數字入參。</td></tr>
+              <tr><td>把模板放進 <code>value</code>、和動態值共用 <code>{{ }}</code></td><td>和動態值的解析混在一起，取出的值可能被再解析一次；舊的固定值也可能被誤讀成引用。</td></tr>
+              <tr><td>存檔時連樣例的值一起存</td><td>值會過期，也會把資料寫進定義與 git；執行時要讀的是這次的實際出參。</td></tr>
+              <tr><td>中間一律加 Python 節點拆值</td><td>多一個節點、一次執行與一份報告，只為了取一個值。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+</body>
+</html>

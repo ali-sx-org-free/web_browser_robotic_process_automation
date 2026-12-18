@@ -300,7 +300,7 @@ GET /agent-api/v1/batches/batch-20261105-…        （需要 runs:read）</pre>
       <div class="panel-body">
         <ul class="points">
           <li><strong>看得到哪些：</strong>組合場景要在可用的專案裡，放的領域也要可用；不屬於任何專案的組合場景不給 Agent。看不到的一律回 404。節點用到的場景要在可用的領域，否則 403 <code>composite_scenes_forbidden</code>。</li>
-          <li><strong>沒有執行時的入參：</strong>入參在定義裡綁定（固定值、動態值、上游的出參）；同一個流程換一組資料就是另一個組合場景。</li>
+          <li><strong>沒有執行時的入參：</strong>入參在定義裡綁定（固定值、動態值、上游的出參；2026-12-17 起也可以用 <code>path</code> 取出參裡的一個值，或用 <code>template</code> 把文字和幾個值接起來，見<a href="../design/portal.html#composite-references">管理 Portal › 引用上游出參</a>）；同一個流程換一組資料就是另一個組合場景。Agent API 沒有樣例與解析預覽。</li>
           <li><strong>節點的細節：</strong>每個節點的 <code>run</code> 是一次普通的運行，步驟、斷言與產物用 <code>/runs/{id}</code>、<code>/runs/{id}/steps</code> 讀；節點不能單獨重跑（409 <code>rerun_workflow</code>），要重跑組合場景的執行。</li>
           <li><strong>Portal 路徑：</strong>回應帶 <code>portalPath</code>（例如 <code>/playground/runs/…</code>），人在 Portal 看同一筆資料用；寫測試報告時附上。</li>
           <li><strong>條件、同時執行與重複（2026-11-11）：</strong>定義的連線可以寫 <code>"when": {"output": "quantity", "equals": 12}</code>（或 <code>notEquals</code>、<code>in</code>、<code>empty</code>）或 <code>"otherwise": true</code>，節點可以寫 <code>"repeat": 3</code>（最多 20），定義可以寫 <code>"concurrency": 2</code>（最多 10）；只有第 2 版（DAG）。沒有連線走到的節點略過，執行的節點狀態是 <code>skipped</code>、<code>skippedBy: "condition"</code>，這不算失敗；<code>links</code> 列出每條連線走到沒有。重複的節點有 <code>repeat</code>、<code>iterations</code>（通過幾次）與 <code>runs</code>（每一次的運行）。寫法見<a href="../design/portal.html#composite-flow">管理 Portal › 條件連線、同時執行與重複次數</a>。</li>
