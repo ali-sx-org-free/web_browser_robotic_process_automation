@@ -426,6 +426,14 @@ class WorkflowCheck(_Body):
     definition: dict[str, object]
 
 
+class WorkflowPreview(_Body):
+    """解析預覽（2026-12-17）：未存檔的定義、要預覽的節點、每個上游選的樣例（執行編號）。"""
+
+    definition: dict[str, object]
+    node: str = Field(max_length=64)
+    samples: dict[str, str] = Field(default_factory=dict[str, str], max_length=50)
+
+
 class WorkflowRunCreate(_Body):
     engine: Engine | None = None
     headless: bool | None = None
@@ -851,6 +859,12 @@ def api_router(services: Services) -> APIRouter:
         revision = services.get_revision(scene_id, number)
         files = services.revision_files(scene_id, number)
         return {**revision.to_json(), "files": files}
+
+    @router.get("/scenes/{scene_id}/revisions/{number}/samples")
+    def revision_samples(scene_id: str, number: int) -> dict[str, object]:
+        """組合場景編輯器「引用上游」的樣例：這個版本最近幾次通過的執行的出參（2026-12-17）。"""
+        services.get_revision(scene_id, number)
+        return {"samples": services.workflows.samples(scene_id, number)}
 
     @router.post("/scenes/{scene_id}/revisions", status_code=201)
     def save_revision(scene_id: str, body: RevisionCreate) -> dict[str, object]:
@@ -1514,6 +1528,11 @@ def api_router(services: Services) -> APIRouter:
         """檢查一份定義（不存檔）：格式、場景與版本、綁定、必填入參。"""
         _, problems = workflows.parse(body.definition)
         return {"ok": not problems, "problems": [problem.to_json() for problem in problems]}
+
+    @router.post("/workflows/preview")
+    def preview_workflow(body: WorkflowPreview) -> dict[str, object]:
+        """解析預覽：用看得到的樣例算出節點的路徑與模板會得到的值（不存檔、不執行）。"""
+        return workflows.preview(body.definition, body.node, body.samples)
 
     @router.get("/workflows/{workflow_id}")
     def get_workflow(workflow_id: int) -> dict[str, object]:
