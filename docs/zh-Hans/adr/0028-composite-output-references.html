@@ -17,14 +17,14 @@
       <h1>ADR 0028：组合场景的下游入参用路径或模板引用上游出参里的值</h1>
       <p>出参绑定多一个可选的 <code>path</code>，取数组、对象里的一个值并保留类型；另加 <code>template</code>，把文字和多个引用接成一段文字。保存只存规则，运行时读这次组合运行的实际出参；编辑器用看得到的通过运行当样例实时预览。</p>
     </div>
-    <span class="badge amber">提议中</span>
+    <span class="badge green">已接受</span>
   </div>
 
   <div class="stack">
     <section class="panel panel-body">
       <dl class="spec-list">
         <dt>日期</dt><dd class="mono">2026-12-17</dd>
-        <dt>状态</dt><dd>提议中，在 PR 中讨论。用户 2026-12-17 18:34 America/Los_Angeles（PST，UTC−08:00）在 Claude 项目对话贴了需求「<span translate="no">组合场景 · 在下游入参中引用上游出参</span>」，要求「<span translate="no">看下方案是不是合理 合理就实际操作</span>」；18:51 对敏感字段选了「<span translate="no">先做功能，敏感另开任务</span>」：这次照现有的权限规则，出参的敏感标记另外设计（见<a href="#limits">限制与之后</a>）。</dd>
+        <dt>状态</dt><dd>已接受。用户 2026-12-17 18:34 America/Los_Angeles（PST，UTC−08:00）在 Claude 项目对话贴了需求「<span translate="no">组合场景 · 在下游入参中引用上游出参</span>」，要求「<span translate="no">看下方案是不是合理 合理就实际操作</span>」；18:51 对敏感字段选了「<span translate="no">先做功能，敏感另开任务</span>」：这次照现有的权限规则，出参的敏感标记另外设计（见<a href="#limits">限制与之后</a>）。2026-12-17 20:06 用户合并 PR #69。</dd>
         <dt>影响范围</dt><dd>rpa-core（组合场景定义的绑定格式、引用语法、静态检查、运行时取值）、rpa-server（保存与运行前检查、样例与解析预览 API、组合运行报告的来源、组合场景编辑器）、文档。场景 DSL、场景契约、Runner、Worker 不改；没用到新字段的定义 JSON 与哈希不变。</dd>
         <dt>相关</dt><dd><a href="0022-composite-flow.html">ADR 0022</a>（组合场景的条件、同时运行、重复）、<a href="0020-python-nodes.html">ADR 0020</a>（数组、对象入参与出参）、<a href="0025-multi-user.html">ADR 0025</a>（以领域为单位的权限、Secrets）、<a href="0017-agent-api.html">ADR 0017</a>（Agent API）、<a href="../design/dsl.html#dynamic">DSL › 动态值</a>。</dd>
       </dl>

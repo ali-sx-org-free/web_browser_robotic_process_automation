@@ -15,14 +15,14 @@
     <section class="panel" id="identity">
       <div class="panel-header"><h2>任務與責任</h2></div>
       <div class="panel-body"><dl class="spec-list">
-        <dt>任務 ID／更新時間</dt><dd>20261217-composite-output-references；2026-12-17 19:15 America/Los_Angeles（PST，UTC−08:00）</dd>
+        <dt>任務 ID／更新時間</dt><dd>20261217-composite-output-references；2026-12-17 20:08 America/Los_Angeles（PST，UTC−08:00）</dd>
         <dt>需求來源／驗收條件</dt><dd>使用者 2026-12-17 18:34 America/Los_Angeles（PST，UTC−08:00）在 Claude 專案對話貼了需求「<span translate="no">组合场景 · 在下游入参中引用上游出参</span>」，要求「<span translate="no">看下方案是不是合理 合理就实际操作</span>」，並註明範例都是合成資料、不用改具體的業務場景、不連正式環境也不發布。驗收（摘要）：同一份定義用 DEMO_A、DEMO_B 兩組樣例執行結果跟著變、存檔不含樣例值；涵蓋巢狀物件、二維陣列、單一引用保留型別、多引用拼接、編輯後重開、API 往返；空陣列、缺欄位、不合法的下標、越權引用、型別衝突與敏感欄位；下游不誤執行、錯誤與日誌沒有明文；舊定義不用遷移，動態值與整個出參的綁定回歸通過；交付時說明範圍、測試結果與限制。</dd>
         <dt>範圍／不包含</dt><dd>範圍：<code>rpa_core</code> 的綁定格式、引用語法、靜態檢查、執行時取值與訊息；<code>rpa_server</code> 的樣例與解析預覽 API、權限規則、組合運行報告的來源、組合場景編輯器（JS、CSS）、介面文字；文件（Portal 設計、Agent API 與測試計畫指南、ADR 0028，三種語言）；測試。不包含：出參的敏感標記與欄位級遮罩（使用者 18:51 選「<span translate="no">先做功能，敏感另开任务</span>」，草案見<a href="#sensitive-draft">下方</a>）、Agent API 的預覽端點、組合場景批次從表格給路徑或模板綁定的入參。</dd>
         <dt>主責／審閱／接收方</dt><dd>Claude（雲端 session）設計、實作、測試與文件；使用者審閱並合併 PR。</dd>
         <dt>修改檔案／整合者</dt><dd><code>packages/rpa_core/src/rpa_core/references.py</code>（新）、<code>workflow.py</code>、<code>locales/*.json</code>；<code>apps/server/src/rpa_server/</code> 的 <code>workflows.py</code>、<code>api.py</code>、<code>gate.py</code>、<code>composite_report.py</code>、<code>templates/_macros.html</code>、<code>templates/_composite_report.html</code>、<code>static/portal.js</code>、<code>static/portal-app.css</code>、<code>locales/*.json</code>；測試 <code>packages/rpa_core/tests/test_workflow_references.py</code>、<code>apps/server/tests/test_workflow_references_api.py</code>、<code>apps/server/tests/test_workflow_references_ui.py</code>（都是新的）；文件 <code>docs/adr/0028-composite-output-references.html</code>（新）、<code>docs/adr/index.html</code>、<code>docs/assets/nav.js</code>、<code>docs/design/portal.html</code>、<code>docs/develop/agent-api-guide.html</code>、<code>docs/develop/agent-test-plan-guide.html</code> 與 en、zh-Hans 對應頁。</dd>
-        <dt>狀態</dt><dd>待審閱：實作、測試與文件完成，本地檢查通過；推送後看 CI，合併由使用者決定。ADR 0028 標「提議中」，合併時改「已接受」。</dd>
-        <dt>分支／PR／base SHA</dt><dd><code>claude/project-thread-g2u8my</code>（雲端 session 指定的分支名稱），從 origin/main c790150（#68）開；<a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/69">PR #69</a>。</dd>
-        <dt>交接版本／同步狀態</dt><dd>基準 c790150＋本任務的提交；推送到 <code>claude/project-thread-g2u8my</code>，最新遠端 head 以 PR 為準。</dd>
+        <dt>狀態</dt><dd>已合併待驗收：PR #69 於 2026-12-17 20:06 由使用者合併進 main（合併提交 0366470）；ADR 0028 改為「已接受」。人工驗收與敏感標記的新任務還沒做。</dd>
+        <dt>分支／PR／base SHA</dt><dd><code>claude/project-thread-g2u8my</code>（雲端 session 指定的分支名稱），從 origin/main c790150（#68）開；<a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/69">PR #69</a>（head 226e952），合併提交 0366470。</dd>
+        <dt>交接版本／同步狀態</dt><dd>已在 main（0366470）；分支 <code>claude/project-thread-g2u8my</code> 之後從 main 重新開始，只用於本卡與 ADR 的狀態更新。</dd>
         <dt>工作區／環境</dt><dd>Linux 雲端容器，Python 3.13.18、uv 0.11.32，<code>uv sync --locked</code>；瀏覽器測試用容器預裝的 Chromium 1243（Python Playwright 1.66 預期 1259，以 <code>PLAYWRIGHT_BROWSERS_PATH</code> 指到暫存區的符號連結），Firefox、WebKit 沒有裝。</dd>
       </dl></div>
     </section>
@@ -40,9 +40,9 @@
       <div class="panel-header"><h2>進度、決定與下一步</h2></div>
       <div class="panel-body"><ul class="points">
         <li><strong>已完成：</strong>上面「範圍」列的實作、測試與文件。</li>
-        <li><strong>未完成／阻礙：</strong>CI、審閱與合併；Firefox、WebKit 的瀏覽器測試只在 CI 跑；需要真的執行場景的瀏覽器測試在這個容器跑不起來（見驗證，和 main 相同）；人工驗收（在正式資料以外的伺服器上用真的上游場景走一次）。敏感標記另開任務。</li>
-        <li><strong>決定：</strong>方案評估為合理、照做（使用者 18:34「合理就实际操作」）；敏感欄位選「先做功能，敏感另开任务」（使用者 18:51，已確認）。實作選擇：單一引用存成路徑、模板只填文字入參、模板不收動態值、樣例取同一個場景版本通過的執行（不另做驗證紀錄選擇器）、Agent API 這次不做預覽；都寫在 ADR 0028，待審閱。</li>
-        <li><strong>下一個具體動作：</strong>看 PR 的 CI；使用者審閱、合併時把 ADR 0028 改成「已接受」；之後照<a href="#sensitive-draft">敏感標記草案</a>開新任務。</li>
+        <li><strong>未完成／阻礙：</strong>Firefox、WebKit 的瀏覽器測試只在 CI 跑；需要真的執行場景的瀏覽器測試在這個容器跑不起來（見驗證，和 main 相同）；人工驗收（在正式資料以外的伺服器上用真的上游場景走一次）。敏感標記另開任務。</li>
+        <li><strong>決定：</strong>方案評估為合理、照做（使用者 18:34「合理就实际操作」）；敏感欄位選「先做功能，敏感另开任务」（使用者 18:51，已確認）。實作選擇：單一引用存成路徑、模板只填文字入參、模板不收動態值、樣例取同一個場景版本通過的執行（不另做驗證紀錄選擇器）、Agent API 這次不做預覽；都寫在 ADR 0028，隨 PR #69 合併。</li>
+        <li><strong>下一個具體動作：</strong>使用者在非正式資料的伺服器上用真的上游場景走一次「引用上游」；之後照<a href="#sensitive-draft">敏感標記草案</a>開新任務。</li>
         <li><strong>未提交／stash／ignored 產物：</strong>無（瀏覽器的符號連結與截圖在容器的 <code>/tmp</code>，不屬於倉庫）。</li>
       </ul></div>
     </section>
@@ -60,7 +60,7 @@
           <tr><td>同上</td><td><code>uv run pytest -m browser -n 4 apps/server/tests/</code></td><td>25 個通過、16 個略過、16 個失敗、3 個錯誤；失敗與錯誤都是要真的執行場景的測試（「這台電腦還沒有下載 Chromium…」），在乾淨的 origin/main c790150 跑同一個命令是同樣 16 個失敗、3 個錯誤（24 個通過，少的 1 個是本任務新增的測試）</td><td>真的執行場景的瀏覽器測試交給 CI</td></tr>
         </tbody>
       </table></div>
-      <div class="panel-body"><p>CI：推送後看；人工驗收：未執行；審閱者／SHA／發現與處理：未審閱。</p></div>
+      <div class="panel-body"><p>CI（226e952）：靜態檢查、測試（Python 3.12／3.13）、運行環境、分發包、RPA Worker（Windows）通過；「Worker 測試（Windows）」兩次失敗、測試不同，都在本 PR 沒改的 <code>rpa_runner</code>（見追加紀錄與 <a href="https://github.com/ali-sx-org-free/web_browser_robotic_process_automation/pull/69#issuecomment-7829164756">PR 留言</a>）。人工驗收：未執行。審閱：使用者合併，沒有留審閱意見。</p></div>
     </section>
     <section class="panel" id="sensitive-draft">
       <div class="panel-header"><h2>敏感標記設計草案（另開任務）</h2></div>
@@ -96,7 +96,9 @@
     <section class="panel" id="log">
       <div class="panel-header"><h2>追加紀錄</h2></div>
       <div class="panel-body"><ul class="points">
-        <li>2026-12-17 19:15 America/Los_Angeles（PST，UTC−08:00），Claude：建立紀錄；實作、測試、文件完成，待推送與開 PR。</li>
+        <li>2026-12-17 19:15 America/Los_Angeles（PST，UTC−08:00），Claude：建立紀錄；實作、測試、文件完成，推送並開 PR #69。</li>
+        <li>2026-12-17 19:15～19:28 America/Los_Angeles（PST，UTC−08:00），Claude：PR #69 的 CI 除了「Worker 測試（Windows）」都通過。該工作第一次是 <code>test_upload.py::test_file_chooser_without_upload_is_closed_with_a_note[firefox]</code> 失敗：選擇檔案視窗的事件晚於 <code>_CHOOSER_WAITS_MS</code> 才到，<code>browser.py</code> 的 <code>_Run.execute</code> 把提醒補到前一步，那一步已經寫進 <code>automation.log</code>，所以只在 <code>steps.json</code>；重跑一次換成 <code>test_video_browser.py::test_each_step_has_a_screenshot[chromium]</code> 的間隔 1.73 秒超過 1 秒。都是 Windows runner 的時間競態，本 PR 沒改 <code>rpa_runner</code>、<code>apps/worker</code>；這個工作在 main 最近都是 skipped，沒有 base 可比。記下以便之後再遇到時對照；第一個競態要不要修由使用者決定。</li>
+        <li>2026-12-17 20:06 America/Los_Angeles（PST，UTC−08:00），使用者：合併 PR #69（0366470）。20:08 Claude 把本卡、任務索引、決定紀錄改為已合併，ADR 0028 改為「已接受」。</li>
       </ul></div>
     </section>
   </div>

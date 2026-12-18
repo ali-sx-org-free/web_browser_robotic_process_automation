@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="translation-source" content="sha256:b338b3e0e3befacc">
+<meta name="translation-source" content="sha256:5e60efd093e417d1">
 <title>ADR 0028 · Browser RPA Engineering Docs</title>
 <link rel="stylesheet" href="../../design-system/assets/portal.css">
 <link rel="stylesheet" href="../../assets/docs.css">
@@ -17,14 +17,14 @@
       <h1>ADR 0028: Downstream inputs of a composite scenario reference values inside upstream outputs with a path or a template</h1>
       <p>An output binding gets an optional <code>path</code> that takes one value out of an array or object and keeps its type; a new <code>template</code> binding joins text and several references into one string. Only the rule is saved; runs read the actual outputs of that composite run. The editor previews the result live with a passed run the user can see as the sample.</p>
     </div>
-    <span class="badge amber">Proposed</span>
+    <span class="badge green">Accepted</span>
   </div>
 
   <div class="stack">
     <section class="panel panel-body">
       <dl class="spec-list">
         <dt>Date</dt><dd class="mono">2026-12-17</dd>
-        <dt>Status</dt><dd>Proposed, under discussion in the PR. On 2026-12-17 18:34 America/Los_Angeles (PST, UTC−08:00) the user posted the requirement “referencing upstream outputs in downstream inputs of a composite scenario” in the Claude project chat and asked to check whether the plan is reasonable and, if so, to build it. At 18:51 they chose “build the feature first, handle sensitive fields in a separate task” for sensitive fields: this change follows the existing permission rules, and a sensitive marker for outputs is designed separately (see <a href="#limits">Limits and next steps</a>).</dd>
+        <dt>Status</dt><dd>Accepted. On 2026-12-17 18:34 America/Los_Angeles (PST, UTC−08:00) the user posted the requirement “referencing upstream outputs in downstream inputs of a composite scenario” in the Claude project chat and asked to check whether the plan is reasonable and, if so, to build it. At 18:51 they chose “build the feature first, handle sensitive fields in a separate task” for sensitive fields: this change follows the existing permission rules, and a sensitive marker for outputs is designed separately (see <a href="#limits">Limits and next steps</a>). At 20:06 the user merged PR #69.</dd>
         <dt>Scope</dt><dd>rpa-core (binding format of composite definitions, reference grammar, static checks, resolving at run time), rpa-server (save and pre-run checks, sample and preview APIs, sources in composite run reports, the composite editor), docs. The scenario DSL, scenario contracts, Runner and Worker do not change; definitions that do not use the new fields keep the same JSON and hash.</dd>
         <dt>Related</dt><dd><a href="0022-composite-flow.html">ADR 0022</a> (conditions, concurrency and repeats in composite scenarios), <a href="0020-python-nodes.html">ADR 0020</a> (array and object inputs and outputs), <a href="0025-multi-user.html">ADR 0025</a> (domain-based permissions, Secrets), <a href="0017-agent-api.html">ADR 0017</a> (Agent API), <a href="../design/dsl.html#dynamic">DSL › Dynamic values</a>.</dd>
       </dl>
