@@ -15,14 +15,14 @@
     <section class="panel" id="identity">
       <div class="panel-header"><h2>任務與責任</h2></div>
       <div class="panel-body"><dl class="spec-list">
-        <dt>任務 ID／更新時間</dt><dd>20261216-projects-in-git；2026-12-16 06:45 America/Los_Angeles（PST，UTC−08:00）</dd>
+        <dt>任務 ID／更新時間</dt><dd>20261216-projects-in-git；2026-12-19 18:10 America/Los_Angeles（PST，UTC−08:00）</dd>
         <dt>需求來源／驗收條件</dt><dd>使用者 2026-12-16 05:45 America/Los_Angeles（PST，UTC−08:00）在 Claude 專案對話問「專案空間中的錄製的組合場景會不會記錄到git空間」；Claude 回覆組合場景跟著領域同步，但專案與歸屬只存在資料庫。使用者 06:04 要求（原文）：「設計一個專案空間中的專案也支持進入git的方案。審閲沒問題后實際操作。」Claude 寫方案文件（Claude Docs，不在倉庫），比較三種做法（A：每個領域一個 <code>projects.yaml</code>；B：指定一個領域存全部專案；C：專案空間自己一個同步目標），推薦 A。使用者 06:20（原文）：「批准A方案，開始操作。」驗收：組合場景的歸屬與專案名稱、說明寫進領域資料夾並出現在推送前的變更；另一台伺服器拉取後歸屬相同、缺的專案自動建立；升級時現有歸屬寫成檔案、不遺失；舊版伺服器讀到這個檔案不壞；文件三語。</dd>
         <dt>範圍／不包含</dt><dd>範圍：<code>rpa_core.pack</code> 的 <code>projects.yaml</code>（模型、讀寫、校驗，<code>rpa pack check</code> 一起校驗）；遷移 0024（<code>projects.updated_at</code>）；資料目錄格式 3 → 4（升級時把資料庫的歸屬寫成檔案）；載入領域時重建 <code>workflows.project_id</code> 與建立缺的專案；組合場景新增、換專案、改代號、搬領域、刪除與專案改名、刪除時改寫檔案；git 同步的「專案」變更種類與提交說明；專案管理的說明文字；三語訊息；管理 Portal 設計頁與 ADR 0015。不包含：專案的排列順序、空專案、刪除專案的傳播（仍每台伺服器各自管理）；Agent API 用戶端的專案限制。</dd>
         <dt>主責／審閱／接收方</dt><dd>Claude（雲端 session）設計、實作、測試與文件；使用者審閱並合併 PR。</dd>
         <dt>修改檔案／整合者</dt><dd><code>packages/rpa_core/src/rpa_core/pack.py</code> 與訊息；<code>apps/server/src/rpa_server/</code> 的 <code>projects.py</code>、<code>packs.py</code>、<code>workflows.py</code>、<code>gitsync.py</code>、<code>models.py</code>、<code>services.py</code>、<code>migrations/versions/0024_project_files.py</code>（新）、<code>templates/projects.html</code>、<code>templates/domain_sync.html</code>、三語訊息；測試 <code>packages/rpa_core/tests/test_pack.py</code>、<code>apps/server/tests/test_project_files.py</code>（新）、<code>test_projects.py</code>；文件 <code>docs/design/portal.html</code>（#projects、#project-files、git 同步、資料表、API）、ADR 0015（三語）；handoff（本卡、任務索引、決定、20261023-projects 的追加紀錄）。Claude 整合。共用檔案：遷移編號 0024（開工時 main 最新是 0023，沒有開啟中的 PR）、三語訊息目錄、任務索引。</dd>
-        <dt>狀態</dt><dd>待審閱：實作、測試與文件完成，本地檢查通過；推送後看 CI，合併由使用者決定。</dd>
-        <dt>分支／PR／base SHA</dt><dd><code>claude/project-thread-hdol62</code>（雲端 session 指定的分支名稱），從 origin/main 761d371（#65）開；PR 未建立。</dd>
-        <dt>交接版本／同步狀態</dt><dd>基準 761d371＋本任務的提交；推送到 <code>claude/project-thread-hdol62</code>，最新遠端 head 以 PR 為準。</dd>
+        <dt>狀態</dt><dd>已合併：PR #66 於 2026-12-16 07:23 由使用者合併進 main（合併提交 0c0f3a6），CI 全綠；收入 v0.14.0，正式伺服器已升到 0.14.0（見 <a href="20261216-release-0-14-0.html">20261216-release-0-14-0</a>）。使用者 2026-12-19 確認專案空間的專案已能進 git。</dd>
+        <dt>分支／PR／base SHA</dt><dd><code>claude/project-thread-hdol62</code>（雲端 session 指定的分支名稱），從 origin/main 761d371（#65）開；PR #66（提交 19487b3），合併提交 0c0f3a6。</dd>
+        <dt>交接版本／同步狀態</dt><dd>已在 main（0c0f3a6）；分支 <code>claude/project-thread-hdol62</code> 之後從 main 重新開始，只用於本卡的狀態更新。</dd>
         <dt>工作區／環境</dt><dd>Linux 雲端容器，Python 3.13、uv 0.11.32，<code>uv sync --locked</code>；瀏覽器測試用容器預裝的 Chromium 1243（Python Playwright 1.66 預期 1259，以 <code>PLAYWRIGHT_BROWSERS_PATH</code> 指到暫存區的符號連結），Firefox、WebKit 沒有裝。</dd>
       </dl></div>
     </section>
@@ -73,6 +73,9 @@
         <li>2026-12-16 05:45～06:20 America/Los_Angeles（PST，UTC−08:00），Claude：回答組合場景存放與 git 的問題；讀專案、組合場景、git 同步與文件夾的實作，寫方案文件並送審；使用者 06:20 批准方案 A。</li>
         <li>2026-12-16 06:23 America/Los_Angeles（PST，UTC−08:00），Claude：開工，從 main 761d371。</li>
         <li>2026-12-16 06:45 America/Los_Angeles（PST，UTC−08:00），Claude：實作、測試與文件完成，本地檢查結果見驗證；提交並推送，開 PR。</li>
+        <li>2026-12-16 06:41～07:19 America/Los_Angeles（PST，UTC−08:00），Claude：PR #66 的 CI 除了「Worker 測試（Windows）」都通過；該工作跑到 144／146 個測試時有一個失敗，剩下兩個卡住，30 分鐘逾時被取消（逾時讓測試報告沒有寫出，看不到是哪幾個）。這組測試是執行器、Worker 與桌面自我測試，本 PR 沒有改到它們用的程式碼（<code>rpa_runner</code>、<code>apps/worker</code>、<code>apps/desktop</code>、<code>testsite</code>），重跑一次全部通過（約 6 分鐘）。記下以便之後再遇到時對照。</li>
+        <li>2026-12-16 07:23 America/Los_Angeles（PST，UTC−08:00），使用者：合併 PR #66（0c0f3a6）。07:25 Claude 更新本卡與任務索引為已合併（PR #67）。</li>
+        <li>2026-12-19 18:06 America/Los_Angeles（PST，UTC−08:00），使用者在 Claude 專案對話（原文）：「專案空間現在已經能進到git了啊」。Claude 對照 main：<code>projects.yaml</code> 的實作在 main，收入 v0.14.0、v0.14.1，正式伺服器已升級；PR #67 因任務索引在 main 上有新項目而衝突，18:10 合併 origin/main（b40f9d0）解決，保留兩邊的項目。</li>
       </ul></div>
     </section>
   </div>
