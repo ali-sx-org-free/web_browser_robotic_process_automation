@@ -15,19 +15,40 @@
 
 排程由 :func:`advance` 從各節點目前的狀態算出：哪些節點可以開始、哪些略過、是否全部結束。
 略過不另外存，任何時候都能從節點的結果重新算出來。
+
+引用上游出參（2026-12-17，ADR 0028）：出參綁定可以加 ``path`` 取出其中一個值（保留型別），
+或用 ``template`` 把幾個值拼成文字；寫法與限制見 :mod:`rpa_core.references`。模板引用的節點
+和出參綁定一樣算一條無條件的依賴。
 """
 
 import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Annotated, Final, Literal, Self
+from typing import Annotated, Final, Literal, Self, cast
 
-from pydantic import Discriminator, Field, Tag, ValidationError, model_validator
+from pydantic import BeforeValidator, Discriminator, Field, Tag, ValidationError, model_validator
 
+from rpa_core.dsl.contract import InputSpec
 from rpa_core.dsl.dynamic import DynamicValueError, escape
 from rpa_core.dsl.fields import DslModel, Identifier, Slug, catalog, dsl_error
 from rpa_core.dsl.issues import format_field
 from rpa_core.dsl.scenario import Scenario
+from rpa_core.references import (
+    MAX_PATH,
+    MAX_TEMPLATE,
+    ExtractError,
+    Reference,
+    TemplateError,
+    TemplatePart,
+    Text,
+    check_segment,
+    extract,
+    loose_references,
+    parse_template,
+    path_problem,
+    scalar_text,
+    single_reference,
+)
 
 __all__ = [
     "MAX_CONCURRENCY",
@@ -42,12 +63,14 @@ __all__ = [
     "NodeState",
     "OutputBinding",
     "Progress",
+    "TemplateBinding",
     "ValueBinding",
     "Workflow",
     "WorkflowEdge",
     "WorkflowNode",
     "WorkflowProblem",
     "advance",
+    "binding_sources",
     "check_workflow",
     "compatible",
     "condition_holds",
@@ -55,6 +78,7 @@ __all__ = [
     "input_sources",
     "parse_workflow",
     "plan_workflow",
+    "resolve_input",
     "resolve_inputs",
     "sequence",
 ]
@@ -90,11 +114,51 @@ class ValueBinding(DslModel):
         return self
 
 
+def _check_segment(value: object) -> object:
+    """路徑的一層：0 以上的整數（下標）或文字（欄位）；布林與小數不算。"""
+    try:
+        check_segment(value)
+    except TemplateError as error:
+        raise dsl_error(f"reference.{error.code}", (), **error.params) from error
+    return value
+
+
+PathSegmentField = Annotated[int | str, BeforeValidator(_check_segment)]
+"""出參綁定的 ``path`` 的一層。"""
+
+
 class OutputBinding(DslModel):
-    """前面某個節點的出參：上游通過之後才有值。"""
+    """前面某個節點的出參：上游通過之後才有值。
+
+    ``path`` 從出參往下取一個值（2026-12-17）：整數是清單的下標（從 0 開始），文字是物件的欄位，
+    例如 ``[0, "code"]``；取出的值保留原型別。沒寫是整個出參。
+    """
 
     node: Slug
     output: Identifier
+    path: Annotated[list[PathSegmentField], Field(min_length=1, max_length=MAX_PATH)] | None = None
+
+    @property
+    def reference(self) -> Reference:
+        return Reference(self.node, self.output, tuple(self.path or ()))
+
+
+class TemplateBinding(DslModel):
+    """把上游的值拼成文字（2026-12-17），例如 ``完成 AND {{lookup.rows[0][0]}}``；結果一律是文字。
+
+    寫法在存檔前由 :func:`check_workflow` 檢查（寫到一半也能存，但不能執行）。只有一個引用、
+    前後沒有文字的模板在讀進來時就改成 :class:`OutputBinding` 的路徑寫法。
+    """
+
+    template: Annotated[str, Field(min_length=1, max_length=MAX_TEMPLATE)]
+
+    def parts(self) -> tuple[TemplatePart, ...]:
+        """拆好的模板；寫錯時拋出 :class:`~rpa_core.references.TemplateError`。"""
+        return parse_template(self.template)
+
+    def sources(self) -> list[str]:
+        """引用到的節點（依出現順序，不重複）；寫錯時也盡量找出來。"""
+        return list(dict.fromkeys(node for node, _ in loose_references(self.template)))
 
 
 def _binding_kind(value: object) -> str:
@@ -102,16 +166,28 @@ def _binding_kind(value: object) -> str:
         return "auto"
     if isinstance(value, ValueBinding) or (isinstance(value, dict) and "value" in value):
         return "value"
+    if isinstance(value, TemplateBinding) or (isinstance(value, dict) and "template" in value):
+        return "template"
     return "output"
 
 
 Binding = Annotated[
     Annotated[ValueBinding, Tag("value")]
     | Annotated[OutputBinding, Tag("output")]
+    | Annotated[TemplateBinding, Tag("template")]
     | Annotated[AutoBinding, Tag("auto")],
     Discriminator(_binding_kind),
 ]
-"""入參的來源：固定值或前面節點的出參；沒寫就用場景的預設值。"""
+"""入參的來源：固定值、前面節點的出參（可以帶路徑）或模板；沒寫就用場景的預設值。"""
+
+
+def binding_sources(binding: object) -> list[str]:
+    """綁定引用到的上游節點：出參綁定是一個，模板是每個引用的節點，其他沒有。"""
+    if isinstance(binding, OutputBinding):
+        return [binding.node]
+    if isinstance(binding, TemplateBinding):
+        return binding.sources()
+    return []
 
 
 class NodePosition(DslModel):
@@ -206,7 +282,7 @@ class WorkflowNode(DslModel):
     revision: Annotated[int, Field(ge=1)]
     """固定的版本號碼；只能是發布過的版本。"""
     inputs: dict[Identifier, Binding] = Field(
-        default_factory=dict[str, ValueBinding | OutputBinding | AutoBinding]
+        default_factory=dict[str, ValueBinding | OutputBinding | TemplateBinding | AutoBinding]
     )
     repeat: Annotated[int, Field(ge=1, le=MAX_REPEAT)] | None = None
     """一次接一次跑幾次，每次都要通過，下游用最後一次的出參；沒寫是 1（只有第 2 版）。"""
@@ -214,6 +290,27 @@ class WorkflowNode(DslModel):
     @property
     def times(self) -> int:
         return self.repeat or 1
+
+    @model_validator(mode="before")
+    @classmethod
+    def _single_reference(cls, data: object) -> object:
+        """只有一個引用、前後沒有文字的模板存成路徑的寫法：保留型別，API 與編輯器存出來相同。"""
+        original: object = data
+        raw = cast("dict[str, object]", data) if isinstance(data, dict) else None
+        inputs = raw.get("inputs") if raw is not None else None
+        if raw is None or not isinstance(inputs, dict):
+            return original
+        bindings = cast("dict[str, object]", inputs)
+        replaced: dict[str, object] = {}
+        for name, binding in bindings.items():
+            fields = cast("dict[str, object]", binding) if isinstance(binding, dict) else {}
+            text = fields.get("template") if set(fields) == {"template"} else None
+            reference = single_reference(text) if isinstance(text, str) else None
+            if reference is not None:
+                replaced[name] = reference.binding()
+        if not replaced:
+            return original
+        return {**raw, "inputs": {**bindings, **replaced}}
 
 
 class Workflow(DslModel):
@@ -293,8 +390,7 @@ class Workflow(DslModel):
                     dependencies[edge.target].add(edge.source)
             for node in self.nodes:
                 for binding in node.inputs.values():
-                    if isinstance(binding, OutputBinding):
-                        dependencies[node.id].add(binding.node)
+                    dependencies[node.id].update(binding_sources(binding))
         return dependencies
 
     def execution_nodes(self) -> list[WorkflowNode]:
@@ -339,15 +435,28 @@ class WorkflowProblem:
 
 @dataclass(frozen=True, slots=True)
 class InputSource:
-    """一個入參的值從哪裡來：場景的預設值、固定值，或前面節點的出參（頁面顯示用）。"""
+    """一個入參的值從哪裡來：場景的預設值、固定值、前面節點的出參或模板（頁面顯示用）。
 
-    kind: Literal["default", "value", "output", "missing", "auto"]
+    ``reference`` 是引用的寫法：帶路徑的出參綁定是 ``lookup.rows[0][0]``，模板是模板的原文；
+    都是綁定規則，不是值。
+    """
+
+    kind: Literal["default", "value", "output", "missing", "auto", "template"]
     node: str | None = None
     output: str | None = None
     value: object = None
+    reference: str | None = None
 
     def to_json(self) -> dict[str, object]:
-        return {"kind": self.kind, "node": self.node, "output": self.output, "value": self.value}
+        data: dict[str, object] = {
+            "kind": self.kind,
+            "node": self.node,
+            "output": self.output,
+            "value": self.value,
+        }
+        if self.reference is not None:
+            data["reference"] = self.reference
+        return data
 
 
 def _problem(
@@ -384,7 +493,7 @@ def parse_workflow(data: object) -> tuple[Workflow | None, list[WorkflowProblem]
         return None, list(dict.fromkeys(problems))
 
 
-_TAGS: Final = frozenset({"value", "output", "auto"})
+_TAGS: Final = frozenset({"value", "output", "template", "auto"})
 """綁定寫法在錯誤路徑裡的標籤；顯示路徑時略過（它們剛好也是欄位名稱，只略過標籤那一層）。"""
 
 
@@ -573,39 +682,103 @@ def _check_node(
             for rule in rules[:1]:
                 problems.append(_problem("workflow.value_invalid", node.id, name, rule=rule))
         elif isinstance(binding, OutputBinding):
-            source = binding.node
-            if source not in positions:
-                problems.append(_problem("workflow.source_unknown", node.id, name, source=source))
-                continue
-            if serial and positions[source] >= index:
-                problems.append(_problem("workflow.source_order", node.id, name, source=source))
-                continue
-            upstream = scenarios.get(source)
-            if upstream is None:
-                continue
-            output = upstream.outputs.get(binding.output)
-            if output is None:
-                problems.append(
-                    _problem(
-                        "workflow.output_unknown",
-                        node.id,
-                        name,
-                        source=source,
-                        output=binding.output,
-                    )
+            problems += _check_reference(
+                node.id, name, spec, binding.reference, scenarios, positions, index, serial
+            )
+        elif isinstance(binding, TemplateBinding):
+            problems += _check_template(
+                node.id, name, spec, binding, scenarios, positions, index, serial
+            )
+    return problems
+
+
+def _check_reference(
+    node_id: str,
+    name: str,
+    spec: InputSpec,
+    reference: Reference,
+    scenarios: Mapping[str, Scenario | None],
+    positions: Mapping[str, int],
+    index: int,
+    serial: bool,
+    *,
+    template: bool = False,
+) -> list[WorkflowProblem]:
+    """一個引用：上游存在而且在前面、出參有宣告、路徑的第一層符合出參的型別、型別相容。
+
+    路徑更深的結構沒有宣告，取出的型別到執行時才知道，交給下游入參的校驗。
+    """
+    source = reference.node
+    if source not in positions:
+        return [_problem("workflow.source_unknown", node_id, name, source=source)]
+    if serial and positions[source] >= index:
+        return [_problem("workflow.source_order", node_id, name, source=source)]
+    upstream = scenarios.get(source)
+    if upstream is None:
+        return []
+    output = upstream.outputs.get(reference.output)
+    if output is None:
+        return [
+            _problem(
+                "workflow.output_unknown", node_id, name, source=source, output=reference.output
+            )
+        ]
+    text = reference.text()
+    if reference.path:
+        if spec.type == "file" and not template:
+            return [_problem("workflow.reference_file_input", node_id, name)]
+        code = path_problem(output.type, reference.path)
+        if code is not None:
+            return [_problem(f"workflow.{code}", node_id, name, reference=text, type=output.type)]
+        return []
+    if template:
+        if output.type not in _SCALAR_TYPES:
+            return [
+                _problem(
+                    "workflow.template_output_type", node_id, name, reference=text, type=output.type
                 )
-            elif not compatible(output.type, spec.type):
-                problems.append(
-                    _problem(
-                        "workflow.type_mismatch",
-                        node.id,
-                        name,
-                        source=source,
-                        output=binding.output,
-                        input_type=spec.type,
-                        output_type=output.type,
-                    )
-                )
+            ]
+        return []
+    if not compatible(output.type, spec.type):
+        return [
+            _problem(
+                "workflow.type_mismatch",
+                node_id,
+                name,
+                source=source,
+                output=reference.output,
+                input_type=spec.type,
+                output_type=output.type,
+            )
+        ]
+    return []
+
+
+def _check_template(
+    node_id: str,
+    name: str,
+    spec: InputSpec,
+    binding: "TemplateBinding",
+    scenarios: Mapping[str, Scenario | None],
+    positions: Mapping[str, int],
+    index: int,
+    serial: bool,
+) -> list[WorkflowProblem]:
+    """模板：寫法、至少一個引用、目標入參是文字，再逐一檢查引用。"""
+    try:
+        parts = binding.parts()
+    except TemplateError as error:
+        return [_problem("workflow.template_invalid", node_id, name, detail=error.message)]
+    references = [part for part in parts if isinstance(part, Reference)]
+    if not references:
+        return [_problem("workflow.template_empty", node_id, name)]
+    problems: list[WorkflowProblem] = []
+    if spec.type != "string":
+        problems.append(_problem("workflow.template_target", node_id, name, input_type=spec.type))
+    for reference in dict.fromkeys(references):
+        problems += _check_reference(
+            node_id, name, spec, reference, scenarios, positions, index, serial, template=True
+        )
     return problems
 
 
@@ -619,7 +792,12 @@ def input_sources(node: WorkflowNode, scenario: Scenario) -> dict[str, InputSour
         elif isinstance(binding, ValueBinding):
             sources[name] = InputSource("value", value=binding.value)
         elif isinstance(binding, OutputBinding):
-            sources[name] = InputSource("output", node=binding.node, output=binding.output)
+            reference = binding.reference.text() if binding.path else None
+            sources[name] = InputSource(
+                "output", node=binding.node, output=binding.output, reference=reference
+            )
+        elif isinstance(binding, TemplateBinding):
+            sources[name] = InputSource("template", reference=binding.template)
         elif spec.default is not None:
             sources[name] = InputSource("default", value=spec.default)
         else:
@@ -627,42 +805,113 @@ def input_sources(node: WorkflowNode, scenario: Scenario) -> dict[str, InputSour
     return sources
 
 
+def _published(
+    node_id: str,
+    name: str,
+    reference: Reference,
+    outputs: Mapping[str, Mapping[str, object] | None],
+) -> tuple[object, WorkflowProblem | None]:
+    """引用的值：上游要通過、要有那個出參，再照路徑往下取。問題只說位置與原因，不帶值。"""
+    published = outputs.get(reference.node)
+    if published is None:
+        return None, _problem("workflow.source_not_passed", node_id, name, source=reference.node)
+    if reference.output not in published:
+        return None, _problem(
+            "workflow.output_missing",
+            node_id,
+            name,
+            source=reference.node,
+            output=reference.output,
+        )
+    try:
+        return extract(published[reference.output], reference), None
+    except ExtractError as error:
+        return None, _reference_failed(node_id, name, reference, error)
+
+
+def _reference_failed(
+    node_id: str, name: str, reference: Reference, error: ExtractError
+) -> WorkflowProblem:
+    return _problem(
+        "workflow.reference_failed",
+        node_id,
+        name,
+        reference=reference.text(),
+        reason=error.message,
+    )
+
+
+def resolve_input(
+    node: WorkflowNode, name: str, outputs: Mapping[str, Mapping[str, object] | None]
+) -> tuple[object, list[WorkflowProblem]]:
+    """一個入參從綁定得到的值（還沒跳脫）；沒有綁定時是 None。編輯器的解析預覽也用它。
+
+    - 出參綁定：上游的出參；帶路徑時取出其中一個值，保留型別，值是 null 時是問題
+      （0、false、空字串照用）。
+    - 模板：每個引用都取得到、而且是文字、數字或布林，才拼成文字。
+    - 固定值照原樣（動態值在執行開始時求值）；``auto`` 要先由 :func:`plan_workflow` 換掉。
+    """
+    binding = node.inputs.get(name)
+    if isinstance(binding, ValueBinding):
+        return binding.value, []
+    if isinstance(binding, AutoBinding):
+        return None, [_problem("workflow.auto_unresolved", node.id, name)]
+    if isinstance(binding, OutputBinding):
+        reference = binding.reference
+        value, problem = _published(node.id, name, reference, outputs)
+        if problem is not None:
+            return None, [problem]
+        if reference.path and value is None:
+            return None, [
+                _reference_failed(node.id, name, reference, ExtractError("null", reference.text()))
+            ]
+        return value, []
+    if isinstance(binding, TemplateBinding):
+        try:
+            parts = binding.parts()
+        except TemplateError as error:
+            return None, [
+                _problem("workflow.template_invalid", node.id, name, detail=error.message)
+            ]
+        pieces: list[str] = []
+        for part in parts:
+            if isinstance(part, Text):
+                pieces.append(part.text)
+                continue
+            value, problem = _published(node.id, name, part, outputs)
+            if problem is not None:
+                return None, [problem]
+            try:
+                pieces.append(scalar_text(value, part.text()))
+            except ExtractError as error:
+                return None, [_reference_failed(node.id, name, part, error)]
+        return "".join(pieces), []
+    return None, []
+
+
 def resolve_inputs(
     node: WorkflowNode, outputs: Mapping[str, Mapping[str, object] | None]
 ) -> tuple[dict[str, object], list[WorkflowProblem]]:
-    """執行到這個節點時的入參：固定值與上游節點的出參（預設值由執行時補上）。
+    """執行到這個節點時的入參：固定值、上游節點的出參與模板（預設值由執行時補上）。
 
-    固定值與預設值裡的動態值（例如 ``{{today}}``）在執行開始時求值；上游的出參先跳脫，原樣使用。
+    固定值與預設值裡的動態值（例如 ``{{today}}``）在執行開始時求值；上游的出參、從出參取出的值
+    與拼好的模板先跳脫，原樣使用，不再解析。
 
-    outputs 是「節點代號 → 通過之後發布的出參」；上游沒有通過（None）或沒有那個出參時回報問題。
+    outputs 是「節點代號 → 通過之後發布的出參」；上游沒有通過（None）、沒有那個出參、路徑取不到
+    或模板拼不出來時回報問題，這個入參沒有值。
     """
     values: dict[str, object] = {}
     problems: list[WorkflowProblem] = []
     for name, binding in node.inputs.items():
-        if isinstance(binding, AutoBinding):
-            problems.append(_problem("workflow.auto_unresolved", node.id, name))
-            continue
         if isinstance(binding, ValueBinding):
             values[name] = binding.value
             continue
-        published = outputs.get(binding.node)
-        if published is None:
-            problems.append(
-                _problem("workflow.source_not_passed", node.id, name, source=binding.node)
-            )
-        elif binding.output not in published:
-            problems.append(
-                _problem(
-                    "workflow.output_missing",
-                    node.id,
-                    name,
-                    source=binding.node,
-                    output=binding.output,
-                )
-            )
-        else:
-            # 上游的出參是資料：文字裡剛好有 {{ 時也照原樣，不當成動態值
-            values[name] = escape(published[binding.output])
+        value, found = resolve_input(node, name, outputs)
+        if found:
+            problems += found
+            continue
+        # 上游的出參是資料：文字裡剛好有 {{ 時也照原樣，不當成動態值
+        values[name] = escape(value)
     return values, problems
 
 

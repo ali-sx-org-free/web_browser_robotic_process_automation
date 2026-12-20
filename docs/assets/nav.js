@@ -232,6 +232,11 @@ window.DOCS_NAV = {
           "id": "adr-0027",
           "href": "adr/0027-python-packages.html",
           "name": {"zh-Hant": "0027 Python 套件管理", "zh-Hans": "0027 Python 包管理", "en": "0027 Python packages"}
+        },
+        {
+          "id": "adr-0028",
+          "href": "adr/0028-composite-output-references.html",
+          "name": {"zh-Hant": "0028 引用上游出參", "zh-Hans": "0028 引用上游出参", "en": "0028 Output references"}
         }
       ]
     },

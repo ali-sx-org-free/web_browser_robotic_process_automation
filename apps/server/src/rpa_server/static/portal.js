@@ -3607,7 +3607,7 @@
     let previousPositions = null;
     let zoom = 1, picked = null, dragging = false, editVersion = 0, saving = false;
     let selectedSource = null, parameterPicked = null;
-    const wirePending = new Set();
+    const wirePending = new Set(), referencePending = new Set();
     let version = data.version;
     let selected = definition.nodes.length ? 0 : -1;
     let problems = data.problems;
@@ -3619,6 +3619,29 @@
     const json = value => JSON.stringify(value);
     const hasDefault = spec => spec.default !== undefined && spec.default !== null;
     const compatible = (output, input) => output === input || (output === 'integer' && input === 'number');
+
+    // 引用上游出參（2026-12-17，ADR 0028）：寫法和 rpa_core.references 相同。帶路徑的出參綁定與
+    // 模板都在「引用上游」編輯；只有一個引用、前後沒有文字時伺服器存成路徑的寫法，保留型別。
+    const referenceKey = /^[A-Za-z_][A-Za-z0-9_]*$/;
+    const forbiddenKeys = new Set(['__proto__', 'prototype', 'constructor']);
+    function formatReference(node, output, steps = []) {
+      return node + '.' + output + steps.map(step => typeof step === 'number' ? '[' + step + ']'
+        : referenceKey.test(step) ? '.' + step : '[' + JSON.stringify(step) + ']').join('');
+    }
+    const isReference = binding => !!binding && ('template' in binding || ('node' in binding && Array.isArray(binding.path)));
+    function referenceText(binding) {
+      if (!binding) return '';
+      if ('template' in binding) return binding.template;
+      return binding.node ? '{{' + formatReference(binding.node, binding.output, binding.path || []) + '}}' : '';
+    }
+    // 模板引用到的節點：引號裡的文字（{{"{{"}}）略過；寫到一半時也盡量找出來，畫依賴用
+    function templateSources(template) {
+      const found = [], pattern = /\{\{\s*(?:(["'])[\s\S]*?\1\s*\}\}|([a-z0-9][a-z0-9_-]{0,63})\.[A-Za-z_])/g;
+      let match;
+      while ((match = pattern.exec(template))) if (match[2] && !found.includes(match[2])) found.push(match[2]);
+      return found;
+    }
+    const bindingSources = binding => !binding ? [] : 'template' in binding ? templateSources(binding.template) : binding.node ? [binding.node] : [];
 
     const sceneOf = node => node ? library.get(node.sceneId) || null : null;
     function revisionOf(node) {
@@ -3675,9 +3698,9 @@
 
     function allEdges() {
       const edges = new Map(definition.edges.map(edge => [edge.source + ':' + edge.target, edge]));
-      definition.nodes.forEach(node => Object.values(node.inputs).forEach(binding => {
-        if (binding.node && !edges.has(binding.node + ':' + node.id)) edges.set(binding.node + ':' + node.id, {source: binding.node, target: node.id});
-      }));
+      definition.nodes.forEach(node => Object.values(node.inputs).forEach(binding => bindingSources(binding).forEach(source => {
+        if (!edges.has(source + ':' + node.id)) edges.set(source + ':' + node.id, {source, target: node.id});
+      })));
       return [...edges.values()];
     }
 
@@ -3798,6 +3821,8 @@
         return fill(hasDefault(spec) ? text.binding_default : text.binding_missing, {name, value: json(spec.default)});
       }
       if (binding && 'value' in binding) return fill(text.binding_value, {name, value: spec.type === 'file' ? fileText(binding.value) : json(binding.value)});
+      if (binding && 'template' in binding) return fill(text.binding_template, {name, template: binding.template});
+      if (binding?.path) return fill(text.binding_output, {name, node: binding.node, output: formatReference(binding.node, binding.output, binding.path).slice(binding.node.length + 1)});
       if (binding) return fill(text.binding_output, {name, node: binding.node, output: binding.output});
       if (hasDefault(spec)) return fill(text.binding_default, {name, value: json(spec.default)});
       return fill(text.binding_missing, {name});
@@ -3918,6 +3943,7 @@
     function sourceOf(node, name, spec) {
       const binding = node.inputs[name];
       if (!binding) return hasDefault(spec) ? 'default' : '';
+      if (isReference(binding)) return 'reference';
       return binding.auto ? 'auto' : 'value' in binding ? 'value' : 'out:' + binding.node + ':' + binding.output;
     }
 
@@ -3951,7 +3977,7 @@
 
     function inputRow(node, name, spec) {
       const binding = node.inputs[name], current = sourceOf(node, name, spec);
-      const mode = current.startsWith('out:') ? 'wire' : current || 'default';
+      const mode = referencePending.has(node.id + ':' + name) ? 'reference' : current.startsWith('out:') ? 'wire' : current || 'default';
       const choosingWire = mode === 'wire' || wirePending.has(node.id + ':' + name);
       const option = (value, label, disabled = false) => '<option value="' + esc(value) + '"' + (value === current ? ' selected' : '') + (disabled ? ' disabled' : '') + '>' + esc(label) + '</option>';
       let options = '<option value="">' + esc(text.pick_output) + '</option>', found = !current.startsWith('out:');
@@ -3967,9 +3993,148 @@
       return '<div class="input-source" data-input="' + esc(name) + '">' +
         '<div class="input-name"><button type="button" class="parameter-port in" data-input-port="' + esc(name) + '" aria-label="' + esc(fill(text.bind_input, {name})) + '"></button><code>' + esc(name) + '</code>' + required + '<span class="cell-sub">' + esc(spec.type) + (spec.description ? ' · ' + esc(spec.description) : '') + '</span></div>' +
         '<div class="binding-method"><div class="binding-modes" role="group" aria-label="' + esc(fill(text.field_source, {name})) + '">' +
-        ['auto', 'default', 'value', 'wire'].map(key => '<button type="button" data-mode="' + key + '" data-name="' + esc(name) + '" aria-pressed="' + (mode === key) + '"' + (mode === key ? ' class="active"' : '') + '>' + esc(text['mode_' + key]) + '</button>').join('') + '</div>' +
+        ['auto', 'default', 'value', 'reference', 'wire'].map(key => '<button type="button" data-mode="' + key + '" data-name="' + esc(name) + '" aria-pressed="' + (mode === key) + '"' + (mode === key ? ' class="active"' : '') + '>' + esc(text['mode_' + key]) + '</button>').join('') + '</div>' +
         (choosingWire ? '<select data-source="' + esc(name) + '" aria-label="' + esc(fill(text.field_source, {name})) + '">' + options + '</select>' : '') + '</div>' +
-        '<div class="binding-value">' + (current === 'value' ? valueField(name, spec, binding) : '') + '<span class="binding-summary">' + esc(bindingText(node, name, spec)) + '</span>' + (binding?.node && binding.node !== selectedSource ? '<button class="text-btn" data-view-source="' + esc(binding.node) + '">' + esc(text.show_source) + '</button>' : '') + '</div></div>';
+        '<div class="binding-value">' + (current === 'value' ? valueField(name, spec, binding) : '') + '<span class="binding-summary">' + esc(bindingText(node, name, spec)) + '</span>' + (binding?.node && binding.node !== selectedSource ? '<button class="text-btn" data-view-source="' + esc(binding.node) + '">' + esc(text.show_source) + '</button>' : '') + '</div>' +
+        (mode === 'reference' ? referenceEditor(node, name) : '') + '</div>';
+    }
+
+    // 「引用上游」：輸入框（可以手寫）、依節點與欄位展開的上游出參（有樣例時顯示值）、解析預覽
+    const sampleCache = new Map(), sampleChoice = new Map();
+    let previewTimer = null, previewSeq = 0, previewResult = null;
+    const sampleKey = node => node.sceneId + '@' + node.revision;
+    const referenceSources = node => definition.nodes.filter(upstream => upstream.id !== node.id && canConnect(upstream.id, node.id));
+    function chosenSample(upstream) {
+      const samples = sampleCache.get(sampleKey(upstream)) || [];
+      return samples.find(item => item.id === sampleChoice.get(upstream.id)) || samples[0] || null;
+    }
+    function referenceEditor(node, name) {
+      return '<div class="reference-editor" data-reference-editor="' + esc(name) + '">' +
+        '<label class="reference-field">' + esc(fill(text.reference_label, {name})) +
+        '<input type="text" class="mono" data-reference="' + esc(name) + '" spellcheck="false" autocomplete="off" placeholder="' + esc(text.reference_placeholder) + '" value="' + esc(referenceText(node.inputs[name])) + '"></label>' +
+        '<p class="cell-sub">' + esc(text.reference_hint) + '</p>' +
+        '<div class="reference-picker" data-reference-picker="' + esc(name) + '">' + referencePicker(node, name) + '</div>' +
+        '<div class="reference-preview" data-reference-preview="' + esc(name) + '" role="status" aria-live="polite">' + previewHtml(node, name) + '</div></div>';
+    }
+    function sampleValueText(value) {
+      if (value === null) return 'null';
+      if (Array.isArray(value)) return fill(text.reference_items, {count: value.length});
+      if (typeof value === 'object') return fill(text.reference_fields, {count: Object.keys(value).length});
+      const shown = typeof value === 'string' ? value : JSON.stringify(value);
+      return shown.length > 60 ? shown.slice(0, 60) + '…' : shown;
+    }
+    function referenceItem(name, nodeId, output, steps, type, sample, depth) {
+      const reference = formatReference(nodeId, output, steps);
+      const token = '{{' + reference + '}}';
+      let html = '<li><button type="button" class="reference-item" data-insert="' + esc(token) + '" data-insert-for="' + esc(name) + '" aria-label="' + esc(fill(text.reference_insert, {reference})) + '">' +
+        '<code>' + esc(steps.length ? reference.slice(nodeId.length + 1) : output) + '</code>' + (type ? '<span class="cell-sub">' + esc(type) + '</span>' : '') +
+        (sample ? '<span class="reference-value">' + esc(sampleValueText(sample.value)) + '</span>' : '') + '</button>';
+      const value = sample?.value;
+      if (sample && value !== null && typeof value === 'object' && depth < 4) {
+        const entries = Array.isArray(value) ? value.map((item, index) => [index, item])
+          : Object.keys(value).filter(key => Object.hasOwn(value, key) && key && !forbiddenKeys.has(key)).map(key => [key, value[key]]);
+        const limit = Array.isArray(value) ? 20 : 30;
+        html += '<ul>' + entries.slice(0, limit).map(([step, item]) => referenceItem(name, nodeId, output, [...steps, step], '', {value: item}, depth + 1)).join('') +
+          (entries.length > limit ? '<li class="cell-sub">' + esc(fill(text.reference_more, {count: entries.length - limit})) + '</li>' : '') + '</ul>';
+      }
+      return html + '</li>';
+    }
+    function referencePicker(node, name) {
+      const sources = referenceSources(node);
+      if (!sources.length) return '<p class="muted">' + esc(text.reference_no_upstream) + '</p>';
+      return sources.map(upstream => {
+        const samples = sampleCache.get(sampleKey(upstream)), chosen = chosenSample(upstream);
+        const outputs = revisionOf(upstream)?.outputs || [];
+        const picker = samples === undefined ? '<span class="cell-sub">' + esc(text.reference_loading) + '</span>'
+          : !samples.length ? '<span class="badge">' + esc(text.reference_no_sample) + '</span>'
+          : '<select data-reference-sample="' + esc(upstream.id) + '" aria-label="' + esc(fill(text.reference_sample_label, {node: upstream.id})) + '">' +
+            samples.map((sample, index) => '<option value="' + esc(sample.id) + '"' + (sample.id === chosen?.id ? ' selected' : '') + '>' +
+              esc(fill(text.reference_sample, {number: index + 1, time: sample.finishedAt ? new Date(sample.finishedAt).toLocaleString(document.documentElement.lang) : '—'})) + '</option>').join('') + '</select>';
+        const rows = outputs.map(([output, outSpec]) => referenceItem(name, upstream.id, output, [], outSpec.type,
+          chosen && Object.hasOwn(chosen.output || {}, output) ? {value: chosen.output[output]} : null, 0)).join('');
+        return '<div class="reference-source" data-reference-source="' + esc(upstream.id) + '"><div class="reference-source-head"><strong class="mono">' + esc(upstream.id) + '</strong><span class="cell-sub">' + esc(revisionOf(upstream)?.name || upstream.sceneId) + '</span>' + picker + '</div>' +
+          '<ul class="reference-tree">' + (rows || '<li class="muted">' + esc(text.no_outputs) + '</li>') + '</ul></div>';
+      }).join('');
+    }
+    function previewHtml(node, name) {
+      const binding = node.inputs[name];
+      if (!binding || !('template' in binding || binding.node)) return '<span class="muted">' + esc(text.reference_empty) + '</span>';
+      if (!previewResult || previewResult.node !== node.id) return '<span class="muted">' + esc(text.reference_previewing) + '</span>';
+      if (previewResult.error) return '<span class="text-danger">' + esc(previewResult.error) + '</span>';
+      const item = previewResult.inputs?.[name];
+      if (!item) return '<span class="muted">' + esc(text.reference_previewing) + '</span>';
+      if (item.status === 'noSample') return '<span class="muted">' + esc(fill(text.reference_no_sample_preview, {nodes: item.nodes.join(messages.list_separator)})) + '</span>';
+      if (item.status === 'problem') return '<span class="text-danger">' + esc(item.message) + '</span>';
+      const value = typeof item.value === 'string' ? item.value : JSON.stringify(item.value);
+      return '<span class="muted">' + esc(text.reference_preview) + '</span> <code class="reference-result">' + esc(value) + '</code>';
+    }
+    function renderReferencePickers() {
+      const node = definition.nodes[selected];
+      if (!node) return;
+      qsa('[data-reference-picker]').forEach(box => { box.innerHTML = referencePicker(node, box.dataset.referencePicker); });
+    }
+    function renderPreviews() {
+      const node = definition.nodes[selected];
+      if (!node) return;
+      qsa('[data-reference-preview]').forEach(box => { box.innerHTML = previewHtml(node, box.dataset.referencePreview); });
+    }
+    // 樣例：上游那個場景版本最近幾次通過的執行（只有看得到的）；存檔的定義不含樣例
+    async function loadSamples(upstream) {
+      const key = sampleKey(upstream);
+      if (sampleCache.has(key)) return;
+      sampleCache.set(key, undefined);
+      const result = await api('GET', '/api/scenes/' + path(upstream.sceneId) + '/revisions/' + upstream.revision + '/samples');
+      sampleCache.set(key, result.ok ? result.data.samples : []);
+      renderReferencePickers();
+      schedulePreview();
+    }
+    function schedulePreview() {
+      clearTimeout(previewTimer);
+      const node = definition.nodes[selected];
+      if (!node || !qs('[data-reference-preview]')) return;
+      previewTimer = setTimeout(async () => {
+        const sequence = ++previewSeq;
+        const samples = {};
+        referenceSources(node).forEach(upstream => { const chosen = chosenSample(upstream); if (chosen) samples[upstream.id] = chosen.id; });
+        const result = await api('POST', '/api/workflows/preview', {definition, node: node.id, samples});
+        if (sequence !== previewSeq) return;
+        previewResult = result.ok ? result.data : {node: node.id, error: errorMessage(result)};
+        renderPreviews();
+      }, 300);
+    }
+    function refreshReferences(node) {
+      if (!node || !qs('[data-reference-editor]')) return;
+      referenceSources(node).forEach(upstream => { loadSamples(upstream); });
+      schedulePreview();
+    }
+    function insertReference(name, token) {
+      const node = definition.nodes[selected], field = qsa('[data-reference]').find(el => el.dataset.reference === name);
+      if (!node || !field) return;
+      const start = field.selectionStart ?? field.value.length, end = field.selectionEnd ?? start;
+      field.value = field.value.slice(0, start) + token + field.value.slice(end);
+      field.focus();
+      field.setSelectionRange(start + token.length, start + token.length);
+      updateReference(node, name, field.value);
+    }
+    function updateReference(node, name, value) {
+      referencePending.add(node.id + ':' + name);
+      let linked = false;
+      if (value === '') delete node.inputs[name];
+      else {
+        node.inputs[name] = {template: value};
+        // 和參數連線相同：引用到的上游畫成一條連線
+        templateSources(value).forEach(source => {
+          if (definition.nodes.some(item => item.id === source) && source !== node.id && canConnect(source, node.id) &&
+            !definition.edges.some(edge => edge.source === source && edge.target === node.id)) {
+            definition.edges.push({source, target: node.id});
+            linked = true;
+          }
+        });
+      }
+      changed({settings: false});
+      // 新連上的上游要出現在左邊的出參欄；只重畫出參欄，輸入框保持游標
+      if (linked) renderParameters(node);
+      schedulePreview();
     }
 
     function renderParameters(node) {
@@ -4019,6 +4184,7 @@
       if (!definition.edges.some(edge => edge.source === upstream.id && edge.target === node.id)) definition.edges.push({source: upstream.id, target: node.id});
       node.inputs[input] = {node: upstream.id, output};
       wirePending.delete(node.id + ':' + input);
+      referencePending.delete(node.id + ':' + input);
       changed();
     }
 
@@ -4067,6 +4233,7 @@
       html += '<p class="cell-sub">' + esc(text.unlink_hint) + '</p><button type="button" class="button danger" data-remove>' + esc(text.remove) + '</button>';
       box.innerHTML = html + '</div>';
       renderFieldProblems();
+      refreshReferences(node);
     }
 
     function edgeRow(edge) {
@@ -4348,7 +4515,13 @@
       zoom = Math.max(.001, Math.min(1, viewport.clientWidth / parseFloat(stage.style.width), viewport.clientHeight / parseFloat(stage.style.height)));
       viewport.scrollTo(0, 0); scale();
     });
-    qs('[data-reset-inputs]').addEventListener('click', () => { const node = definition.nodes[selected]; if (node) { resetInputs(node); changed(); } });
+    qs('[data-reset-inputs]').addEventListener('click', () => {
+      const node = definition.nodes[selected];
+      if (!node) return;
+      [...referencePending].filter(key => key.startsWith(node.id + ':')).forEach(key => referencePending.delete(key));
+      resetInputs(node);
+      changed();
+    });
 
     // 節點固定值的檔案：一個一個傳到伺服器，全部成功才寫進定義（組合場景存檔後，這些檔案不會被清掉）
     async function uploadNodeFiles(node, name, spec, files) {
@@ -4368,6 +4541,15 @@
     function setBinding(node, name, value) {
       const spec = new Map((revisionOf(node) || {inputs: []}).inputs).get(name) || {};
       wirePending.delete(node.id + ':' + name);
+      referencePending.delete(node.id + ':' + name);
+      if (value === 'reference') {
+        // 原本接著上游的出參時，改寫成同一個引用；其他來源等輸入內容後才換掉
+        const current = node.inputs[name];
+        referencePending.add(node.id + ':' + name);
+        if (current?.node && !current.path) node.inputs[name] = {template: referenceText(current)};
+        changed();
+        return;
+      }
       if (value === 'auto') {
         node.inputs[name] = {auto: true};
       } else if (value === 'default' || value === '') {
@@ -4404,6 +4586,11 @@
         return;
       }
       if (target.hasAttribute('data-parameter-source')) { selectedSource = target.value; render(); }
+      else if (target.dataset.referenceSample !== undefined) {
+        sampleChoice.set(target.dataset.referenceSample, target.value);
+        renderReferencePickers();
+        schedulePreview();
+      }
       else if (target.dataset.field === 'repeat') {
         const count = Math.max(1, Math.min(20, parseInt(target.value, 10) || 1));
         target.value = count;
@@ -4458,6 +4645,10 @@
         changed({settings: false});
         return;
       }
+      if (node && target.dataset.reference !== undefined) {
+        updateReference(node, target.dataset.reference, target.value);
+        return;
+      }
       if (!node || target.dataset.value === undefined || target.tagName !== 'INPUT') return;
       const name = target.dataset.value;
       const spec = new Map(revisionOf(node).inputs).get(name);
@@ -4480,10 +4671,12 @@
       const input = event.target.closest('[data-input-port]');
       const node = definition.nodes[selected];
       const viewSource = event.target.closest('[data-view-source]');
-      if (viewSource) { selectedSource = viewSource.dataset.viewSource; render(); }
+      const insert = event.target.closest('[data-insert]');
+      if (insert) insertReference(insert.dataset.insertFor, insert.dataset.insert);
+      else if (viewSource) { selectedSource = viewSource.dataset.viewSource; render(); }
       else if (mode && node) {
         const name = mode.dataset.name, key = mode.dataset.mode;
-        if (key === 'wire') { wirePending.add(node.id + ':' + name); renderSettings(); }
+        if (key === 'wire') { wirePending.add(node.id + ':' + name); referencePending.delete(node.id + ':' + name); renderSettings(); }
         else {
           setBinding(node, name, key);
         }
@@ -4535,11 +4728,11 @@
       else if (unlink) {
         const source = unlink.dataset.unlink;
         definition.edges = definition.edges.filter(edge => edge.source !== source || edge.target !== node.id);
-        Object.entries(node.inputs).forEach(([name, binding]) => { if (binding.node === source) node.inputs[name] = {auto: true}; });
+        Object.entries(node.inputs).forEach(([name, binding]) => { if (bindingSources(binding).includes(source)) { node.inputs[name] = {auto: true}; referencePending.delete(node.id + ':' + name); } });
         changed();
       } else if (remove) {
         definition.edges = definition.edges.filter(edge => edge.source !== node.id && edge.target !== node.id);
-        definition.nodes.forEach(other => Object.entries(other.inputs).forEach(([name, binding]) => { if (binding.node === node.id) other.inputs[name] = {auto: true}; }));
+        definition.nodes.forEach(other => Object.entries(other.inputs).forEach(([name, binding]) => { if (bindingSources(binding).includes(node.id)) { other.inputs[name] = {auto: true}; referencePending.delete(other.id + ':' + name); } }));
         definition.nodes.splice(selected, 1);
         selected = Math.min(selected, definition.nodes.length - 1);
         changed();

@@ -149,6 +149,7 @@ RULES: Final[tuple[Rule, ...]] = (
     # ---- 組合場景
     _rule("read", "/api/workflows/library", "login"),
     _rule("POST", "/api/workflows/check", "login"),
+    _rule("POST", "/api/workflows/preview", "login"),
     _rule("POST", "/api/workflows", "edit-any"),
     _rule("POST", "/api/workflows/{id}/runs", "run", "workflow"),
     _rule("POST", "/api/workflows/{id}/batches", "run", "workflow"),

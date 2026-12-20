@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="translation-source" content="sha256:b338b3e0e3befacc">
+<title>ADR 0028 · Browser RPA Engineering Docs</title>
+<link rel="stylesheet" href="../../design-system/assets/portal.css">
+<link rel="stylesheet" href="../../assets/docs.css">
+<script defer src="../../assets/nav.js"></script>
+<script defer src="../../assets/docs-shell.js"></script>
+</head>
+<body data-page="adr-0028" data-root="../">
+<main id="main">
+  <div class="heading">
+    <div>
+      <h1>ADR 0028: Downstream inputs of a composite scenario reference values inside upstream outputs with a path or a template</h1>
+      <p>An output binding gets an optional <code>path</code> that takes one value out of an array or object and keeps its type; a new <code>template</code> binding joins text and several references into one string. Only the rule is saved; runs read the actual outputs of that composite run. The editor previews the result live with a passed run the user can see as the sample.</p>
+    </div>
+    <span class="badge amber">Proposed</span>
+  </div>
+
+  <div class="stack">
+    <section class="panel panel-body">
+      <dl class="spec-list">
+        <dt>Date</dt><dd class="mono">2026-12-17</dd>
+        <dt>Status</dt><dd>Proposed, under discussion in the PR. On 2026-12-17 18:34 America/Los_Angeles (PST, UTC−08:00) the user posted the requirement “referencing upstream outputs in downstream inputs of a composite scenario” in the Claude project chat and asked to check whether the plan is reasonable and, if so, to build it. At 18:51 they chose “build the feature first, handle sensitive fields in a separate task” for sensitive fields: this change follows the existing permission rules, and a sensitive marker for outputs is designed separately (see <a href="#limits">Limits and next steps</a>).</dd>
+        <dt>Scope</dt><dd>rpa-core (binding format of composite definitions, reference grammar, static checks, resolving at run time), rpa-server (save and pre-run checks, sample and preview APIs, sources in composite run reports, the composite editor), docs. The scenario DSL, scenario contracts, Runner and Worker do not change; definitions that do not use the new fields keep the same JSON and hash.</dd>
+        <dt>Related</dt><dd><a href="0022-composite-flow.html">ADR 0022</a> (conditions, concurrency and repeats in composite scenarios), <a href="0020-python-nodes.html">ADR 0020</a> (array and object inputs and outputs), <a href="0025-multi-user.html">ADR 0025</a> (domain-based permissions, Secrets), <a href="0017-agent-api.html">ADR 0017</a> (Agent API), <a href="../design/dsl.html#dynamic">DSL › Dynamic values</a>.</dd>
+      </dl>
+    </section>
+
+    <div class="two-col">
+      <section class="panel" id="context">
+        <div class="panel-header"><h2>Context</h2></div>
+        <div class="panel-body prose">
+          <p>Inputs of a composite scenario had four sources: name matching (<code>{"auto":true}</code>), the scenario default (omitted), a fixed value (<code>{"value":…}</code>, dynamic values allowed) and an upstream output (<code>{"node":"n1","output":"quantity"}</code>, the whole output). Integers may feed numbers; other types must match.</p>
+          <p>Since Python nodes (ADR 0020), upstream nodes often return tables or lists such as <code>rows: [["DEMO_A"]]</code> or <code>items: [{"code":"TAG_A"}]</code>, while the downstream node needs one value from them, or needs to put it into a query string. Until now that took an extra Python node just to split the value, or a change to the upstream scenario to publish another output.</p>
+        </div>
+      </section>
+      <section class="panel" id="goals">
+        <div class="panel-header"><h2>Goals</h2></div>
+        <div class="panel-body">
+          <ul class="points">
+            <li>Take one value out of an upstream output (nested objects, two-dimensional arrays) directly in a downstream input, or join text and several values into one string.</li>
+            <li>Insert by clicking upstream fields, or type by hand; see the result live when there is a sample, and still write and check statically when there is none.</li>
+            <li>Save only the rule, never sample values; when the upstream returns other data, the downstream uses the new value.</li>
+            <li>Old definitions need no migration; fixed values, dynamic values and whole-output bindings behave as before.</li>
+            <li>When a value cannot be taken, the downstream does not run, and the error says where and why without carrying the value.</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel" id="decision">
+      <div class="panel-header"><h2>Decision</h2></div>
+      <div class="panel-body prose">
+        <div class="table-scroll">
+          <table class="wrap">
+            <thead><tr><th>Task</th><th>Saved format</th><th>With upstream output <code>{"rows":[["DEMO_A"]],"items":[{"code":"TAG_A"}],"rowCount":1}</code></th></tr></thead>
+            <tbody>
+              <tr><td>Whole output (unchanged)</td><td><code>{"node":"lookup","output":"rows"}</code></td><td><code>[["DEMO_A"]]</code></td></tr>
+              <tr><td>One value</td><td><code>{"node":"lookup","output":"rows","path":[0,0]}</code></td><td><code>"DEMO_A"</code></td></tr>
+              <tr><td>Nested field</td><td><code>{"node":"lookup","output":"items","path":[0,"code"]}</code></td><td><code>"TAG_A"</code></td></tr>
+              <tr><td>A single reference keeps its type</td><td><code>{"node":"lookup","output":"rowCount"}</code></td><td><code>1</code> (integer)</td></tr>
+              <tr><td>Join into text</td><td><code>{"template":"完成 AND {{lookup.rows[0][0]}}"}</code></td><td><code>"完成 AND DEMO_A"</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li><strong>The two new forms are exclusive.</strong> An output binding gets an optional <code>path</code> (1–16 segments; a non-negative integer is an index, text is a field name); without it the binding takes the whole output, as before. <code>template</code> is a separate binding and cannot be combined with <code>node</code>, <code>value</code> or <code>auto</code>.</li>
+          <li><strong>A single reference is saved as a path.</strong> When a template holds exactly one reference with no text around it (for example <code>{{lookup.rowCount}}</code>), reading the definition turns it into an output binding with <code>path</code> (no path means the whole output) and keeps the original type. The editor, the Portal API and the Agent API read and write the same format, so round trips keep their meaning. Everything else is saved as <code>template</code>, and the result is always text.</li>
+          <li><strong>Reference grammar.</strong> <code>{{node.output}}</code> followed by <code>[0]</code> (an index from 0; <code>[0]</code> is the first item), <code>.field</code> or <code>["field name"]</code> (a JSON string, for names with spaces, dots or non-ASCII characters); spaces inside the braces are allowed. Write <code>{{"{{"}}</code> for two literal opening braces. A template has at most 20 references and 4,000 characters. References use stable node <code>id</code>s and may point at different upstream nodes.</li>
+          <li><strong>Not an expression language.</strong> No functions, operators, filters or scripts; <code>__proto__</code>, <code>prototype</code> and <code>constructor</code> cannot be field names, and only an object's own fields and array indexes are read. Templates cannot contain dynamic values (<code>{{today}}</code> and so on); use a fixed value for those.</li>
+          <li><strong>Dependencies.</strong> Referenced upstream nodes are dependencies of the node (as with whole-output bindings), and the editor draws that connection. Conditional connections, concurrency and repeats follow ADR 0022; a repeated node provides the outputs of its last run.</li>
+          <li><strong>Extracted values are not parsed again.</strong> Extracted values (including the joined template result) are escaped before they reach the scenario, so text such as <code>{{today}}</code> inside a value is not treated as a dynamic value. How fixed and dynamic values are written and parsed does not change.</li>
+        </ul>
+      </div>
+    </section>
+
+    <div class="two-col">
+      <section class="panel" id="checks">
+        <div class="panel-header"><h2>Checks when saving and before running</h2></div>
+        <div class="panel-body">
+          <ul class="points">
+            <li><strong>Saving and “Check”.</strong> The grammar; the referenced node exists and is upstream (no cycle); the output name is in that scenario revision's contract; the target input exists. Known types are checked too: a scalar output takes no path; the first segment must be an index for an array output and a field name for an object output; a template can fill only text inputs; a template cannot reference a whole array or object output; paths and templates cannot fill file inputs; a single reference without a path is type-checked as before. Problems are listed with node, input and reason like other checks, and block the run.</li>
+            <li><strong>Unknown structure waits for the run.</strong> A contract says only <code>array</code> or <code>object</code>, so the structure inside and the type of the extracted value are known only at run time.</li>
+            <li><strong>Before the downstream node starts.</strong> The value is taken and then checked against the target input's rules (type, required, format, range), the same as a fixed value. When the upstream was skipped or has no output, a field is missing, an index is out of range or the array is empty, a step in the path is not an array or object, the value is <code>null</code>, a template value is not text/number/boolean, or the type does not match, the node is not queued and the composite run stops under the existing failure policy. The error names the node, input, reference and reason (for example “節點 search：入參 query 引用 lookup.rows[0][0] 取不到值：lookup.rows 是空清單”) and carries none of the values taken.</li>
+            <li><strong>Valid values pass through.</strong> <code>0</code>, <code>false</code> and the empty string are passed on; whether an empty string is allowed is up to the target input's rules. Booleans in templates become <code>true</code>/<code>false</code>, and numbers are written as in JSON.</li>
+          </ul>
+        </div>
+      </section>
+      <section class="panel" id="editor">
+        <div class="panel-header"><h2>Editor and preview</h2></div>
+        <div class="panel-body">
+          <ul class="points">
+            <li><strong>“Reference”.</strong> The parameter panel gets a fifth matching mode, “Reference”. The field can be typed by hand; below it, the nodes that can be upstream (not the node itself, no cycle) are listed and expand by output and field (four levels deep, the first 20 array items and 30 object fields). Clicking inserts at the cursor or replaces the selected text and keeps the rest. The parameter panel grows while the editor is open.</li>
+            <li><strong>Samples.</strong> Each upstream node has a sample menu: the last 5 passed runs with outputs (validation or production) of that scenario revision, only in domains the user can see, the same as the run list (<code>GET /api/scenes/{id}/revisions/{n}/samples</code>). Without any, it shows “No samples yet” and lists only the contract's output names and types.</li>
+            <li><strong>Preview.</strong> <code>POST /api/workflows/preview</code> sends the current definition (unsaved is fine), the node and the sample run chosen for each upstream; it takes the values with the same code as runs, checks the input rules and returns a result, a problem or “no sample” for each input. Sample runs must be visible (otherwise 404, the same as missing), passed, and of the node's scenario and revision. The preview writes no log and saves nothing.</li>
+            <li><strong>Run reports.</strong> The composite run page and the summary report show the reference (<code>lookup.rows[0][0]</code>) or “template” with its text as the input source; data flows in the diagram include the referenced upstream nodes.</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <div class="two-col">
+      <section class="panel" id="security">
+        <div class="panel-header"><h2>Permissions and data</h2></div>
+        <div class="panel-body">
+          <ul class="points">
+            <li><strong>Existing rules.</strong> Permissions are per domain (ADR 0025): sample lists and previews use only runs in domains the user can see; the preview value is the output that run's page already shows, with nothing restored. Secrets are masked as before.</li>
+            <li><strong>No values in errors or logs.</strong> Static checks, pre-run errors and preview problems give only location and reason; intermediate values, joined template results and whole outputs are not logged.</li>
+            <li><strong>Downstream inputs stay visible as before.</strong> The downstream node's run page and the composite run report already show each input's actual value (as with whole-output bindings); extracted values are no different.</li>
+            <li><strong>Data binding only.</strong> A template joins values into text and does not escape them; the target scenario stays responsible for parameterizing or escaping queries. When a unique result is needed, use a conditional connection; a path only takes a value.</li>
+          </ul>
+        </div>
+      </section>
+      <section class="panel" id="limits">
+        <div class="panel-header"><h2>Limits and next steps</h2></div>
+        <div class="panel-body">
+          <ul class="points">
+            <li><strong>No field-level permission or sensitive marker.</strong> The repository has neither, so “sensitive markers propagate through extraction and joining, and masked content is never restored” is not done in this change; the design draft is in the task record for a later change (<code>sensitive: true</code> on outputs).</li>
+            <li><strong>No samples or preview in the Agent API.</strong> Agents can write definitions in the same format (with the same checks) but have no preview endpoint.</li>
+            <li><strong>Batches.</strong> Batches of composite scenarios still list only inputs not bound to upstream outputs; inputs bound by a path or template cannot be filled from the table.</li>
+            <li><strong>Structure.</strong> Types inside arrays and objects are known only at run time; the editor can only go by samples, and without one it checks down to the output level.</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <div class="two-col">
+      <section class="panel" id="consequences">
+        <div class="panel-header"><h2>Consequences</h2></div>
+        <div class="panel-body">
+          <ul class="points">
+            <li>No extra Python node to split values, and no change to the upstream scenario to publish another output.</li>
+            <li>The definition format has two more forms; definitions without them keep the same JSON and hash. Older servers reject the new forms (rather than misreading them), so composite scenarios that use them must run on the new server.</li>
+            <li>A broken reference (an upstream output renamed, data of another shape) stops at save time or before the downstream starts, and the error points at the reference; no default value is used instead.</li>
+            <li>The preview is another way to look at run outputs, controlled by domain permissions; field-level masking waits for the sensitive marker.</li>
+          </ul>
+        </div>
+      </section>
+      <section class="panel" id="alternatives">
+        <div class="panel-header"><h2>Alternatives not chosen</h2></div>
+        <div class="panel-body">
+          <table class="table">
+            <thead><tr><th>Option</th><th>Why not</th></tr></thead>
+            <tbody>
+              <tr><td>JSONPath, JMESPath or Jinja expressions</td><td>They filter and call functions, which is far more than needed, and make it hard to rule out prototype access or code execution; here we only take one value.</td></tr>
+              <tr><td>Save every reference as a template</td><td>A single reference would become text, so an integer like <code>rowCount</code> could not fill a number input directly.</td></tr>
+              <tr><td>Put templates in <code>value</code> and share <code>{{ }}</code> with dynamic values</td><td>Mixes with dynamic-value parsing, so extracted values could be parsed again, and old fixed values could be misread as references.</td></tr>
+              <tr><td>Save sample values with the definition</td><td>Values go stale and data ends up in definitions and git; runs must read the actual outputs of that run.</td></tr>
+              <tr><td>Always add a Python node to split values</td><td>One more node, run and report just to take one value.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+</body>
+</html>

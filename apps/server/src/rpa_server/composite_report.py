@@ -19,7 +19,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Final, cast
 
-from rpa_core.workflow import OutputBinding, Workflow
+from rpa_core.references import Reference, TemplateError
+from rpa_core.workflow import OutputBinding, TemplateBinding, Workflow
 from rpa_runner.files import LOGIN_SCREENSHOT, RESULT, SCREENSHOT, STEPS, read_json_or
 from rpa_server.domain import RunRecord, WorkflowNodeState, WorkflowRunRecord, now
 from rpa_server.replay import step_targets
@@ -65,8 +66,18 @@ def _flows(workflow: Workflow | None) -> dict[str, dict[str, list[str]]]:
         return flows
     for node in workflow.nodes:
         for name, binding in node.inputs.items():
+            used: list[tuple[str, str]] = []
             if isinstance(binding, OutputBinding):
-                targets = flows.setdefault(binding.node, {}).setdefault(binding.output, [])
+                used.append((binding.node, binding.output))
+            elif isinstance(binding, TemplateBinding):
+                with contextlib.suppress(TemplateError):  # 寫錯的模板不能執行，沒有流向
+                    used += [
+                        (part.node, part.output)
+                        for part in binding.parts()
+                        if isinstance(part, Reference)
+                    ]
+            for source, output in dict.fromkeys(used):
+                targets = flows.setdefault(source, {}).setdefault(output, [])
                 targets.append(f"{node.id}.{name}")
     return flows
 
